@@ -21,6 +21,19 @@
     let selectedHandIds = new Set();
     let selectedOpenIds = new Set();
     let swapHandId = null;
+    /* Convidado: jogada enviada ao host e ainda sem resposta ({ at, tc }). Enquanto isso a mão
+       fica travada: se o host saiu do app, a jogada espera na fila e trocar de carta na tela
+       não mudaria nada (era o "dama forçada"). hostAway: o host parou de dar sinal. */
+    let pendingSend = null;
+    let hostAway = false;
+    const HOST_AWAY_MS = 6000; // o host avisa a cada 2,5 s
+    const TURN_ACTIONS = ['PLAY_CARDS', 'PICKUP_PILE', 'PLAY_BLIND'];
+    function guestBusyText() {
+      if (isHost || !G) return '';
+      if (hostAway) return 'O host saiu do jogo por um instante. Aguarde ele voltar...';
+      if (pendingSend) return 'Enviando sua jogada...';
+      return '';
+    }
     let aiTimeout = null;
     let speedLock = false;
     let toastTimer = null;
@@ -443,7 +456,8 @@
       clearDropHighlights();
       if (!G) return;
       const me = G.players.find(p => p.id === myPlayerId);
-      if (!me || G.phase !== 'PLAY') {
+      // Fora da sua vez não há seleção (ela não sobra de uma jogada para a outra)
+      if (!me || G.phase !== 'PLAY' || G.players[G.turnIdx] !== me) {
         selectedHandIds.clear();
         selectedOpenIds.clear();
       } else {
@@ -839,6 +853,8 @@
     // Volta a ser o "dono" da própria mesa local (depois de sair/ser removido de uma sala)
     function resetToLocalLobby() {
       isHost = true;
+      pendingSend = null;
+      if (hostAway) setHostAway(false);
       myPlayerId = 'local_host';
       const myName = document.getElementById('inp-name').value.trim() || 'Você';
       lobbySlots = [
@@ -1127,6 +1143,12 @@
         const ping = { type: 'PING', inGame: hostInGame(), over: !!(G && G.phase === 'GAMEOVER'), version: G ? (G.version || 0) : 0, protocol: AppConfig.PROTOCOL, t: Date.now() };
         clientConns.forEach(c => { if (c.__playerId) netSend(c, ping); });
       }
+      // Alguns segundos sem sinal (host saiu do app ou a conexão engasgou): avisa na mesa
+      // e trava as jogadas até ele voltar, em vez de deixar jogar "no vazio"
+      if (!isHost && G && lastHostPingAt && document.getElementById('screen-game').classList.contains('active')) {
+        const silent = Date.now() - lastHostPingAt > HOST_AWAY_MS;
+        if (silent !== hostAway) setHostAway(silent);
+      }
       // 30 s de folga: navegadores "freiam" timers de abas em segundo plano no host
       if (!isHost && joinRoomCode && hostConn && hostConn.open && lastHostPingAt && Date.now() - lastHostPingAt > 30000) {
         nlog('ping_timeout', { gapS: Math.round((Date.now() - lastHostPingAt) / 1000) });
@@ -1135,10 +1157,27 @@
       }
     }, 2500);
 
+    function setHostAway(on) {
+      hostAway = !!on;
+      if (hostAway) nlog('host_away', { silentS: Math.round((Date.now() - lastHostPingAt) / 1000), pending: !!pendingSend });
+      else if (G) nlog('host_back');
+      const el = document.getElementById('lbl-host-away');
+      if (el) el.hidden = !hostAway;
+      if (G) renderGame();
+    }
+
     function handlePing(ping) {
       const gap = lastHostPingAt ? Date.now() - lastHostPingAt : 0;
       if (gap > 8000) nlog('ping_gap', { gapS: Math.round(gap / 1000), hidden: document.hidden });
       lastHostPingAt = Date.now();
+      if (hostAway) setHostAway(false);
+      // O host está respondendo e a jogada não teve resposta: ela se perdeu (ex.: conexão
+      // refeita). Libera a mão para tentar de novo.
+      if (pendingSend && Date.now() - pendingSend.at > 6000) {
+        nlog('pending_released', { waitedS: Math.round((Date.now() - pendingSend.at) / 1000) });
+        pendingSend = null;
+        if (G) renderGame();
+      }
       const inGameHere = document.getElementById('screen-game').classList.contains('active');
       // Partida terminada e eu já saí para a sala: fico na sala (antes o pulso me puxava de
       // volta para a tela de fim de jogo enquanto o host continuava nela).
@@ -1587,6 +1626,7 @@
       NetLog.count('host_lost_' + reason);
       lastLostReason = reason;
       if (!hostLostAt) hostLostAt = Date.now();
+      pendingSend = null; // a conexão vai ser refeita: a jogada em trânsito se perdeu
       if (hostConn) hostConn.__stale = true;
       showInvalidWarning('Conexão com o host perdida. Tentando voltar...');
       setNetStatus('join-net-status', 'Conexão perdida. Tentando voltar à sala...', 'warn');
@@ -1896,6 +1936,18 @@
         const idList = (v) => (Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 12) : []);
         const types = ['PLAY_CARDS', 'PICKUP_PILE', 'PLAY_BLIND', 'SWAP_CARDS', 'READY_SWAP', 'SPEED_TAP'];
         if (!types.includes(a.type)) return;
+        const turnAction = TURN_ACTIONS.includes(a.type);
+        const rejectToGuest = () => { if (G) netSend(conn, { type: 'STATE_SYNC', state: stateForNet(conn.__playerId), fx: null, rejected: true }); };
+        // Jogada feita sobre uma mesa que já mudou (ex.: ficou na fila enquanto o host estava
+        // fora do app e o convidado tocou de novo): não vale. tc ausente = versão antiga do jogo.
+        const tc = Number(a.tc);
+        if (turnAction && G && G.phase === 'PLAY' && a.tc !== undefined && Number.isFinite(tc) && tc !== (G.turnCounter || 0)) {
+          nlog('stale_action', { pid: shortId(conn.__playerId), type: a.type, tc, now: G.turnCounter || 0 });
+          NetLog.count('stale_action');
+          rejectToGuest();
+          return;
+        }
+        const tc0 = G ? (G.turnCounter || 0) : null;
         executePlayerAction(conn.__playerId, {
           type: a.type,
           handIds: idList(a.handIds),
@@ -1905,6 +1957,8 @@
           openId: typeof a.openId === 'string' ? a.openId : null
           // fromRect (posição na tela de quem jogou) é descartado: não vale em outro aparelho
         });
+        // Recusada (a vez não andou): avisa o convidado para destravar a mão dele
+        if (turnAction && G && G.phase === 'PLAY' && (G.turnCounter || 0) === tc0) rejectToGuest();
       } else if (data.type === 'REACTION') {
         if (data.playerId !== conn.__playerId || !REACTIONS_OK.includes(data.emoji)) return;
         data.target = sanitizeId(data.target);
@@ -1962,6 +2016,12 @@
         if (!state) { NetLog.count('state_rejected'); return; }
         restoreAvatars(state);
         G = state;
+        // Resposta à jogada enviada: a vez andou, ou o host recusou (mesa já tinha mudado)
+        if (pendingSend && (data.rejected || (state.turnCounter || 0) !== pendingSend.tc || state.phase !== 'PLAY')) {
+          if (data.rejected) showInvalidWarning('A mesa mudou antes da sua jogada chegar. Confira e jogue de novo.');
+          pendingSend = null;
+        }
+        if (hostAway) setHostAway(false);
         // Cronômetro: o host manda quanto falta; aqui conta no relógio deste aparelho
         guestClockEndsAt = state.turnMsLeft ? Date.now() + state.turnMsLeft : 0;
         lastHostPingAt = Date.now();
@@ -2030,6 +2090,7 @@
        na troca de cartas (quem ainda não tocou em Pronto) e em cada vez de jogar. */
     let turnTimer = null;
     let turnClockKey = '';
+    const TIMER_GRACE_MS = 4000; // folga depois de o host voltar de segundo plano
     let guestClockEndsAt = 0; // convidado: fim do tempo no relógio deste aparelho
     function timerSecs() {
       return G && G.mode === 'normal' && G.rules && [15, 30, 60].includes(G.rules.timer) ? G.rules.timer : 0;
@@ -2067,6 +2128,17 @@
       if (!isHost || !G || !timerSecs()) return;
       const how = G.rules.timeout || 'bot';
       if (how === 'warn') return; // cada aparelho mostra "Tempo!" e toca o alarme sozinho
+      // Disparou bem atrasado: o host estava parado (app em segundo plano). As jogadas que
+      // os convidados fizeram nesse meio-tempo ainda estão chegando: dá alguns segundos a elas
+      // antes de jogar por alguém.
+      if (G.turnEndsAt && Date.now() - G.turnEndsAt > 2000) {
+        nlog('timer_grace', { lateS: Math.round((Date.now() - G.turnEndsAt) / 1000) });
+        G.turnEndsAt = Date.now() + TIMER_GRACE_MS;
+        turnTimer = setTimeout(onTurnTimeout, TIMER_GRACE_MS + 60);
+        broadcastState();
+        renderClock();
+        return;
+      }
       if (G.phase === 'SWAP') {
         G.players.filter(p => p.type === 'human' && !p.readySwap)
           .forEach(p => { if (G.phase === 'SWAP') executePlayerAction(p.id, { type: 'READY_SWAP', byTimer: true }); });
@@ -2480,7 +2552,15 @@
       if (isHost) {
         executePlayerAction(myPlayerId, action);
       } else if (hostConn) {
-        netSend(hostConn, { type: 'ACTION', playerId: myPlayerId, action });
+        const turnAction = TURN_ACTIONS.includes(action.type);
+        if (turnAction) {
+          const busy = guestBusyText();
+          if (busy) { showInvalidWarning(busy); return; }
+          pendingSend = { at: Date.now(), tc: G ? (G.turnCounter || 0) : 0 };
+        }
+        // tc: a vez em que a jogada foi feita. O host descarta se a mesa já mudou.
+        netSend(hostConn, { type: 'ACTION', playerId: myPlayerId, action: { ...action, tc: G ? (G.turnCounter || 0) : 0 } });
+        if (turnAction) renderGame();
       }
     }
 
@@ -2829,7 +2909,7 @@
       return me.hand.find(c => selectedHandIds.has(c.id)) || me.open.find(c => selectedOpenIds.has(c.id)) || null;
     }
     function selectAllSameValue(me, card) {
-      if (!G || G.phase !== 'PLAY') return;
+      if (!G || G.phase !== 'PLAY' || guestBusyText()) return;
       const { hand, open } = sameValueGroup(me, card);
       selectedHandIds.clear();
       selectedOpenIds.clear();
@@ -2966,6 +3046,11 @@
       }
 
       if (G.phase === 'PLAY') {
+        const busy = guestBusyText();
+        if (busy && isMyTurn) {
+          showInvalidWarning(busy, domEl);
+          return;
+        }
         if (!isMyTurn) {
           showInvalidWarning('Aguarde a sua vez de jogar!', domEl);
           return;
@@ -3413,11 +3498,12 @@
           btnSame.textContent = `+ ${extra} ${extra === 1 ? 'igual' : 'iguais'}`;
           btnSame.setAttribute('aria-label', `Selecionar mais ${extra} ${extra === 1 ? 'carta' : 'cartas'} de mesmo valor`);
         }
-        btnPlay.disabled = !isMyTurn;
-        btnPlay.textContent = totalSel > 0 ? `Jogar (${totalSel})` : 'Jogar Carta';
+        const busy = isMyTurn && !!guestBusyText();
+        btnPlay.disabled = !isMyTurn || busy;
+        btnPlay.textContent = pendingSend && isMyTurn ? 'Enviando...' : (totalSel > 0 ? `Jogar (${totalSel})` : 'Jogar Carta');
 
         const pickupStatus = RulesEngine.canPlayerPickupPile(G, me);
-        btnPickup.disabled = !isMyTurn || G.discard.length === 0;
+        btnPickup.disabled = !isMyTurn || busy || G.discard.length === 0;
         if (isMyTurn && !RulesEngine.hasAnyPlayableMove(G, me) && G.discard.length > 0) {
           btnPickup.textContent = '😬 Recolher Monte'; // curto: não pode quebrar em 2 linhas no celular
           btnPickup.title = 'Sem jogada válida: recolha o monte';

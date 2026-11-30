@@ -2014,6 +2014,38 @@
     .clock-chip.clock-mine { border-color: var(--accent); color: var(--gold-soft); }
     .clock-chip.clock-low { background: rgba(185, 28, 28, 0.85); border-color: #fca5a5; color: #fff; }
     .clock-chip.clock-low.clock-mine { animation: pulse 0.6s infinite alternate; }
+
+    /* Convidado: o host parou de dar sinal (saiu do app). Fica sob a barra de cima. */
+    .host-away {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 46;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      padding: 8px 14px;
+      border-radius: 99px;
+      font-size: var(--fs-md);
+      font-weight: 700;
+      line-height: 1.25;
+      color: #fff;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--accent);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    .host-away[hidden] { display: none; }
+    .host-away-dot {
+      flex-shrink: 0;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 0.9s infinite alternate;
+    }
     @media (prefers-reduced-motion: reduce) { .clock-chip.clock-low.clock-mine { animation: none; } }
     .clock-chip::before { content: '⏱ '; }
     @media (max-width: 360px) {
@@ -2213,7 +2245,7 @@
     @media (prefers-reduced-motion: reduce) {
       .seat.turn-active .seat-avatar-wrap::after, .gombra-btn:not(:disabled), .dormiu-btn.dormiu-ready,
       .action-bar .turbo-big, .pulse-btn, .loser-crown, .player-zone.wake-shake, .shake-error,
-      .burn-flash, .coach-bubble.show, .loser-spotlight { animation: none; }
+      .burn-flash, .coach-bubble.show, .loser-spotlight, .host-away-dot { animation: none; }
       .seat.turn-active .seat-avatar { transform: none; }
       .float-emoji { animation-name: fadeOnly; transform: translate(-50%, -80%); }
       .dormiu-burst, .gombra-burst { animation-name: fadeOnly; }
