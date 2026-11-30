@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Marca do verso das cartas (visual Taverna): medalhão de latão com o anel de setas
+       do ícone do app (a mesa gira) e o coração no meio. Fundo transparente: a cor do
+       verso escolhida em Aparência aparece por trás. -->
+  <circle cx="50" cy="50" r="44" fill="#000" fill-opacity="0.28"/>
+  <circle cx="50" cy="50" r="44" fill="none" stroke="#e9b864" stroke-width="3"/>
+  <circle cx="50" cy="50" r="38" fill="none" stroke="#e9b864" stroke-opacity="0.45" stroke-width="1.5"/>
+  <path d="M19.6 40.7A32 32 0 0 1 73.6 28.2" fill="none" stroke="#f7dc9c" stroke-width="4" stroke-linecap="round"/>
+  <path d="M80.4 59.3A32 32 0 0 1 26.4 71.8" fill="none" stroke="#f7dc9c" stroke-width="4" stroke-linecap="round"/>
+  <path d="M79 31 74.5 20.5 68.5 30z" fill="#f7dc9c"/>
+  <path d="M21 69 25.5 79.5 31.5 70z" fill="#f7dc9c"/>
+  <path d="M50 66c-11-7-17-13.5-17-20.5 0-5 3.6-8.5 8-8.5 3.6 0 6.6 2 9 5.4 2.4-3.4 5.4-5.4 9-5.4 4.4 0 8 3.5 8 8.5 0 7-6 13.5-17 20.5z" fill="#e9b864"/>
+</svg>

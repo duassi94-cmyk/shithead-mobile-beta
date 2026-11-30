@@ -1,0 +1,544 @@
+/* ==========================================================================
+   VISUAL NOVO · TAVERNA (padrão)   —   docs/redesenho-ui.md, fase 0
+   Feltro verde, borda de madeira, latão e cartas creme.
+
+   Tudo aqui vale só com <html data-visual="taverna"> (js/servicos/aparencia.js).
+   Com data-visual="classic" nada deste arquivo se aplica e o style.css fica como
+   sempre foi ("Visual clássico", que só recebe correções).
+
+   Fase 0: os tokens, as fontes e a carta nova entram por cima da organização de
+   hoje. A mesa nova (fase 1) vai usar estes mesmos tokens.
+
+   Organização:
+     1. Fontes (vendor/fontes, OFL)
+     2. Tokens: cor, texto, espaço, raio, elevação, vidro, movimento
+     3. Ponte: as variáveis do style.css apontando para os tokens
+     4. Peças do visual (títulos, caixas, botões, feltro)
+     5. Carta
+     6. Movimento reduzido, transparência reduzida, contraste alto
+   ========================================================================== */
+
+/* ---------- 1. Fontes ----------------------------------------------------
+   Big Shoulders Display 900 (títulos, números, botões, índices das cartas) e
+   Barlow 600 (texto). Só latim básico, latim-1 (acentos) e a pontuação em uso.
+   A faixa de peso no @font-face faz o navegador usar o arquivo que existe em vez
+   de engrossar a letra artificialmente. Naipes e emojis vêm das fontes do sistema. */
+@font-face {
+  font-family: "Big Shoulders Display";
+  src: url("vendor/fontes/big-shoulders-display-900.woff2") format("woff2");
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("vendor/fontes/barlow-600.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------- 2. Tokens ---------------------------------------------------- */
+html[data-visual="taverna"] {
+  color-scheme: dark;
+
+  /* Cor: madeira (fundo), feltro (mesa), latão (ação e destaque), creme (texto e carta).
+     Um tema só, escuro: é uma mesa de bar. Contrastes medidos (WCAG 2.1) em
+     tests/estilo.html → "Contraste". */
+  --tv-wood-1: #2b1b10;
+  --tv-wood-2: #1d130b;
+  --tv-wood-3: #120c08;            /* fundo da página */
+  --tv-rim: #5a3a1e;               /* borda de madeira da mesa */
+  --tv-rim-hi: #8a5c2e;
+  --tv-felt-1: #1f6e4f;
+  --tv-felt-2: #11402e;
+  --tv-felt-ink: #d8ecdc;          /* texto sobre o feltro */
+  --tv-brass: #e9b864;             /* ação principal, destaque, foco */
+  --tv-brass-hi: #f7dc9c;
+  --tv-brass-dk: #8a5f1e;          /* sombra dura dos botões de latão */
+  --tv-brass-ink: #2a1a0c;         /* texto sobre latão */
+  --tv-cream: #f3e6cf;             /* texto principal */
+  --tv-cream-dim: #c8b391;         /* texto secundário (nunca em vidro) */
+  --tv-line: #3a2a1c;              /* divisórias sobre madeira */
+  --tv-danger: #8f3a24;            /* Pegar monte, sair, apagar */
+  --tv-danger-hi: #b4523a;
+  --tv-danger-ink: #fff4e6;
+  --tv-success: #6fbf8e;           /* "pronto", "salvo" (texto escuro em cima) */
+  --tv-success-ink: #0d2618;
+  --tv-cold: #9fc4e8;              /* 7 ativo ("só 7 ou menos"), próximo da vez */
+  --tv-cold-ink: #0d1c2c;
+  --tv-fire: #ff8a2a;              /* 10 queimando */
+  --tv-focus: #ffd27a;
+
+  /* Rareza (modo Escalada, já previsto no sistema) */
+  --tv-rare-common: #c8b391;
+  --tv-rare-uncommon: #6fbf8e;
+  --tv-rare-rare: #7fb2e5;
+  --tv-rare-epic: #b98ae0;
+  --tv-rare-legendary: #f0b44c;
+
+  /* Carta */
+  --tv-card-face-1: #fdf6e6;
+  --tv-card-face-2: #efe1c4;
+  --tv-card-edge: #c6b089;
+  --tv-card-lip: #b29c72;          /* a "espessura" embaixo da carta */
+  --tv-card-ink: #22180f;
+  --tv-card-red: #a5301d;
+  --tv-card-joker: #7a4c0c;
+  --tv-suit-d: #1f5fae;            /* 4 cores: ouros azul */
+  --tv-suit-c: #266a36;            /* 4 cores: paus verde */
+
+  /* Texto: Big Shoulders para o que se lê de longe, Barlow para o resto.
+     Escala em px (o jogo é um app de tela fixa); nada abaixo de 11 px. */
+  --tv-font-display: "Big Shoulders Display", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --tv-font-body: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --tv-fs-11: 11px;   /* legendas, estado do assento */
+  --tv-fs-13: 13px;   /* texto durante a jogada */
+  --tv-fs-15: 15px;   /* texto corrido */
+  --tv-fs-17: 17px;   /* números de apoio, relógio */
+  --tv-fs-20: 20px;   /* de quem é a vez, botões grandes */
+  --tv-fs-28: 28px;   /* títulos de tela */
+  --tv-fs-40: 40px;   /* marca */
+  --tv-fs-92: 92px;   /* "10!" e momentos grandes */
+  --tv-tracking-display: 0.04em;
+
+  /* Espaço: grade de 4 px */
+  --tv-sp-1: 4px;
+  --tv-sp-2: 8px;
+  --tv-sp-3: 12px;
+  --tv-sp-4: 16px;
+  --tv-sp-5: 20px;
+  --tv-sp-6: 24px;
+  --tv-sp-8: 32px;
+  --tv-gap-block: 10px;            /* entre blocos da mesa (topo, adversários, mesa, mão) */
+  --tv-tap: 44px;                  /* alvo de toque mínimo */
+  --tv-btn-h: 54px;                /* Jogar / Pegar monte */
+
+  /* Raio: concêntrico (raio de dentro = raio de fora − recuo) */
+  --tv-r-xs: 6px;
+  --tv-r-sm: 10px;
+  --tv-r-md: 16px;
+  --tv-r-lg: 22px;
+  --tv-r-xl: 30px;                 /* feltro */
+  --tv-r-pill: 999px;
+
+  /* Elevação: sombras quentes e "duras" embaixo (peso físico), sem brilho azul */
+  --tv-elev-0: none;
+  --tv-elev-1: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --tv-elev-2: 0 8px 20px rgba(0, 0, 0, 0.35);
+  --tv-elev-3: 0 18px 40px rgba(0, 0, 0, 0.5);
+  --tv-elev-press: 0 4px 0 var(--tv-brass-dk), 0 10px 20px rgba(0, 0, 0, 0.4);
+  --tv-elev-inset: inset 0 12px 34px rgba(0, 0, 0, 0.45);
+
+  /* Vidro âmbar. Regras (skill liquid-glass, adaptadas à web):
+     - só na camada de controle que flutua (painel de vez, menus, folhas, avisos);
+       nunca em cartões, linhas ou fundos;
+     - nunca vidro sobre vidro;
+     - texto em vidro sempre creme (--tv-cream), hierarquia por tamanho e peso;
+     - "reduzir transparência" troca por fundo sólido (seção 6). */
+  --tv-glass: rgba(58, 38, 18, 0.72);
+  --tv-glass-solid: #3a2612;
+  --tv-glass-line: rgba(233, 184, 100, 0.28);
+  --tv-glass-blur: blur(16px) saturate(1.3);
+  --tv-chip: rgba(0, 0, 0, 0.28);
+  --tv-scrim: rgba(10, 6, 3, 0.72);
+
+  /* Movimento: durações e molas nomeadas.
+     As molas usam linear() (Chrome 113+, Safari 17.2+); antes disso valem as curvas
+     cubic-bezier abaixo, que imitam a mesma sensação com um só "passar do ponto". */
+  --tv-dur-1: 120ms;   /* toque, troca de cor */
+  --tv-dur-2: 220ms;   /* esmaecer, abrir menu */
+  --tv-dur-3: 320ms;   /* carta subindo, voo curto */
+  --tv-dur-4: 480ms;   /* folha subindo, cerimônia */
+  --spring-snappy: cubic-bezier(0.3, 1.5, 0.5, 1);    /* carta escolhida, botão */
+  --spring-soft: cubic-bezier(0.25, 1.3, 0.5, 1);     /* resumo ↔ leque, folhas */
+  --spring-bouncy: cubic-bezier(0.2, 1.6, 0.4, 1);    /* "10!", "×3", selos */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);         /* saídas e esmaecer */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  html[data-visual="taverna"] {
+    --spring-snappy: linear(0, 0.18 4%, 0.6 12%, 0.99 22%, 1.12 30%, 1.1 36%, 1.02 46%, 0.99 56%, 1);
+    --spring-soft: linear(0, 0.1 5%, 0.43 15%, 0.82 30%, 1.04 45%, 1.05 55%, 1.01 72%, 1);
+    --spring-bouncy: linear(0, 0.25 5%, 0.9 15%, 1.22 23%, 1.18 30%, 0.95 42%, 0.97 52%, 1.02 64%, 1);
+  }
+}
+
+/* ---------- 3. Ponte: variáveis do style.css → tokens -----------------------
+   A organização de hoje continua (fase 1 troca a mesa); aqui só mudam as cores,
+   as fontes e a carta. O verso e o feltro escolhidos em Aparência continuam valendo:
+   as regras html[data-felt] e html[data-back] do style.css têm a mesma
+   especificidade e vêm depois, então ganham do padrão da Taverna abaixo. */
+html[data-visual="taverna"] {
+  --bg-dark: var(--tv-wood-3);
+  --surface: rgba(43, 27, 16, 0.94);
+  --surface-light: rgba(90, 58, 30, 0.85);
+  --accent: var(--tv-brass);
+  --cyan: var(--tv-cold);
+  --danger: var(--tv-danger-hi);
+  --success: var(--tv-success);
+  --text: var(--tv-cream);
+  --text-dim: var(--tv-cream-dim);
+  --ink: var(--tv-wood-2);
+  --gold-soft: var(--tv-brass-hi);
+  --ember-dark: #7a2a08;
+  --slate-800: var(--tv-wood-1);
+  --slate-700: var(--tv-line);
+  --radius: var(--tv-r-md);
+  --suit-d: var(--tv-suit-d);
+  --suit-c: var(--tv-suit-c);
+}
+/* Padrões da Taverna (sem escolha feita, ficam com os mesmos nomes de opção):
+   feltro "green" e verso "red" ganham os tons quentes da prancha. */
+html[data-visual="taverna"]:not([data-felt]), html[data-visual="taverna"][data-felt="green"] {
+  --felt-1: var(--tv-felt-1); --felt-2: #18573f; --felt-3: var(--tv-felt-2);
+}
+html[data-visual="taverna"]:not([data-back]), html[data-visual="taverna"][data-back="red"] {
+  --back-1: #6b1f1a; --back-2: #5a1712; --back-3: #7f2b22;
+}
+
+/* ---------- 4. Peças do visual ------------------------------------------- */
+html[data-visual="taverna"],
+html[data-visual="taverna"] body {
+  background: radial-gradient(130% 70% at 50% 0%, var(--tv-wood-1) 0%, var(--tv-wood-2) 60%, var(--tv-wood-3) 100%) fixed, var(--tv-wood-3);
+}
+html[data-visual="taverna"] * { font-family: var(--tv-font-body); }
+html[data-visual="taverna"] .app-shell { box-shadow: 0 0 40px rgba(0, 0, 0, 0.7); }
+
+/* Títulos: letra de cartaz de bar, latão chapado (sem degradê no texto) */
+html[data-visual="taverna"] .brand-title-wrap h1 {
+  font-family: var(--tv-font-display);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  background: none;
+  -webkit-background-clip: border-box;
+  -webkit-text-fill-color: currentColor;
+  color: var(--tv-brass);
+}
+html[data-visual="taverna"] .card-box {
+  border-radius: var(--tv-r-lg);
+  background: rgba(0, 0, 0, 0.24);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(233, 184, 100, 0.16);
+}
+html[data-visual="taverna"] .card-box h2 {
+  font-family: var(--tv-font-display);
+  font-weight: 900;
+  font-size: var(--tv-fs-17);
+  letter-spacing: var(--tv-tracking-display);
+  color: var(--tv-brass);
+}
+html[data-visual="taverna"] input[type="text"],
+html[data-visual="taverna"] input[type="number"],
+html[data-visual="taverna"] select {
+  background: var(--tv-wood-2);
+  border-color: var(--tv-rim);
+  border-radius: var(--tv-r-sm);
+}
+
+/* Botões: latão com "espessura" (sombra dura embaixo) e mola ao apertar */
+html[data-visual="taverna"] .btn {
+  font-family: var(--tv-font-display);
+  font-weight: 900;
+  letter-spacing: var(--tv-tracking-display);
+  text-transform: uppercase;
+  font-size: max(15px, 0.96rem);
+  border-radius: var(--tv-r-md);
+  background: linear-gradient(#f3cd80, #c8902f);
+  color: var(--tv-brass-ink);
+  box-shadow: 0 3px 0 var(--tv-brass-dk), var(--tv-elev-1);
+  transition: transform var(--tv-dur-2) var(--spring-snappy), box-shadow var(--tv-dur-1) var(--ease-out), filter var(--tv-dur-1);
+}
+html[data-visual="taverna"] .btn:active { transform: translateY(2px) scale(0.98); box-shadow: 0 1px 0 var(--tv-brass-dk); }
+html[data-visual="taverna"] .btn-secondary {
+  background: rgba(255, 240, 210, 0.08);
+  color: var(--tv-cream);
+  box-shadow: inset 0 0 0 1px var(--tv-glass-line);
+}
+html[data-visual="taverna"] .btn-secondary:active { box-shadow: inset 0 0 0 1px var(--tv-glass-line); }
+html[data-visual="taverna"] .btn-danger {
+  background: linear-gradient(var(--tv-danger-hi), var(--tv-danger));
+  color: var(--tv-danger-ink);
+  box-shadow: 0 3px 0 #4f1d10, var(--tv-elev-1);
+}
+html[data-visual="taverna"] .btn-success {
+  background: linear-gradient(#8fd3a9, #5aa87a);
+  color: var(--tv-success-ink);
+  box-shadow: 0 3px 0 #2c5a3d, var(--tv-elev-1);
+}
+html[data-visual="taverna"] .btn-xs, html[data-visual="taverna"] .btn-sm {
+  font-family: var(--tv-font-body);
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+html[data-visual="taverna"] .btn:focus-visible { outline: 3px solid var(--tv-focus); outline-offset: 3px; }
+
+/* Feltro: borda de madeira com filete de latão, textura leve */
+html[data-visual="taverna"] .felt {
+  border-color: var(--tv-rim);
+  box-shadow:
+    0 0 0 2px var(--tv-rim-hi),
+    inset 0 0 0 2px rgba(233, 184, 100, 0.28),
+    var(--tv-elev-inset),
+    0 18px 40px rgba(0, 0, 0, 0.6);
+}
+
+/* Avisos flutuantes: vidro âmbar (camada de controle) */
+html[data-visual="taverna"] #toast-warning {
+  background: rgba(143, 58, 36, 0.92);
+  border-color: var(--tv-danger-hi);
+  color: var(--tv-danger-ink);
+}
+
+/* Peças do style.css com cor fixa (azul-ardósia do clássico) trocadas pelos tons da Taverna.
+   Revisão de designer da fase 0, itens 1 a 4. */
+/* Superfícies sobre a madeira: fundo escuro translúcido com filete de latão */
+html[data-visual="taverna"] .link-btn,
+html[data-visual="taverna"] .preset-card,
+html[data-visual="taverna"] .slot-item,
+html[data-visual="taverna"] .preset-icon,
+html[data-visual="taverna"] .deck-seg {
+  background: rgba(0, 0, 0, 0.24);
+  border-color: rgba(233, 184, 100, 0.16);
+}
+html[data-visual="taverna"] .hero-btn { border-color: rgba(233, 184, 100, 0.16); }
+/* Ação principal da tela inicial: latão, como o botão Jogar */
+html[data-visual="taverna"] .hero-primary {
+  background: linear-gradient(#f3cd80, #c8902f);
+  color: var(--tv-brass-ink);
+  box-shadow: 0 3px 0 var(--tv-brass-dk), var(--tv-elev-1);
+}
+html[data-visual="taverna"] .hero-primary b { font-family: var(--tv-font-display); font-weight: 900; font-size: var(--tv-fs-20); letter-spacing: var(--tv-tracking-display); text-transform: uppercase; }
+html[data-visual="taverna"] .hero-primary small { color: rgba(42, 26, 12, 0.82); }
+html[data-visual="taverna"] .hero-primary .hero-ico { color: var(--tv-brass-ink); }
+html[data-visual="taverna"] .hero-side {
+  background: linear-gradient(#e2b45f, #b07a22);
+  color: var(--tv-brass-ink);
+  border-left-color: rgba(42, 26, 12, 0.3);
+  box-shadow: 0 3px 0 var(--tv-brass-dk), var(--tv-elev-1);
+}
+html[data-visual="taverna"] .env-badge {
+  background: var(--tv-chip);
+  color: var(--tv-brass-hi);
+  -webkit-text-fill-color: var(--tv-brass-hi);
+  box-shadow: inset 0 0 0 1px var(--tv-glass-line);
+  font-family: var(--tv-font-body);
+}
+
+/* Fundo da tela da partida: madeira (no computador ele aparece em volta da mesa) */
+html[data-visual="taverna"] #screen-game {
+  background: radial-gradient(ellipse at 50% 40%, var(--tv-wood-1) 0%, var(--tv-wood-3) 75%);
+}
+
+/* Mesa: chips do topo, ordem de jogada, selos do monte, relógio */
+html[data-visual="taverna"] .dir-chip,
+html[data-visual="taverna"] .rule-chip,
+html[data-visual="taverna"] .clock-chip,
+html[data-visual="taverna"] .seq-node {
+  background: var(--tv-chip);
+  border-color: var(--tv-glass-line);
+}
+html[data-visual="taverna"] .clock-chip { color: var(--tv-cream); }
+html[data-visual="taverna"] .clock-chip.clock-low { background: #7a2414; border-color: var(--tv-danger-hi); color: #fff; }
+html[data-visual="taverna"] .discard-play-tag { color: var(--tv-cream); border-color: var(--tv-glass-line); }
+html[data-visual="taverna"] .top-btn { border-color: var(--tv-glass-line); }
+
+/* Camada que flutua: vidro âmbar (menu ⋯, aviso do host, mão aberta) e véu escuro quente */
+html[data-visual="taverna"] .game-menu,
+html[data-visual="taverna"] .host-away,
+html[data-visual="taverna"] .hand-layer {
+  background: var(--tv-glass);
+  -webkit-backdrop-filter: var(--tv-glass-blur);
+  backdrop-filter: var(--tv-glass-blur);
+  border-color: var(--tv-glass-line);
+}
+html[data-visual="taverna"] .host-away { border-color: var(--tv-brass); }
+html[data-visual="taverna"] .dialog-overlay,
+html[data-visual="taverna"] .board-overlay { background: var(--tv-scrim); }
+@media (min-width: 1100px) and (min-height: 600px) {
+  html[data-visual="taverna"]:not([data-panel="off"]) #board-overlay { background: none; }
+}
+
+/* Sua área: madeira, não ardósia */
+html[data-visual="taverna"] .player-zone {
+  background: linear-gradient(180deg, rgba(43, 27, 16, 0.7), rgba(29, 19, 11, 0.96));
+  border-top-color: rgba(233, 184, 100, 0.2);
+}
+html[data-visual="taverna"] .hand-dock { background: rgba(0, 0, 0, 0.26); border-color: rgba(233, 184, 100, 0.2); }
+
+/* Baralho de compra: sem a marca no verso, para o número ficar sozinho e legível */
+html[data-visual="taverna"] .deck-stack .playing-card.card-back.deck-top {
+  background: repeating-linear-gradient(45deg, var(--back-3) 0 5px, var(--back-2) 5px 10px);
+}
+html[data-visual="taverna"] .deck-count {
+  font-family: var(--tv-font-display);
+  font-weight: 900;
+  font-size: max(17px, calc(var(--card-w) * 0.34));
+  color: var(--tv-cream);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6), 0 0 8px rgba(0, 0, 0, 0.7);
+}
+
+/* Botões desligados: afundados e apagados (não marrons translúcidos), texto ainda legível */
+html[data-visual="taverna"] .btn:disabled {
+  opacity: 1;
+  background: rgba(255, 240, 210, 0.06);
+  color: var(--tv-cream-dim);
+  /* "afundado" pela sombra de dentro: sem mover o botão, a barra não muda de lugar */
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(233, 184, 100, 0.14);
+}
+
+/* Reações: emojis em ficha escura; GOMBRA! em latão e DORMIU?? em frio, como na prancha */
+html[data-visual="taverna"] .react-btn {
+  background: rgba(255, 240, 210, 0.07);
+  border-color: rgba(233, 184, 100, 0.16);
+}
+html[data-visual="taverna"] .gombra-btn,
+html[data-visual="taverna"] .dormiu-btn {
+  font-family: var(--tv-font-display);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+html[data-visual="taverna"] .gombra-btn {
+  background: linear-gradient(#f3cd80, #c8902f);
+  color: var(--tv-brass-ink);
+  border-color: var(--tv-brass-hi);
+}
+html[data-visual="taverna"] .gombra-btn:not(:disabled) { box-shadow: 0 2px 0 var(--tv-brass-dk), 0 0 14px rgba(233, 184, 100, 0.6); }
+html[data-visual="taverna"] .dormiu-btn {
+  background: linear-gradient(var(--tv-cold), #5d86b3);
+  color: var(--tv-cold-ink);
+  border-color: #c9def2;
+}
+html[data-visual="taverna"] .dormiu-btn.dormiu-ready { box-shadow: 0 2px 0 #2b4a6c, 0 0 14px rgba(159, 196, 232, 0.6); }
+html[data-visual="taverna"] .gombra-btn:disabled,
+html[data-visual="taverna"] .dormiu-btn:disabled {
+  opacity: 1;
+  filter: grayscale(0.8) brightness(0.55);
+  box-shadow: none;
+}
+html[data-visual="taverna"] .player-zone.wake-shake { box-shadow: 0 0 0 3px var(--tv-cold), 0 0 30px rgba(159, 196, 232, 0.7); }
+
+/* ---------- 5. Carta ------------------------------------------------------
+   Mesmo HTML dos dois visuais (js/mesa/componentes.js e createCardDOM no game.js):
+   .card-corner (valor + naipe), .card-center, .card-power, .card-back.
+   - Índice grande no canto: é o que aparece com as cartas sobrepostas.
+   - O selo do poder (.card-power: 2 ↺, 7 ↓, 10 🔥, Coringa 🔄) continua sempre que a
+     regra estiver ligada na mesa; só ganha um disco de latão para ler melhor.
+   - Verso com a marca do jogo (icons/verso-marca.svg) sobre a cor escolhida.
+   - Coringa: carta dourada, ★ no índice e um medalhão de latão com o chapéu de bobo
+     no centro (icons/coringa.svg), no lugar do emoji 🃏. */
+html[data-visual="taverna"] .playing-card {
+  background: linear-gradient(165deg, var(--tv-card-face-1), var(--tv-card-face-2));
+  color: var(--tv-card-ink);
+  border: 0;
+  border-radius: calc(var(--card-w) * 0.12);
+  box-shadow: 0 0 0 1px var(--tv-card-edge), 0 2px 0 var(--tv-card-lip), 0 6px 12px rgba(0, 0, 0, 0.42);
+  font-family: var(--tv-font-display);
+  transition: transform var(--tv-dur-3) var(--spring-snappy), box-shadow var(--tv-dur-2) var(--ease-out);
+}
+html[data-visual="taverna"] .playing-card.red { color: var(--tv-card-red); }
+html[data-visual="taverna"][data-suits="4"] .playing-card.suit-d { color: var(--tv-suit-d); }
+html[data-visual="taverna"][data-suits="4"] .playing-card.suit-c { color: var(--tv-suit-c); }
+html[data-visual="taverna"] .card-corner { left: calc(var(--card-w) * 0.08); top: calc(var(--card-w) * 0.05); line-height: 0.92; }
+html[data-visual="taverna"] .card-corner .rank {
+  font-family: var(--tv-font-display);
+  font-weight: 900;
+  font-size: max(var(--fs-min), calc(var(--card-w) * 0.4));
+  letter-spacing: -0.01em;
+}
+html[data-visual="taverna"] .card-corner .suit {
+  font-family: system-ui, -apple-system, "Segoe UI Symbol", sans-serif;
+  font-size: max(var(--fs-min), calc(var(--card-w) * 0.24));
+  margin-top: 0;
+}
+html[data-visual="taverna"] .card-center { inset: 40% 4% 5% 22%; justify-content: flex-end; align-items: flex-end; font-size: calc(var(--card-w) * 0.5); }
+html[data-visual="taverna"] .playing-card.face-card .card-center b {
+  font-family: var(--tv-font-display);
+  font-size: calc(var(--card-w) * 0.52);
+  opacity: 0.22;
+}
+html[data-visual="taverna"] .card-power {
+  right: calc(var(--card-w) * 0.05);
+  top: calc(var(--card-w) * 0.05);
+  min-width: max(16px, calc(var(--card-w) * 0.28));
+  height: max(16px, calc(var(--card-w) * 0.28));
+  padding: 0 2px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--tv-r-pill);
+  background: var(--tv-brass);
+  color: var(--tv-brass-ink);
+  box-shadow: 0 1px 0 var(--tv-brass-dk);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: max(var(--fs-min), calc(var(--card-w) * 0.17));
+  font-weight: 900;
+}
+/* Estados (cores da Taverna no lugar do verde-água) */
+html[data-visual="taverna"] .playing-card.playable { box-shadow: 0 0 0 2px var(--tv-brass), 0 2px 0 var(--tv-card-lip), 0 6px 12px rgba(0, 0, 0, 0.42); }
+html[data-visual="taverna"] .playing-card.selected { box-shadow: 0 0 0 3px var(--tv-brass-hi), 0 0 18px rgba(255, 200, 100, 0.55), 0 14px 22px rgba(0, 0, 0, 0.5); }
+html[data-visual="taverna"] .my-hand-scroll.hand-dense .playing-card.playable { box-shadow: 0 0 0 2px var(--tv-brass), -3px 0 6px rgba(0, 0, 0, 0.35); }
+html[data-visual="taverna"] .playing-card:focus-visible { outline-color: var(--tv-focus); }
+
+/* Verso: moldura de latão, trama diagonal na cor escolhida e a marca no meio */
+html[data-visual="taverna"] .playing-card.card-back {
+  background:
+    url("icons/verso-marca.svg") center / 62% auto no-repeat,
+    repeating-linear-gradient(45deg, var(--back-3) 0 5px, var(--back-2) 5px 10px);
+  border: calc(var(--card-w) * 0.06) solid var(--back-1);
+  outline: 0;
+  box-shadow: 0 0 0 1px var(--tv-brass), inset 0 0 0 1px rgba(233, 184, 100, 0.55), 0 2px 0 rgba(0, 0, 0, 0.5), 0 6px 12px rgba(0, 0, 0, 0.42);
+}
+
+/* Coringa */
+html[data-visual="taverna"] .playing-card.joker-card {
+  background:
+    radial-gradient(circle at 50% 56%, rgba(233, 184, 100, 0.35) 0 30%, transparent 31%),
+    linear-gradient(165deg, #fff6dc, #f1d9a0);
+  color: var(--tv-card-joker);
+  box-shadow: 0 0 0 1px #c9993f, 0 2px 0 #a37a32, 0 6px 12px rgba(0, 0, 0, 0.42);
+}
+html[data-visual="taverna"] .playing-card.joker-card .card-corner .rank { font-size: max(var(--fs-min), calc(var(--card-w) * 0.3)); }
+/* O 🃏 do centro dá lugar à estrela de latão desenhada (icons/coringa.svg) */
+html[data-visual="taverna"] .playing-card.joker-card .card-center {
+  inset: 22% 8% 10% 26%;
+  /* o emoji sai de vista sem encolher a letra (texto nunca abaixo de 11 px) */
+  overflow: hidden;
+  white-space: nowrap;
+  text-indent: -999em;
+  background: url("icons/coringa.svg") center / contain no-repeat;
+}
+/* Miniaturas dos adversários e da mão recolhida: mesmas cores da carta */
+html[data-visual="taverna"] .mini-slot.open-card,
+html[data-visual="taverna"] .dock-card {
+  background: linear-gradient(165deg, var(--tv-card-face-1), var(--tv-card-face-2));
+  color: var(--tv-card-ink);
+  font-family: var(--tv-font-display);
+  font-weight: 900;
+}
+html[data-visual="taverna"] .mini-slot.open-card.red { color: var(--tv-card-red); }
+html[data-visual="taverna"][data-suits="4"] .mini-slot.suit-d { color: var(--tv-suit-d); }
+html[data-visual="taverna"][data-suits="4"] .mini-slot.suit-c { color: var(--tv-suit-c); }
+
+/* ---------- 6. Acessibilidade -------------------------------------------- */
+/* Reduzir movimento: sem molas (que passam do ponto), sem balanço nem tremor.
+   Os esmaecimentos continuam, curtos. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-visual="taverna"] {
+    --spring-snappy: var(--ease-out);
+    --spring-soft: var(--ease-out);
+    --spring-bouncy: var(--ease-out);
+    --tv-dur-3: 160ms;
+    --tv-dur-4: 200ms;
+  }
+  html[data-visual="taverna"] .btn:active { transform: none; }
+}
+/* Reduzir transparência: o vidro vira fundo sólido da mesma cor */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-visual="taverna"] { --tv-glass: var(--tv-glass-solid); --tv-glass-blur: none; }
+}
+/* Contraste alto: bordas visíveis e texto secundário mais claro */
+@media (prefers-contrast: more) {
+  html[data-visual="taverna"] { --tv-cream-dim: #e6d6b8; --tv-glass-line: rgba(247, 220, 156, 0.7); }
+}

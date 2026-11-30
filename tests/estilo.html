@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-visual="taverna" data-suits="2" data-back="red" data-felt="green">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- Mesma política do jogo: nada de estilo ou script escrito no HTML -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>Estilo · Shithead!</title>
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../taverna.css" />
+  <link rel="stylesheet" href="estilo.css" />
+</head>
+<body>
+  <!-- Página de referência do sistema visual (redesenho da UI, fase 0).
+       Abre com o jogo servido localmente: http://localhost:8765/tests/estilo.html
+       Os botões de cima trocam a aparência SÓ nesta página (não gravam nada). -->
+  <div id="sprite-host" hidden></div>
+  <header class="st-top">
+    <div class="st-brand">
+      <h1>Shithead! · sistema visual</h1>
+      <p>Fase 0 do redesenho: tokens, fontes, carta, botões, ícones e o mapa de som e vibração.
+        Tudo nesta página usa os arquivos do jogo (<code>style.css</code>, <code>taverna.css</code> e os
+        componentes de <code>js/mesa/</code>).</p>
+    </div>
+    <div class="st-switches" role="group" aria-label="Aparência desta página">
+      <div class="st-switch" role="group" aria-label="Visual">
+        <button type="button" data-k="visual" data-v="taverna">Taverna</button>
+        <button type="button" data-k="visual" data-v="classic">Clássico</button>
+      </div>
+      <div class="st-switch" role="group" aria-label="Naipes">
+        <button type="button" data-k="suits" data-v="2">2 cores</button>
+        <button type="button" data-k="suits" data-v="4">4 cores</button>
+      </div>
+      <div class="st-switch" role="group" aria-label="Verso">
+        <button type="button" data-k="back" data-v="red">Vermelho</button>
+        <button type="button" data-k="back" data-v="blue">Azul</button>
+        <button type="button" data-k="back" data-v="green">Verde</button>
+        <button type="button" data-k="back" data-v="black">Preto</button>
+      </div>
+      <div class="st-switch" role="group" aria-label="Mesa">
+        <button type="button" data-k="felt" data-v="green">Feltro verde</button>
+        <button type="button" data-k="felt" data-v="blue">Azul</button>
+        <button type="button" data-k="felt" data-v="wine">Vinho</button>
+      </div>
+      <div class="st-switch" role="group" aria-label="Poderes das cartas">
+        <button type="button" data-k="powers" data-v="on">Poderes ligados</button>
+        <button type="button" data-k="powers" data-v="off">Desligados</button>
+      </div>
+      <div class="st-switch" role="group" aria-label="Som desta página">
+        <button type="button" data-k="sound" data-v="off">Sem som</button>
+        <button type="button" data-k="sound" data-v="on">Com som</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="st-main">
+    <section id="sec-cores" aria-labelledby="h-cores">
+      <h2 id="h-cores">Cor</h2>
+      <p class="st-note">Madeira no fundo, feltro na mesa, latão para ação e destaque, creme para texto e carta.
+        Um tema só, escuro. Os números são contraste WCAG 2.1, medidos aqui com as cores em uso.</p>
+      <div id="swatches" class="st-grid st-swatches"></div>
+      <h3>Contraste dos pares em uso</h3>
+      <table class="st-table" id="contrast"><thead><tr><th>Par</th><th>Amostra</th><th>Contraste</th><th>Mínimo</th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <section aria-labelledby="h-texto">
+      <h2 id="h-texto">Texto</h2>
+      <p class="st-note">Big Shoulders Display 900 para o que se lê de longe; Barlow 600 para o resto. Ambas OFL,
+        servidas pelo site (<code>vendor/fontes</code>), só latim e a pontuação em uso: 30 KB no total.</p>
+      <div id="type-scale" class="st-type"></div>
+    </section>
+
+    <section aria-labelledby="h-espaco">
+      <h2 id="h-espaco">Espaço, raio e elevação</h2>
+      <div id="spacing" class="st-row st-spacing"></div>
+      <div id="radii" class="st-row st-radii"></div>
+      <div id="elev" class="st-row st-elev"></div>
+    </section>
+
+    <section aria-labelledby="h-mov">
+      <h2 id="h-mov">Movimento</h2>
+      <p class="st-note">Molas nomeadas. Com "reduzir movimento" no sistema, viram uma curva simples sem passar
+        do ponto (veja <code>@media (prefers-reduced-motion)</code> no <code>taverna.css</code>).
+        <span id="rm-state"></span></p>
+      <div id="springs" class="st-springs"></div>
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-run-springs">Rodar as molas</button>
+    </section>
+
+    <section aria-labelledby="h-botoes">
+      <h2 id="h-botoes">Botões</h2>
+      <div class="st-row st-buttons">
+        <button class="btn btn-big st-play" type="button">Jogar (2)</button>
+        <button class="btn btn-big btn-danger" type="button">Pegar monte</button>
+      </div>
+      <div class="st-row st-buttons">
+        <button class="btn" type="button">Principal</button>
+        <button class="btn btn-secondary" type="button">Secundário</button>
+        <button class="btn btn-success" type="button">Pronto</button>
+        <button class="btn btn-danger" type="button">Sair</button>
+        <button class="btn" type="button" disabled>Desligado</button>
+        <button class="btn btn-secondary btn-xs" type="button"><svg class="ico"><use href="#i-copy"/></svg> Copiar</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-carta">
+      <h2 id="h-carta">Carta</h2>
+      <p class="st-note">Índice grande no canto (é o que fica à vista no leque). O selo do poder (2 ↺, 7 ↓, 10 🔥,
+        Coringa 🔄) aparece sempre que a regra está ligada na mesa: troque "Poderes" lá em cima.
+        Verso com a marca do jogo na cor escolhida. Coringa redesenhado, sem o emoji 🃏.</p>
+      <div class="st-cards" id="cards-all"></div>
+      <h3>Tamanhos (mão do celular, 72 px da fase 1, monte, miniatura)</h3>
+      <div class="st-row st-card-sizes" id="cards-sizes"></div>
+      <h3>Estados</h3>
+      <div class="st-row st-card-states" id="cards-states"></div>
+    </section>
+
+    <section aria-labelledby="h-mesa">
+      <h2 id="h-mesa">Mesa e vidro</h2>
+      <p class="st-note">O vidro âmbar fica só no que flutua (painel de vez, menus, avisos), nunca em cartões
+        ou no feltro, e nunca vidro sobre vidro. Texto em vidro sempre creme.</p>
+      <div class="st-table-demo">
+        <div class="st-hud">
+          <span class="st-round" aria-hidden="true"><svg class="ico"><use href="#i-direction"/></svg></span>
+          <div><div class="st-who">Sua vez</div><div class="st-need">Cubra <b>4♣</b> ou maior</div></div>
+          <span class="st-clock">0:12</span>
+          <span class="st-round" aria-hidden="true"><svg class="ico"><use href="#i-more"/></svg></span>
+        </div>
+        <div class="st-felt">
+          <div class="st-rule">Só 7 ou menos</div>
+          <div class="st-pile" id="felt-pile"></div>
+          <div class="st-toast">Lola jogou 1× 4♣</div>
+        </div>
+        <div class="st-reactions" aria-label="Reações">
+          <button type="button">👍</button><button type="button">😂</button><button type="button">😱</button>
+          <button type="button">😡</button><button type="button">🔥</button><button type="button">💩</button>
+          <hr />
+          <button type="button" class="st-word">GOMBRA!</button>
+          <button type="button" class="st-word st-sleep" disabled>DORMIU??</button>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-icones">
+      <h2 id="h-icones">Ícones</h2>
+      <p class="st-note">Um pacote só, o sprite do <code>index.html</code> (traço 2, pontas redondas, cor do texto).
+        Os de baixo ("no lugar de") substituem emojis da interface quando a mesa nova chegar; as reações
+        continuam emoji.</p>
+      <div id="icons" class="st-icons"></div>
+    </section>
+
+    <section aria-labelledby="h-som">
+      <h2 id="h-som">Som e vibração</h2>
+      <p class="st-note">Mapa de <code>js/servicos/sensacoes.js</code>. "Hoje" = o jogo já faz; o resto entra na fase 2.
+        A vibração só existe no Android (o iOS não vibra pela web). Nesta página o som começa desligado.</p>
+      <table class="st-table" id="sense"><thead><tr><th>Evento</th><th>Som</th><th>Vibração (ms)</th><th>Visual</th><th>Hoje</th><th></th></tr></thead><tbody></tbody></table>
+    </section>
+  </main>
+
+  <script type="module" src="estilo.js"></script>
+</body>
+</html>

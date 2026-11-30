@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-visual="taverna">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -18,6 +18,10 @@
   <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="style.css" />
+  <!-- Visual novo (Taverna, padrão). Vale só com data-visual="taverna" na raiz; o atributo já
+       vem aqui para a primeira pintura e o js/servicos/aparencia.js troca se o aparelho
+       escolheu o "Visual clássico" (Ajustes → Aparência). -->
+  <link rel="stylesheet" href="taverna.css" />
   <script src="vendor/peerjs.min.js"></script>
   <script src="vendor/qrcode.min.js"></script>
   <!-- O game.js é carregado pela ponte dos módulos (js/ponte.js); já começa a baixar aqui -->
@@ -55,6 +59,33 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
     <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
     <symbol id="i-fast" viewBox="0 0 24 24"><path d="M3 5.5v13l8.5-6.5zM12 5.5v13l8.5-6.5z" fill="currentColor"/></symbol>
+    <!-- Pacote único (fase 0 do redesenho, docs/redesenho-ui.md): os papéis que hoje são emojis
+         na interface. Ainda não usados no jogo; a troca vem com a mesa nova. As reações
+         (👍 😂 😱 😡 🔥 💩) continuam emoji, porque o emoji é o conteúdo delas.
+         Mesmo traço dos de cima: grade 24, linha 2, pontas redondas, currentColor. -->
+    <symbol id="i-skull" viewBox="0 0 24 24"><path d="M12 3a8 8 0 0 0-5 14.2V20h10v-2.8A8 8 0 0 0 12 3z"/><circle cx="9" cy="11.5" r="1.6" fill="currentColor"/><circle cx="15" cy="11.5" r="1.6" fill="currentColor"/><path d="M10 20v-2M14 20v-2"/></symbol>
+    <symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 21a7 7 0 0 0 7-7c0-4-3-6.5-4-10-2 1.5-3 3.5-3 6-1.2-.8-2-2.2-2-3.5C7.5 8.3 5 11 5 14a7 7 0 0 0 7 7z"/><path d="M12 21a3 3 0 0 1-3-3c0-2 1.5-3 3-4.5 1.5 1.5 3 2.5 3 4.5a3 3 0 0 1-3 3z"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></symbol>
+    <symbol id="i-again" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v16M6 14l6 6 6-6"/></symbol>
+    <symbol id="i-reverse" viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h13a5 5 0 0 1 0 10h-3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H12L11 22l8.5-11.5H12z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13.5v1M15 13.5v1M2 13v3M22 13v3"/><circle cx="12" cy="3.5" r="1"/></symbol>
+    <symbol id="i-medal" viewBox="0 0 24 24"><path d="M8 2l2.5 6M16 2l-2.5 6"/><circle cx="12" cy="15" r="6"/><path d="M12 12.5v5M10.8 13.5l1.2-1"/></symbol>
+    <symbol id="i-party" viewBox="0 0 24 24"><path d="M4 20l5-14 9 9z"/><path d="M14 3c.5 1.5 0 3-1 4M19 8c1.5-.5 2.5 0 3 1M17 3.5v.01M21 4.5v.01M20 13v.01"/></symbol>
+    <symbol id="i-sleep" viewBox="0 0 24 24"><path d="M4 9h5l-5 6h5M13 5h4l-4 5h4M16 14h5l-5 6h5"/></symbol>
+    <symbol id="i-direction" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/></symbol>
+    <symbol id="i-fan" viewBox="0 0 24 24"><rect x="4" y="6" width="8" height="12" rx="1.5" transform="rotate(-15 8 12)"/><rect x="12" y="6" width="8" height="12" rx="1.5" transform="rotate(15 16 12)"/></symbol>
+    <symbol id="i-summary" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="9"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+    <symbol id="i-relic" viewBox="0 0 24 24"><path d="M12 2l7 4v6c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></symbol>
   </svg>
 
 
@@ -396,6 +427,13 @@
           <!-- Aparência: só neste aparelho (js/servicos/aparencia.js) -->
           <div class="card-box" id="box-look">
             <h2>Aparência</h2>
+            <div class="look-row" role="group" aria-labelledby="lbl-look-visual">
+              <span id="lbl-look-visual">Visual</span>
+              <div class="look-options">
+                <button type="button" class="look-opt" data-look="visual" data-value="taverna">Taverna (novo)</button>
+                <button type="button" class="look-opt" data-look="visual" data-value="classic">Visual clássico</button>
+              </div>
+            </div>
             <div class="look-row" role="group" aria-labelledby="lbl-look-suits">
               <span id="lbl-look-suits">Cores dos naipes</span>
               <div class="look-options">

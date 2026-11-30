@@ -16,6 +16,22 @@ Preact, hooks e htm; sem imports externos). SHA-256 72284e8e9079c87817145df1110f
 Preact: Licença MIT — Copyright (c) 2015-present Jason Miller.
 htm: Apache License 2.0 — Copyright 2018 Google Inc. Texto completo em `LICENSE-htm-apache-2.0.txt`.
 
+## Fontes do visual Taverna — `fontes/`
+Recortadas (só latim básico, latim-1 e a pontuação em uso) e convertidas para WOFF2 com fontTools.
+Nenhuma das duas declara "Reserved Font Name", então o recorte (uma "Modified Version" da OFL)
+pode manter o nome. Continua sob a mesma licença e não é vendido sozinho.
+
+- **Big Shoulders Display** (peso 900, instanciado da fonte variável) — `big-shoulders-display-900.woff2`
+  Origem: https://github.com/google/fonts/blob/main/ofl/bigshouldersdisplay/BigShouldersDisplay%5Bwght%5D.ttf
+  (SHA-256 do original 60e208dc276a1c35fc5b62e94f9fb959c40c11783a9eb7548175c14b1fbeb720)
+  SIL Open Font License 1.1 — Copyright 2019 The Big Shoulders Project Authors
+  (https://github.com/xotypeco/big_shoulders). Texto completo em `fontes/OFL-big-shoulders.txt`.
+- **Barlow SemiBold** (peso 600) — `barlow-600.woff2`
+  Origem: https://github.com/google/fonts/blob/main/ofl/barlow/Barlow-SemiBold.ttf
+  (SHA-256 do original 86577cb32f8abe3673db53ca0f4221e6856751a4f6730c867e00f720f8bb1fc5)
+  SIL Open Font License 1.1 — Copyright 2017 The Barlow Project Authors
+  (https://github.com/jpt/barlow). Texto completo em `fontes/OFL-barlow.txt`.
+
 ---
 
 Texto da licença MIT (vale para PeerJS, QRCode.js e Preact):

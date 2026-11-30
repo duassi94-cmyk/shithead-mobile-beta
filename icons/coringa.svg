@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Centro do Coringa (visual Taverna): medalhão de latão com chapéu de bobo de três
+       pontas e guizos. Substitui o emoji 🃏, que muda de desenho em cada aparelho. -->
+  <circle cx="50" cy="50" r="46" fill="#e9b864" fill-opacity="0.22"/>
+  <circle cx="50" cy="50" r="46" fill="none" stroke="#a37a32" stroke-width="3"/>
+  <path d="M22 70 C24 52 20 36 12 26 C30 30 40 44 44 58 C46 40 48 26 50 14 C52 26 54 40 56 58 C60 44 70 30 88 26 C80 36 76 52 78 70z" fill="#a5301d"/>
+  <path d="M44 58 C46 40 48 26 50 14 C52 26 54 40 56 58 C54 62 46 62 44 58z" fill="#8a5a12"/>
+  <rect x="20" y="68" width="60" height="12" rx="6" fill="#8a5a12"/>
+  <circle cx="12" cy="26" r="6" fill="#f0b44c" stroke="#8a5a12" stroke-width="2"/>
+  <circle cx="50" cy="13" r="6" fill="#f0b44c" stroke="#8a5a12" stroke-width="2"/>
+  <circle cx="88" cy="26" r="6" fill="#f0b44c" stroke="#8a5a12" stroke-width="2"/>
+  <path d="M32 74h4M48 74h4M64 74h4" stroke="#f0b44c" stroke-width="3" stroke-linecap="round"/>
+</svg>
