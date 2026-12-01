@@ -12,7 +12,11 @@ const CACHE_PREFIX = 'shithead-' + ENV + '-';
 const CACHE_NAME = CACHE_PREFIX + 'b35';
 // Caches de versões antigas (antes do prefixo por ambiente) pertencem ao jogo oficial
 const LEGACY_PREFIX = 'shithead-mobile-v5';
+// Os scripts clássicos do jogo vêm da lista única js/arquivos.js
+importScripts('js/arquivos.js');
 const ASSETS = [
+  './js/arquivos.js',
+  ...self.ARQUIVOS.JOGO.map(p => './' + p),
   './',
   './index.html',
   './css/base.css',
@@ -43,10 +47,6 @@ const ASSETS = [
   './js/nucleo/escalada/bosses.js',
   './js/nucleo/escalada/efeitos.js',
   './js/nucleo/escalada/run.js',
-  './js/escalada-ui/base.js',
-  './js/escalada-ui/poderes.js',
-  './js/escalada-ui/mesa.js',
-  './js/escalada-ui/telas.js',
   './css/escalada.css',
   './js/nucleo/motor.js',
   './js/nucleo/historico.js',
@@ -58,21 +58,6 @@ const ASSETS = [
   './js/bots/ia.js',
   './js/rede/sanitizar.js',
   './js/rede/retransmissao.js',
-  './js/jogo/00-estado.js',
-  './js/jogo/10-reacoes.js',
-  './js/jogo/15-limpeza-visual.js',
-  './js/jogo/20-placar.js',
-  './js/jogo/30-rede-conexao.js',
-  './js/jogo/31-rede-host.js',
-  './js/jogo/32-rede-sala.js',
-  './js/jogo/40-partida.js',
-  './js/jogo/50-toque.js',
-  './js/jogo/60-desenho.js',
-  './js/jogo/70-tutorial.js',
-  './js/jogo/80-telas.js',
-  './js/jogo/81-regras-ui.js',
-  './js/jogo/82-paineis.js',
-  './js/jogo/90-eventos.js',
   './manifest.json',
   './icons/icon.svg',
   './icons/home-fan.svg',

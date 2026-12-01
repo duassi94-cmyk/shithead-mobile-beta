@@ -1,17 +1,13 @@
 'use strict';
 /* js/escalada-ui/base.js · AJUDANTES DA TELA DO ESCALADA (sem estado)
-   Constantes de nome (raridade, naipe, romano, ícone de cada estado), limpeza dos textos da
-   spec (tira ** e emoji), e as peças de DOM (el, icone, botao). Publicadas em window.EscUI
+   O que mais de um arquivo usa: o modo, números romanos e nomes de valores, limpeza dos textos
+   da spec (tira ** e emoji) e as peças de DOM (el, icone, botao). Publicadas em window.EscUI
    para os outros arquivos de js/escalada-ui/. Onde mexer: nomes mostrados e peças de DOM.
    Ordem de carregamento (js/ponte.js): base → poderes → mesa → telas. */
 window.EscUI = (() => {
   const MODO = 'trilha'; // Modo I; Encosta e Cume entram nos marcos B e C
   const NOME_VALOR = (v) => ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A', 15: '2' }[v] || String(v));
   const ROMANO = ['', 'I', 'II', 'III'];
-  const NOME_RARIDADE = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', mitico: 'Mítico', lendario: 'Lendário', duo: 'Duo' };
-  const NOME_NAIPE = { '♠': 'Espadas', '♥': 'Copas', '♦': 'Ouros', '♣': 'Paus' };
-  const ICONE_ESTADO = { marcado: 'i-target', gelado: 'i-frost', desfalcado: 'i-cut', sobrecarregado: 'i-anchor' };
-  const disponivel = () => AppConfig.ENV !== 'prod';
 
   /* ---- Textos ---------------------------------------------------------------------
      Os textos do registro vêm da spec (com ** e emoji de abreviação). Na tela: sem
@@ -48,7 +44,5 @@ window.EscUI = (() => {
   const botao = (texto, fn, cls = 'btn btn-secondary', ico = null) => el('button', { type: 'button', class: cls, on: { click: fn } }, ico ? icone(ico) : null, texto);
 
   const maiuscula = (t) => t ? t[0].toUpperCase() + t.slice(1) : t;
-  // A run atual (só leitura fora de telas.js, que é o dono dela e troca esta função)
-  const runAtual = () => null;
-  return { MODO, NOME_VALOR, ROMANO, NOME_RARIDADE, NOME_NAIPE, ICONE_ESTADO, disponivel, limpo, el, icone, botao, maiuscula, runAtual };
+  return { MODO, NOME_VALOR, ROMANO, limpo, el, icone, botao, maiuscula };
 })();

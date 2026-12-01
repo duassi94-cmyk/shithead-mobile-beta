@@ -201,4 +201,4 @@ const POR_ID = new Map([...REGISTRO, ...EXPERIMENTAIS].map(x => [x.id, x]));
 
 const NAIPE_DO_TALISMA = { talisma_espadas: '♠', talisma_copas: '♥', talisma_ouros: '♦', talisma_paus: '♣' };
 
-export { T_PADRAO, T_MIN, T_MAX, ESTADOS, m, MELHORIAS, duo, DUOS, compativel, rel, TALISMA, RELIQUIAS, pacto, PACTOS, traco, TRACOS, boss, BOSSES, REGISTRO, EXPERIMENTAIS, POR_ID, NAIPE_DO_TALISMA };
+export { T_PADRAO, T_MIN, T_MAX, compativel, REGISTRO, EXPERIMENTAIS, POR_ID, NAIPE_DO_TALISMA };

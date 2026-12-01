@@ -1,14 +1,14 @@
-// node tests/node/simular.mjs [runs=64] [limite=30] [processos=8]
+// node tests/node/simular.mjs [runs=64] [limite=30] [processos=núcleos da máquina]
 // Runs inteiras do modo Escalada jogadas só por bots: "você" é um bot médio que escolhe as
 // melhorias pela tabela de valor medido (V). Serve para balancear (curva, ofertas, poderes).
 // Resultado: % de runs que chegam ao limite, vitórias por faixa de partidas e por boss, mortes.
 import { fork } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { carregarNucleo } from './comum.mjs';
+import { carregarNucleo, CASA, jogarSoBots } from './comum.mjs';
 
-const [NR = 64, CAP = 30, NP = 8] = process.argv.slice(2).map(Number);
-const CASA = { decks: 1, jokers: 1, p2: true, draw2: 1, p7: true, p10: true, after10: 'next', pjoker: true,
-  multijoker: 'once', p48: true, mode48: 'sequence', burn48: false, count48: 8, bigPile: null };
+const [NR = 64, CAP = 30, NPpedido] = process.argv.slice(2).map(Number);
+const NP = Math.max(1, Math.min(NR, NPpedido || availableParallelism())); // sem processos ociosos
 // Pontos de vitória a mais que a base, por melhoria e nível (medidos no diário, A5 e C1)
 const V = { nove_ardente: [0.2, 2.8, 2.2], trinca_fatal: [1.7, 6.9, 6.0], ponta_de_faca: [-1.8, 0.3, 0.8],
   coracao_quente: [1.2, 3.0, 2.8], seguro_de_monte: [1.3, -1.1, 0.4], rede_de_seguranca: [4.2, 4.5, 4.2],
@@ -19,17 +19,9 @@ const ganho = (o) => (V[o.id] ? V[o.id][o.nivel - 1] : 0) - (o.evoluir && V[o.id
 const semente = k => { let h = (k * 2654435761) >>> 0; return Array.from({ length: 32 }, (_, i) => '0123456789abcdef'[((h = (Math.imul(h ^ (h >>> 15), 2246822519) + i) >>> 0) >>> 7) & 15]).join(''); };
 
 if (process.env.SIM_TRABALHO) { // processo filho: joga as runs k ≡ w (mod NP)
-  const { Core, AIEngine, Escalada } = await carregarNucleo();
+  const { Escalada } = await carregarNucleo();
   const [w] = process.env.SIM_TRABALHO.split(',').map(Number);
-  const jogar = (m) => {
-    const S = Core.deal(m).state;
-    S.players.forEach((p, i) => AIEngine.performInitialSwap(S, i));
-    Core.startIfReady(S);
-    let g = 0; while (S.phase === 'SPEED_TIE' && g++ < 10) Core.speedWin(S, S.tieContext.candidates[0]);
-    let a = 0;
-    while (S.phase === 'PLAY' && a++ < 4000) { const ac = AIEngine.decideTurnAction(S, S.turnIdx); if (!ac || !Core.apply(S, S.players[S.turnIdx].id, ac).ok) return null; }
-    return S.phase === 'GAMEOVER' ? S : null;
-  };
+  const jogar = (m) => { const p = jogarSoBots(m); return p.fim && !p.recusas ? p.S : null; };
   const res = { alcancada: [], porBoss: {}, porPartida: {}, erros: 0 };
   for (let k = w; k < NR; k += NP) {
     let r = Escalada.novaRun({ modo: 'trilha', estilo: 'casa', regras: CASA, semente: semente(k + 1001) });
@@ -50,7 +42,7 @@ if (process.env.SIM_TRABALHO) { // processo filho: joga as runs k ≡ w (mod NP)
 } else { // processo principal: reparte e junta
   const eu = fileURLToPath(import.meta.url);
   const partes = await Promise.all(Array.from({ length: NP }, (_, w) => new Promise((ok, erro) => {
-    const f = fork(eu, process.argv.slice(2), { env: { ...process.env, SIM_TRABALHO: String(w) } });
+    const f = fork(eu, [String(NR), String(CAP), String(NP)], { env: { ...process.env, SIM_TRABALHO: String(w) } });
     f.on('message', ok); f.on('error', erro);
   })));
   const al = partes.flatMap(p => p.alcancada).sort((a, b) => a - b);

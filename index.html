@@ -36,8 +36,8 @@
   <script src="js/ambiente.js"></script>
   <script src="vendor/peerjs.min.js"></script>
   <script src="vendor/qrcode.min.js"></script>
-  <!-- O jogo (js/jogo/) é carregado pela ponte dos módulos (js/ponte.js); o maior pedaço já começa a baixar aqui -->
-  <link rel="preload" href="js/jogo/40-partida.js" as="script" />
+  <!-- Lista única dos scripts do jogo: já pede o pré-carregamento de todos (a ponte os executa depois) -->
+  <script src="js/arquivos.js"></script>
 </head>
 <body>
   <!-- Ícones (SVG): desenhados aqui, usados com <svg class="ico"><use href="#i-nome"/></svg>.

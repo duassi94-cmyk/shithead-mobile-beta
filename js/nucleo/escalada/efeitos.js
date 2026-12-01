@@ -345,4 +345,4 @@ function aoRecolherBoss(state, player, E = null) {
   }
 }
 
-export { maoInicial, DOIS_NA_MANGA, reservarExtras, aposDistribuir, queimaExtra, limiteDo7, geloFinoAplica, aposJogada, cartasDoEscudo, planoRecolher, gruposDeBaixo, executarRecolher, aoRecolherRasteira, ecoAplica, aoRecolherXeque, revideAplica, redeSalva, limiteDo7Mesa, aoRecolherBoss };
+export { maoInicial, reservarExtras, aposDistribuir, queimaExtra, limiteDo7, geloFinoAplica, aposJogada, cartasDoEscudo, planoRecolher, executarRecolher, aoRecolherRasteira, ecoAplica, aoRecolherXeque, revideAplica, redeSalva, limiteDo7Mesa, aoRecolherBoss };

@@ -7,8 +7,11 @@
    Script clássico carregado depois de js/jogo/ (usa startNewMatch, showView, askDialog,
    returnToLobbyScreen, regras salvas). Spec: docs/modo-escalada-mvp.md, 10.5. */
 (() => {
-  const { MODO, NOME_VALOR, ROMANO, NOME_RARIDADE, NOME_NAIPE, disponivel, limpo, el, icone, botao, maiuscula } = window.EscUI;
-  const { itemPoder, listaPoderes, renderPoderes, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, opcoesCego, opcoesJogada } = window.EscUI;
+  const { MODO, ROMANO, limpo, el, icone, botao, maiuscula } = window.EscUI;
+  const { listaPoderes, renderPoderes, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, opcoesCego, opcoesJogada, desarmarCoroa } = window.EscUI;
+  const NOME_RARIDADE = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', mitico: 'Mítico', lendario: 'Lendário', duo: 'Duo' };
+  const NOME_NAIPE = { '♠': 'Espadas', '♥': 'Copas', '♦': 'Ouros', '♣': 'Paus' };
+  const disponivel = () => AppConfig.ENV !== 'prod';
 
   let run = null;
   let meta = null;
@@ -243,7 +246,7 @@
   /* ---- Partida ---------------------------------------------------------------------------- */
   function jogar() {
     if (!run || run.fim || run.oferta || run.ofertaReliquias) return;
-    EscUI.desarmarCoroa();
+    desarmarCoroa();
     const m = Escalada.montarPartida(run, { euId: myPlayerId, avatarEu: lobbySlots[0] && lobbySlots[0].avatar });
     startNewMatch(false, 'escalada', { rules: m.rules, slots: m.slots, seed: m.seed, escalada: m.escalada });
   }
@@ -304,8 +307,14 @@
   }
   iniciar();
 
-  // A run atual para poderes.js e mesa.js (só leitura; carrega do armazenamento na 1ª vez)
-  window.EscUI.runAtual = () => { if (!run) carregar(); return run; };
+  // A run atual para a aba Poderes e as peças da mesa (carrega do armazenamento na 1ª vez)
+  const runAtual = () => { if (!run) carregar(); return run; };
 
-  window.EscaladaTela = { render, textoFim, botaoFim, continuar, aoSairDaMesa, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, opcoesCego, opcoesJogada, renderPoderes, limpo };
+  // API que o jogo (js/jogo/) usa. A aba Poderes e as peças da mesa recebem a run daqui.
+  window.EscaladaTela = {
+    render, textoFim, botaoFim, continuar, aoSairDaMesa, estadosDoAssento, limparMeusEstados,
+    aoPegarMonte, opcoesCego, opcoesJogada,
+    aposDesenhar: (G, me) => aposDesenhar(G, me, runAtual()),
+    renderPoderes: (alvo) => renderPoderes(alvo, runAtual())
+  };
 })();

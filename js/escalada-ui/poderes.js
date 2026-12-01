@@ -4,7 +4,7 @@
    o que cada bot copiou) e o glossário dos estados. Aparece na tela da run ("Como funciona
    cada poder") e na aba Poderes da partida. Onde mexer: como os poderes são listados. */
 (() => {
-  const { ROMANO, limpo, el, icone, maiuscula } = window.EscUI;
+  const { ROMANO, limpo, el, maiuscula } = window.EscUI;
   /* ---- Poderes explicados: na tela da run ("Como funciona cada poder") e na aba Poderes
      da mesa. Cada um com o texto completo do nível atual e para que serve. ------------- */
   function itemPoder(titulo, texto, explica, cls = '') {
@@ -103,9 +103,9 @@
     return box;
   }
   // Aba Poderes do painel da mesa (game.js chama ao abrir a aba)
-  function renderPoderes(alvo) {
+  // run: a run atual (quem chama é telas.js, a dona dela)
+  function renderPoderes(alvo, run) {
     if (!alvo) return;
-    const run = EscUI.runAtual();
     const me = G && G.players ? G.players.find(p => p.id === myPlayerId) : null;
     alvo.replaceChildren(run ? listaPoderes(run, { me, G }) : el('p', { class: 'esc-nota' }, 'Sem run em andamento.'));
   }

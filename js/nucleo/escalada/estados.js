@@ -152,4 +152,4 @@ function prepararJogador(player, cfg) {
   player.usedOnce = {};
 }
 
-export { clampT, temEstado, contarEstados, vulneravel, tamanhoMao, so1Carta, cartaBloqueadaPorEstado, mesaEsfriou, aplicarEstado, removerEstado, tickEstados, aoQueimar, aoBaralhoAcabar, aoRecolher, copiarCampos, prepararJogador };
+export { temEstado, contarEstados, vulneravel, tamanhoMao, so1Carta, cartaBloqueadaPorEstado, mesaEsfriou, aplicarEstado, removerEstado, tickEstados, aoQueimar, aoBaralhoAcabar, aoRecolher, copiarCampos, prepararJogador };

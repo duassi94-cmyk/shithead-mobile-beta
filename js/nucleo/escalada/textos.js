@@ -118,4 +118,4 @@ function textoAposRecolher(state, player, E) {
   return ` Xeque: ${de ? de.name : '?'} queimou ${n === 1 ? 'a menor carta' : `as ${n} menores cartas`}.`;
 }
 
-export { AJUDA, MUDA, textoMuda, textoNivel, explicacao, textoAposRecolher };
+export { textoMuda, textoNivel, explicacao, textoAposRecolher };

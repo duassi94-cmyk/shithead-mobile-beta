@@ -20,8 +20,8 @@
    escopo global e usam esses nomes como globais). Esta ponte os entrega em window e só
    então carrega a lista JOGO, na ordem, em qualquer navegador; no fim dela, a tela do
    Escalada (js/escalada-ui/). As ferramentas de teste (tests/) usam os mesmos nomes.
-   Arquivo novo em js/jogo/: entra na lista JOGO (na ordem) e no ASSETS do sw.js
-   (tests/node/modulos.mjs confere).
+   Arquivo novo em js/jogo/ ou js/escalada-ui/: entra só na lista de js/arquivos.js, na ordem
+   (a página, esta ponte e o sw.js leem dela).
    ========================================================================== */
 import { AppConfig } from './config.js';
 import { Store, LogDB } from './servicos/armazenamento.js';
@@ -41,6 +41,7 @@ import { Retransmissao } from './rede/retransmissao.js';
 import { Mesa } from './mesa/componentes.js';
 import { Aparencia } from './servicos/aparencia.js';
 import { Efeitos } from './mesa/efeitos.js';
+import './arquivos.js'; // lista dos scripts clássicos (já carregada pelo index.html; aqui só garante)
 
 // Dentro de uma moldura de outro site (iframe): o jogo não abre ali. Evita que uma página
 // alheia "vista" o jogo e capture toques (o GitHub Pages não deixa mandar o cabeçalho
@@ -74,30 +75,9 @@ if ('serviceWorker' in navigator) {
   else window.addEventListener('load', register);
 }
 
-// O jogo em si, na ordem: cada arquivo pode usar, ao carregar, o que os anteriores definiram.
-// As telas do modo Escalada (só no beta) usam funções do jogo, então vêm depois.
-const JOGO = [
-  'js/jogo/00-estado.js',
-  'js/jogo/10-reacoes.js',
-  'js/jogo/15-limpeza-visual.js',
-  'js/jogo/20-placar.js',
-  'js/jogo/30-rede-conexao.js',
-  'js/jogo/31-rede-host.js',
-  'js/jogo/32-rede-sala.js',
-  'js/jogo/40-partida.js',
-  'js/jogo/50-toque.js',
-  'js/jogo/60-desenho.js',
-  'js/jogo/70-tutorial.js',
-  'js/jogo/80-telas.js',
-  'js/jogo/81-regras-ui.js',
-  'js/jogo/82-paineis.js',
-  'js/jogo/90-eventos.js',
-  // Escalada: ajudantes → poderes → peças da mesa → telas da run (dona do estado da run)
-  'js/escalada-ui/base.js',
-  'js/escalada-ui/poderes.js',
-  'js/escalada-ui/mesa.js',
-  'js/escalada-ui/telas.js'
-];
+// O jogo em si (js/jogo/ e js/escalada-ui/), na ordem da lista única js/arquivos.js
+// (o index.html já a carregou no <head>, que também pediu o pré-carregamento de todos)
+const { JOGO } = self.ARQUIVOS;
 // async = false: baixam em paralelo e executam na ordem da lista, depois desta ponte
 if (!FRAMED) {
   for (const src of JOGO) {

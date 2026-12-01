@@ -11,14 +11,39 @@ globalThis.location = { hostname: 'localhost', pathname: '/' };
 
 const mod = (p) => import(resolve(RAIZ, p));
 export async function carregarNucleo() {
-  const { Core } = await mod('js/nucleo/motor.js');
-  const { RulesEngine } = await mod('js/nucleo/regras.js');
-  const { AIEngine } = await mod('js/bots/ia.js');
-  const { Mods } = await mod('js/nucleo/modificadores.js');
-  const { Escalada } = await mod('js/nucleo/escalada/run.js');
-  const { stateDigest } = await mod('js/nucleo/sorteio.js');
+  const [{ Core }, { RulesEngine }, { AIEngine }, { Mods }, { Escalada }, { stateDigest }] = await Promise.all([
+    mod('js/nucleo/motor.js'), mod('js/nucleo/regras.js'), mod('js/bots/ia.js'),
+    mod('js/nucleo/modificadores.js'), mod('js/nucleo/escalada/run.js'), mod('js/nucleo/sorteio.js')]);
   Object.assign(globalThis, { Core, RulesEngine, AIEngine, Mods, Escalada, stateDigest });
   return { Core, RulesEngine, AIEngine, Mods, Escalada, stateDigest };
+}
+
+// Regras "Da casa" (as mesmas dos testes clássicos de tests/ e do estilo pronto do jogo)
+export const CASA = Object.freeze({ decks: 1, jokers: 1, p2: true, draw2: 1, p7: true, p10: true, after10: 'next', pjoker: true,
+  multijoker: 'once', p48: true, mode48: 'sequence', burn48: false, count48: 8, bigPile: null });
+// Sorteio determinístico (mesma semente = mesma sequência) e semente de mesa em hexadecimal
+export function lcg(semente) {
+  let x = semente >>> 0;
+  return () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
+}
+export const hex = (rnd) => Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(rnd() * 16)]).join('');
+
+// Uma partida só de bots, do jeito que o jogo faz: distribuir, trocas da IA, começar,
+// empate de velocidade e jogadas até o fim (ou o limite). Use depois de carregarNucleo().
+export function jogarSoBots(config, limite = 4000) {
+  const { Core, AIEngine } = globalThis;
+  const S = Core.deal(config).state;
+  S.players.forEach((p, i) => AIEngine.performInitialSwap(S, i));
+  Core.startIfReady(S);
+  let g = 0; while (S.phase === 'SPEED_TIE' && g++ < 10) Core.speedWin(S, S.tieContext.candidates[0]);
+  let acoes = 0, recusas = 0;
+  while (S.phase === 'PLAY' && acoes < limite) {
+    const ac = AIEngine.decideTurnAction(S, S.turnIdx);
+    if (!ac) break;
+    if (!Core.apply(S, S.players[S.turnIdx].id, ac).ok) recusas++;
+    acoes++;
+  }
+  return { S, acoes, recusas, fim: S.phase === 'GAMEOVER' };
 }
 // Avalia um teste clássico de tests/ (ele se publica em window, ex.: EscaladaMotor)
 export function carregarTeste(nome) {

@@ -5,7 +5,8 @@
    carta fechada (Seguro, Escudo, Herança, Reflexo). Onde mexer: o que aparece do Escalada
    durante a partida. */
 (() => {
-  const { NOME_VALOR, ROMANO, ICONE_ESTADO, limpo, el, icone, botao, maiuscula } = window.EscUI;
+  const { NOME_VALOR, limpo, el, icone, botao, maiuscula } = window.EscUI;
+  const ICONE_ESTADO = { marcado: 'i-target', gelado: 'i-frost', desfalcado: 'i-cut', sobrecarregado: 'i-anchor' };
   let coroaArmada = false; // Coroa Gelada pedida para a próxima jogada
   /* ---- Peças na mesa ---------------------------------------------------------------------- */
   function estadosDoAssento(p) {
@@ -82,9 +83,9 @@
   }
 
   // Depois de cada desenho da mesa: vidas no painel de vez, regra do boss na faixa, seus estados
-  function aposDesenhar(G, me) {
+  // run: a run atual (quem chama é telas.js, a dona dela)
+  function aposDesenhar(G, me, run) {
     desenharMeusEstados(me);
-    const run = EscUI.runAtual();
     // Vidas, partida e os seus estados, escudos e tamanho da mão no lugar do cronômetro
     // (o painel de vez fica sempre à vista; o cabeçalho da sua área some na mesa nova)
     const chip = document.getElementById('lbl-clock');

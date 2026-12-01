@@ -65,4 +65,4 @@ function tirarMenorCarta(state, quem) {
   return zona.splice(k, 1)[0];
 }
 
-export { nivel, LIMITE_USOS, usos, podeUsar, usar, efeito, vizinho, valorBaixo, tirarMenorCarta };
+export { nivel, usos, podeUsar, usar, efeito, vizinho, tirarMenorCarta };
