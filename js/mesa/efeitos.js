@@ -3,12 +3,12 @@
 
 /* ==========================================================================
    SENSAÇÃO DE JOGO (fase 2 do redesenho, docs/redesenho-ui.md)
-   Efeitos visuais e vibração de cada momento da partida, chamados pelo game.js
+   Efeitos visuais e vibração de cada momento da partida, chamados pelo jogo (js/jogo/40-partida.js)
    no mesmo ponto em que ele já toca o som da jogada (triggerFlightVisual), então
    valem igual para o host e para os convidados.
    - Só mexe em transform e opacity (meta: 60 qps no Android de referência).
    - "Reduzir movimento": sem tremor, balanço nem giro; os avisos só aparecem e somem.
-   - Vibração pelo mapa de js/servicos/sensacoes.js (o som continua no game.js).
+   - Vibração pelo mapa de js/servicos/sensacoes.js (o som continua no jogo).
    - Tudo o que é criado aqui some sozinho, mesmo com a aba em segundo plano.
    ========================================================================== */
 import { SENSACOES } from '../servicos/sensacoes.js';
@@ -94,7 +94,7 @@ const Efeitos = {
     tremer();
     vibrar('queima_10');
   },
-  // Cartas avulsas queimadas por um poder (o voo até o "Fora" é do game.js)
+  // Cartas avulsas queimadas por um poder (o voo até o "Fora" é do jogo (js/jogo/00-estado.js))
   queimarCartas(minha) {
     chamaNoFora();
     if (minha) vibrar('queima_10');
@@ -129,7 +129,7 @@ const Efeitos = {
     tremer(true);
     vibrar('inverter');
   },
-  // Recolher o monte: as cartas descem em cascata (o voo é do game.js) e "+N" salta
+  // Recolher o monte: as cartas descem em cascata (o voo é do jogo (js/jogo/00-estado.js)) e "+N" salta
   recolher(n, minha) {
     pulsar($('discard-pile-visual'), 'fx-thump', 360);
     if (n > 0) aviso('+' + n, 'pick', 1000);
@@ -140,7 +140,7 @@ const Efeitos = {
     pulsar(document.querySelector('#screen-game .hud'), 'fx-turn', 900);
     vibrar('sua_vez');
   },
-  // Inclinação da carta arrastada seguindo o dedo (graus, já suavizados pelo game.js)
+  // Inclinação da carta arrastada seguindo o dedo (graus, já suavizados pelo jogo (js/jogo/50-toque.js))
   inclinar(el, graus) {
     if (!el || reduced()) return;
     el.style.setProperty('--tilt', Math.max(-18, Math.min(18, graus)).toFixed(1) + 'deg');

@@ -14,7 +14,7 @@ import { Mods } from './modificadores.js';
 
    Nada aqui toca em tela, som, rede, relógio ou log. Cada ação altera o estado
    da mesa e devolve uma lista de EVENTOS na ordem em que aconteceram; a camada
-   do jogo (game.js) decide o que fazer com eles (animar, tocar som, gravar no
+   do jogo (js/jogo/40-partida.js) decide o que fazer com eles (animar, tocar som, gravar no
    log, enviar aos convidados, agendar o bot).
 
    Eventos:

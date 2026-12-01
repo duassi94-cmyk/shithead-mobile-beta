@@ -2,7 +2,7 @@
 // para funcionar no Safari do iOS 15.4+.
 
 /* ==========================================================================
-   PONTE DE TRANSIÇÃO: módulos ES → game.js
+   PONTE: módulos ES → scripts clássicos do jogo (js/jogo/, js/escalada-ui/)
    O jogo está migrando por partes para módulos ES (js/):
      config.js            AppConfig (versão, build, ambiente, cartas, bots)
      servicos/            armazenamento (Store, LogDB), avatar, log de partidas,
@@ -41,7 +41,6 @@ import { Retransmissao } from './rede/retransmissao.js';
 import { Mesa } from './mesa/componentes.js';
 import { Aparencia } from './servicos/aparencia.js';
 import { Efeitos } from './mesa/efeitos.js';
-import './arquivos.js'; // lista dos scripts clássicos (já carregada pelo index.html; aqui só garante)
 
 // Dentro de uma moldura de outro site (iframe): o jogo não abre ali. Evita que uma página
 // alheia "vista" o jogo e capture toques (o GitHub Pages não deixa mandar o cabeçalho
@@ -76,7 +75,8 @@ if ('serviceWorker' in navigator) {
 }
 
 // O jogo em si (js/jogo/ e js/escalada-ui/), na ordem da lista única js/arquivos.js
-// (o index.html já a carregou no <head>, que também pediu o pré-carregamento de todos)
+// (carregada pelo <script> do <head> do index.html, antes desta ponte; não reimportar aqui:
+// seria um segundo download do mesmo arquivo, em outro modo de requisição)
 const { JOGO } = self.ARQUIVOS;
 // async = false: baixam em paralelo e executam na ordem da lista, depois desta ponte
 if (!FRAMED) {

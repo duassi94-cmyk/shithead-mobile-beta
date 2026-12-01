@@ -5,11 +5,11 @@
    MAPA DE SOM E VIBRAÇÃO POR EVENTO (redesenho da UI, fase 0)
    Uma tabela só diz, para cada momento do jogo, o som (função do SoundEngine),
    a vibração (padrão de navigator.vibrate, em ms) e o efeito visual esperado.
-   - "hoje": o que o game.js já faz (nada muda na fase 0).
+   - "hoje": o que o jogo já faz (nada muda na fase 0).
    - O resto entra na fase 2 (game feel), lendo desta tabela.
    Regras:
    - Vibração só no Android (o iOS não vibra pela web) e só depois do primeiro toque
-     (o game.js já confere isso em safeVibrate).
+     (o jogo já confere isso em safeVibrate).
    - Vibração curta: até 40 ms nos eventos comuns; padrões longos só para perder,
      tempo esgotado e DORMIU??.
    - "Reduzir movimento" desliga balanço, tremor e partículas; som e vibração continuam.

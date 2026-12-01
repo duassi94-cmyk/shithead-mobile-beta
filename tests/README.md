@@ -9,6 +9,21 @@ Desde a build 2026-11-10.8 o motor, a IA e os serviços são módulos ES em `js/
 `window` (`Core`, `AIEngine`, `LoggerModule`, `SoundEngine`...), então as ferramentas
 continuam funcionando do mesmo jeito.
 
+## Testes em Node (`tests/node/`)
+
+Rodam no terminal, sem navegador e sem instalar nada (Node 18+): `sh tests/node/tudo.sh` roda todos em
+paralelo (≈30 s) e termina com erro se algum falhar.
+
+| Arquivo | Para que serve |
+|---|---|
+| `motor.mjs`, `run.mjs`, `fuzz.mjs`, `catalogo.mjs` | Os mesmos testes do Escalada que rodam no navegador (`escalada-motor.js`, `escalada-run.js`, `escalada-catalogo.js`), aqui no Node. O catálogo precisa de `docs/` (privado); sem ele, é pulado. |
+| `modulos.mjs` | Segue tudo o que a página carrega (index.html, imports, a lista `js/arquivos.js`, `url()` do CSS) e confere que cada arquivo existe e está no cache offline (`sw.js`). |
+| `carga.mjs` | Roda os scripts clássicos do jogo na ordem de `js/arquivos.js`, com um navegador falso, e acusa um nome usado antes de existir (arquivo fora de ordem). |
+| `digitais.mjs` | Impressão digital de 100 partidas do Escalada com tudo fixo: numa reorganização, o resumo tem de ficar igual. |
+| `simular.mjs` | Runs inteiras do Escalada só com bots, em vários processos, para balanceamento: `node tests/node/simular.mjs [runs] [limite]`. |
+
+## Testes no navegador
+
 | Arquivo | Para que serve |
 |---|---|
 | `sim-harness.js` | Roda partidas só entre bots, sem tela e sem som, e confere se nenhuma carta some ou duplica. Use numa aba do jogo (não na que você usa para jogar). |
@@ -26,7 +41,7 @@ continuam funcionando do mesmo jeito.
 ## Motor de regras
 
 As regras moram só em `js/nucleo/motor.js` (sem tela, som, rede ou relógio). Cada ação muda a mesa e
-devolve uma lista de eventos; o `game.js` transforma os eventos em tela, som, log e rede.
+devolve uma lista de eventos; o jogo (`js/jogo/40-partida.js`) transforma os eventos em tela, som, log e rede.
 
 ```js
 // numa aba de http://localhost:8765/ (não a que você usa para jogar)

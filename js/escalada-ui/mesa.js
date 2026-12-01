@@ -100,7 +100,7 @@
       const nomes = pills.map(p => p.title).join('; ');
       chip.setAttribute('aria-label', `${run.vidas} vidas, partida ${run.partida}` + (nomes ? `; ${nomes}` : '') + (T !== 3 ? `; mão de ${T}` : ''));
     }
-    // Aba Poderes e item "Seus poderes" no menu ⋯ (só na Escalada; o game.js esconde nas outras mesas)
+    // Aba Poderes e item "Seus poderes" no menu ⋯ (só na Escalada; o jogo (js/jogo/60-desenho.js) esconde nas outras mesas)
     const tab = document.querySelector('[data-overlay-tab="powers"]');
     if (tab) tab.hidden = false;
     const bp = document.getElementById('btn-powers-game');

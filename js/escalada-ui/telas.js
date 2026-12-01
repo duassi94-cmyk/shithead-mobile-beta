@@ -285,7 +285,7 @@
     salvar();
     return true;
   }
-  // Saindo da mesa (game.js, returnToLobbyScreen): se era da Escalada, aplica e volta para a run
+  // Saindo da mesa (js/jogo/, returnToLobbyScreen): se era da Escalada, aplica e volta para a run
   function aoSairDaMesa(G) {
     if (!G || G.mode !== 'escalada') return false;
     if (G.phase !== 'GAMEOVER' && G.phase !== 'PLAY' && G.phase !== 'SWAP' && G.phase !== 'SPEED_TIE') return false;

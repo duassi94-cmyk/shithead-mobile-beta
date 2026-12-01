@@ -80,22 +80,48 @@ O código mais recente fica no [repositório do beta](https://github.com/duassi9
 Site estático, **sem etapa de build**: os arquivos do repositório são os que o navegador carrega. Funciona no iOS 15.4+ e em navegadores atuais.
 
 ```
-index.html, game.js              tela e fluxo da partida
-style.css, taverna.css            visual clássico e visual Taverna (o padrão; Ajustes → Aparência)
-mesa.css                          disposição da mesa, a mesma nos dois visuais
-vendor/fontes/                    fontes do visual Taverna (OFL)
-js/nucleo/                        regras, motor da partida, sorteio com semente, histórico;
-                                  modo Escalada (só no beta): modificadores.js (catálogo e efeitos)
-                                  e escalada.js (a run: curva, ofertas, vidas, recorde)
-js/escalada-tela.js, escalada.css telas da Escalada e peças dela na mesa
+index.html                        a página (o jogo carrega pela js/ponte.js)
+js/ponte.js                       entrega os módulos ES aos scripts clássicos e põe o jogo na página
+js/arquivos.js                    LISTA ÚNICA dos scripts do jogo, na ordem (página, ponte e sw.js leem dela)
+js/jogo/                          tela, rede e fluxo da partida, em 15 scripts clássicos por assunto
+                                  (estado, reações, placar, rede, partida, toque, desenho, tutorial,
+                                  telas de entrada, regras, painéis e, por último, os eventos)
+js/nucleo/                        regras, motor da partida, sorteio com semente, histórico (puros)
+js/nucleo/modificadores.js        modo Escalada (só no beta): a fachada Mods; as partes ficam em
+js/nucleo/escalada/                 catálogo, textos, jogador, estados, bosses, efeitos e run
+js/escalada-ui/                   telas da Escalada e peças dela na mesa (base, poderes, mesa, telas)
 js/bots/                          inteligência dos bots
-js/rede/                          limpeza de tudo que chega pela rede
+js/rede/                          limpeza de tudo que chega pela rede, servidores TURN
 js/mesa/                          desenho da mesa em componentes (Preact + htm) e efeitos de jogada
 js/servicos/                      armazenamento, log, som, avatar, aparência, mapa de som e vibração
-vendor/                           bibliotecas copiadas (PeerJS, QRCode, Preact + htm) e licenças
-tests/                            ferramentas de teste no navegador (veja tests/README.md)
+css/                              base, telas, cartas, ajustes (visual clássico), mesa (disposição),
+                                  taverna (visual padrão, por cima) e escalada, nesta ordem
+vendor/, vendor/fontes/           bibliotecas copiadas (PeerJS, QRCode, Preact + htm), fontes e licenças
+tests/                            testes no navegador e em Node (veja tests/README.md)
 sw.js, manifest.json, icons/      modo offline e instalação
 ```
+
+**Mapa do código: onde mexer para cada ajuste**
+
+| Quero mudar... | Mexa em |
+|---|---|
+| uma regra do jogo (o que vale jogar, queimar, recolher) | `js/nucleo/motor.js` e `js/nucleo/regras.js` |
+| como os bots decidem | `js/bots/ia.js` |
+| o que aparece na mesa | `js/jogo/60-desenho.js` (cálculo) e `js/mesa/componentes.js` (peças) |
+| toque, arrastar e seleção de cartas | `js/jogo/50-toque.js` |
+| o que acontece em volta de uma jogada (som, animação, vez dos bots) | `js/jogo/40-partida.js` e `js/mesa/efeitos.js` |
+| salas, conexão e o que cada aparelho vê | `js/jogo/30-rede-conexao.js`, `31-rede-host.js`, `32-rede-sala.js` |
+| telas de entrada, regras, ajustes | `js/jogo/80-telas.js`, `81-regras-ui.js`, `82-paineis.js` |
+| um botão (o que ele faz) | `js/jogo/90-eventos.js` |
+| aparência (cores, tamanhos) | `css/` (visual clássico em base/telas/cartas/ajustes, Taverna em `taverna.css`, posições em `mesa.css`) |
+| Escalada: dados de um poder, relíquia, traço ou boss | `js/nucleo/escalada/catalogo.js` (e a spec, em `docs/`) |
+| Escalada: o que um poder faz na partida | `js/nucleo/escalada/efeitos.js` (e o ponto de encaixe no motor) |
+| Escalada: textos dos poderes | `js/nucleo/escalada/textos.js` |
+| Escalada: curva, ofertas, vidas | `js/nucleo/escalada/run.js` |
+| Escalada: telas da run, aba Poderes, peças na mesa | `js/escalada-ui/telas.js`, `poderes.js`, `mesa.js` |
+| um arquivo novo de script do jogo | entra só na lista de `js/arquivos.js`, na posição certa |
+
+Cada arquivo começa com um comentário dizendo o que faz e onde mexer.
 
 **Rodar localmente:**
 
@@ -105,7 +131,11 @@ python3 -m http.server 8765
 
 Depois abra http://localhost:8765/. Uma cópia rodando no computador usa salas separadas das oficiais e das do beta.
 
-**Testes:** ficam em [`tests/`](https://github.com/duassi94-cmyk/shithead-mobile-beta/blob/main/tests/README.md) e rodam numa aba do navegador. Cobrem o layout em vários tamanhos de tela, o motor de regras comparado com partidas de referência, o replay de partidas pelo log, simulações e a segurança da sala.
+**Testes:** ficam em [`tests/`](https://github.com/duassi94-cmyk/shithead-mobile-beta/blob/main/tests/README.md). Os do navegador cobrem o layout em vários tamanhos de tela, o motor de regras comparado com partidas de referência, o replay de partidas pelo log, simulações e a segurança da sala. Os de Node rodam todos com um comando (Node 18+, sem instalar nada):
+
+```bash
+sh tests/node/tudo.sh
+```
 
 **Publicação:** o desenvolvimento acontece no ramo `dev`. Cada versão vai primeiro para o **beta** e, depois de testada, para a **oficial**. A cada publicação, o número de build em `js/config.js` e o nome do cache em `sw.js` mudam, para os aparelhos receberem a versão nova.
 

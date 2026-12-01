@@ -9,7 +9,7 @@
 const ENV = /-beta\//.test(self.location.pathname) ? 'beta'
   : (['localhost', '127.0.0.1', '[::1]'].includes(self.location.hostname) ? 'local' : 'prod');
 const CACHE_PREFIX = 'shithead-' + ENV + '-';
-const CACHE_NAME = CACHE_PREFIX + 'b35';
+const CACHE_NAME = CACHE_PREFIX + 'b36';
 // Caches de versões antigas (antes do prefixo por ambiente) pertencem ao jogo oficial
 const LEGACY_PREFIX = 'shithead-mobile-v5';
 // Os scripts clássicos do jogo vêm da lista única js/arquivos.js
@@ -96,7 +96,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   // Arquivos do jogo: rede primeiro, cache como reserva offline
   // cache: 'no-cache' = sempre confere no servidor se há versão nova (evita misturar
-  // index.html novo com game.js antigo depois de uma atualização)
+  // index.html novo com scripts antigos depois de uma atualização)
   event.respondWith(
     fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
       .then((resp) => {

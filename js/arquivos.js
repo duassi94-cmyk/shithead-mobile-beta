@@ -4,7 +4,9 @@
 //   - sw.js (importScripts): guarda todos no cache do modo offline.
 // Arquivo novo em js/jogo/ ou js/escalada-ui/: só entra aqui, na posição certa (cada arquivo
 // pode usar, ao carregar, o que os anteriores definiram). tests/node/carga.mjs confere a ordem.
-// Sem import/export: funciona como script clássico, como módulo e no Service Worker.
+// Sem import/export: funciona como script clássico e no Service Worker.
+// Ao publicar uma mudança nesta lista, suba também o CACHE_NAME do sw.js: alguns navegadores
+// (Safari) só reinstalam o Service Worker quando o próprio sw.js muda.
 self.ARQUIVOS = self.ARQUIVOS || (() => {
   const JOGO = [
     'js/jogo/00-estado.js',
@@ -28,8 +30,10 @@ self.ARQUIVOS = self.ARQUIVOS || (() => {
     'js/escalada-ui/mesa.js',
     'js/escalada-ui/telas.js'
   ];
-  // Na página (não no Service Worker): baixa todos já, em paralelo com os módulos ES
-  if (typeof document !== 'undefined' && document.head) {
+  // Na página (não no Service Worker): baixa todos já, em paralelo com os módulos ES.
+  // Dentro de um iframe de outro site o jogo não roda (js/ponte.js), então nem baixa.
+  const emMoldura = (() => { try { return self.top !== self.self; } catch (e) { return true; } })();
+  if (typeof document !== 'undefined' && document.head && !emMoldura) {
     for (const href of JOGO) {
       const l = document.createElement('link');
       l.rel = 'preload'; l.as = 'script'; l.href = href;

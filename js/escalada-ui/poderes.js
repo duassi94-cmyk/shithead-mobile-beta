@@ -102,7 +102,7 @@
     box.append(el('details', { class: 'esc-detalhes' }, el('summary', {}, 'O que são os estados e o escudo'), estados));
     return box;
   }
-  // Aba Poderes do painel da mesa (game.js chama ao abrir a aba)
+  // Aba Poderes do painel da mesa (o jogo chama ao abrir a aba: js/jogo/81-regras-ui.js)
   // run: a run atual (quem chama é telas.js, a dona dela)
   function renderPoderes(alvo, run) {
     if (!alvo) return;

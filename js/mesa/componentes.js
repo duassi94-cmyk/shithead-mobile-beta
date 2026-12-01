@@ -3,7 +3,7 @@
 
 /* ==========================================================================
    MESA EM COMPONENTES (Preact + htm, vendor/preact-htm.module.js)
-   O game.js calcula o que mostrar (dados simples) e estes componentes só
+   O jogo (js/jogo/60-desenho.js) calcula o que mostrar (dados simples) e estes componentes só
    desenham. O Preact compara com o desenho anterior e mexe apenas no que
    mudou: imagens e nós que continuam iguais não são recriados a cada jogada.
    Textos e atributos passam pelo Preact, que nunca interpreta HTML vindo
@@ -80,13 +80,13 @@ function cardSpoken(card) {
   return `${RANK_NAME[card.label] || card.label} de ${SUIT_NAME[card.suit] || card.suit}`;
 }
 
-/* ---- Carta (mesmo desenho do createCardDOM do game.js) ----------------------
+/* ---- Carta (mesmo desenho do createCardDOM de js/jogo/00-estado.js) ----------------------
    card: { label, suit, val, isRed, isJoker } ou null/hidden = verso.
    power: ícone do poder da carta ('' = sem). cls: classes extras. style: objeto de estilo. */
 function Card({ card, power = '', cls = '', style = null, back = false, id = null, bind = null, a11y = null }) {
   // a11y: { label, pressed } → carta que se toca: botão com nome, focável pelo teclado
   const ax = a11y ? { role: 'button', tabindex: 0, 'aria-label': a11y.label, 'aria-pressed': a11y.pressed == null ? null : String(a11y.pressed) } : { 'aria-hidden': 'true' };
-  // bind(el): chamado a cada desenho com o elemento (eventos de toque ligados pelo game.js)
+  // bind(el): chamado a cada desenho com o elemento (eventos de toque ligados pelo jogo (js/jogo/50-toque.js))
   const ref = bind ? (el) => { if (el) bind(el); } : null;
   if (back || !card || card.hidden) return html`<div class=${'playing-card card-back' + (cls ? ' ' + cls : '')} style=${style} data-card-id=${id} ref=${ref} ...${ax}></div>`;
   const face = !card.isJoker && card.val >= 11 && card.val <= 13;
