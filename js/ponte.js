@@ -16,10 +16,12 @@
      rede/retransmissao.js  servidores TURN (Metered) para as partidas online
      mesa/componentes.js  desenho da mesa em componentes (Preact + htm, vendor/)
      mesa/efeitos.js      sensação de jogo: efeitos e vibração de cada jogada (Efeitos)
-   O game.js (tela, rede, fluxo da partida) ainda é um script clássico que usa esses
-   nomes como globais. Esta ponte os entrega em window e só então carrega o game.js,
-   na ordem certa em qualquer navegador. As ferramentas de teste (tests/) usam os
-   mesmos nomes. Cada parte que sair do game.js para um módulo deixa de precisar daqui.
+   A tela, a rede e o fluxo da partida ficam em js/jogo/ (scripts clássicos que dividem o
+   escopo global e usam esses nomes como globais). Esta ponte os entrega em window e só
+   então carrega a lista JOGO, na ordem, em qualquer navegador; no fim dela, a tela do
+   Escalada (js/escalada-ui/). As ferramentas de teste (tests/) usam os mesmos nomes.
+   Arquivo novo em js/jogo/: entra na lista JOGO (na ordem) e no ASSETS do sw.js
+   (tests/node/modulos.mjs confere).
    ========================================================================== */
 import { AppConfig } from './config.js';
 import { Store, LogDB } from './servicos/armazenamento.js';
@@ -72,15 +74,36 @@ if ('serviceWorker' in navigator) {
   else window.addEventListener('load', register);
 }
 
-// Agora o game.js (async = false: executa assim que chegar, depois desta ponte)
+// O jogo em si, na ordem: cada arquivo pode usar, ao carregar, o que os anteriores definiram.
+// As telas do modo Escalada (só no beta) usam funções do jogo, então vêm depois.
+const JOGO = [
+  'js/jogo/00-estado.js',
+  'js/jogo/10-reacoes.js',
+  'js/jogo/15-limpeza-visual.js',
+  'js/jogo/20-placar.js',
+  'js/jogo/30-rede-conexao.js',
+  'js/jogo/31-rede-host.js',
+  'js/jogo/32-rede-sala.js',
+  'js/jogo/40-partida.js',
+  'js/jogo/50-toque.js',
+  'js/jogo/60-desenho.js',
+  'js/jogo/70-tutorial.js',
+  'js/jogo/80-telas.js',
+  'js/jogo/81-regras-ui.js',
+  'js/jogo/82-paineis.js',
+  'js/jogo/90-eventos.js',
+  // Escalada: ajudantes → poderes → peças da mesa → telas da run (dona do estado da run)
+  'js/escalada-ui/base.js',
+  'js/escalada-ui/poderes.js',
+  'js/escalada-ui/mesa.js',
+  'js/escalada-ui/telas.js'
+];
+// async = false: baixam em paralelo e executam na ordem da lista, depois desta ponte
 if (!FRAMED) {
-  const script = document.createElement('script');
-  script.src = 'game.js';
-  script.async = false;
-  document.body.appendChild(script);
-  // Telas do modo Escalada (só no beta): usam as funções do game.js, então vêm depois dele
-  const esc = document.createElement('script');
-  esc.src = 'js/escalada-tela.js';
-  esc.async = false;
-  document.body.appendChild(esc);
+  for (const src of JOGO) {
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = false;
+    document.body.appendChild(s);
+  }
 }

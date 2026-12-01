@@ -32,8 +32,8 @@
   <script src="js/ambiente.js"></script>
   <script src="vendor/peerjs.min.js"></script>
   <script src="vendor/qrcode.min.js"></script>
-  <!-- O game.js é carregado pela ponte dos módulos (js/ponte.js); já começa a baixar aqui -->
-  <link rel="preload" href="game.js" as="script" />
+  <!-- O jogo (js/jogo/) é carregado pela ponte dos módulos (js/ponte.js); o maior pedaço já começa a baixar aqui -->
+  <link rel="preload" href="js/jogo/40-partida.js" as="script" />
 </head>
 <body>
   <!-- Ícones (SVG): desenhados aqui, usados com <svg class="ico"><use href="#i-nome"/></svg>.
@@ -212,7 +212,7 @@
               </button>
             </div>
             <!-- Modo Escalada: só no beta e no computador local. Quem mostra é o CSS (html[data-env],
-                 marcado por js/ambiente.js antes de pintar); o escalada-tela.js liga o clique -->
+                 marcado por js/ambiente.js antes de pintar); js/escalada-ui/telas.js liga o clique -->
             <button id="btn-escalada" class="hero-btn" type="button">
               <svg class="ico hero-ico"><use href="#i-crown"/></svg>
               <span><b>Escalada</b><small>Sozinho contra bots cada vez mais fortes · em teste</small></span>
@@ -243,7 +243,7 @@
         </div>
       </section>
 
-      <!-- ===== ESCALADA: escolher o modo e o estilo, continuar a run (js/escalada-tela.js) ===== -->
+      <!-- ===== ESCALADA: escolher o modo e o estilo, continuar a run (js/escalada-ui/telas.js) ===== -->
       <section id="view-escalada" class="lobby-view" data-view="escalada" aria-label="Escalada">
         <div class="scroll-panel"><div id="esc-inicio" class="esc-tela"></div></div>
       </section>
@@ -729,7 +729,7 @@
     </div>
   </div>
 
-  <!-- Módulos ES (js/): a ponte carrega tudo e depois o game.js -->
+  <!-- Módulos ES (js/): a ponte carrega tudo e depois o jogo (js/jogo/, na ordem) -->
   <script type="module" src="js/ponte.js"></script>
 </body>
 </html>
