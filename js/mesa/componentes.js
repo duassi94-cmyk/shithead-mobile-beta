@@ -36,6 +36,12 @@ function MiniSlot({ s }) {
   if (s.kind === 'open') return html`<div class=${'mini-slot open-card' + (s.red ? ' red' : '') + (SUIT_CODE[s.suit] ? ' suit-' + SUIT_CODE[s.suit] : '')}>${s.label}</div>`;
   return html`<div class=${s.kind === 'closed' ? 'mini-slot' : 'mini-slot empty'}></div>`;
 }
+// Estados no assento: cabem 4 (2 colunas de 2 ao lado do avatar); com mais, 3 e "+N"
+function estadosVisiveis(lista) {
+  if (lista.length <= 4) return lista;
+  const resto = lista.slice(3);
+  return [...lista.slice(0, 3), { mais: resto.length, titulo: resto.map(e => e.titulo).join('; ') }];
+}
 function Seat({ s }) {
   const cls = 'seat' + (s.turn ? ' turn-active' : '') + (s.next ? ' next-active' : '') + (s.escaped ? ' safe-out' : '');
   // Para leitores de tela o assento é lido de uma vez (nome, cartas, mesa, situação)
@@ -50,7 +56,9 @@ function Seat({ s }) {
       <img class="seat-avatar" src=${s.avatar} alt="" />
       <span class="skull-badge">${s.score || null}</span>
       <span class="seat-hand-pill" title="Cartas na mão">${s.handCount}</span>
-      ${s.estados && s.estados.length ? html`<span class="seat-estados">${s.estados.map(e => html`<span key=${e.id} class=${'estado-pill estado-' + e.id} title=${e.titulo}><svg class="ico"><use href=${'#' + e.icone} /></svg>${e.n ? html`<b>${e.n}</b>` : null}</span>`)}</span>` : null}
+      ${s.estados && s.estados.length ? html`<span class="seat-estados">${estadosVisiveis(s.estados).map(e => e.mais
+        ? html`<span key="mais" class="estado-pill estado-mais" title=${e.titulo}>+${e.mais}</span>`
+        : html`<span key=${e.id} class=${'estado-pill estado-' + e.id} title=${e.titulo}><svg class="ico"><use href=${'#' + e.icone} /></svg>${e.n ? html`<b>${e.n}</b>` : null}</span>`)}</span>` : null}
     </div>
     <div class="seat-name" title=${s.fullName} aria-hidden="true">${s.name}</div>
     <div class="opp-mini-table" aria-hidden="true">${s.slots.map((slot, i) => html`<${MiniSlot} key=${i} s=${slot} />`)}</div>
