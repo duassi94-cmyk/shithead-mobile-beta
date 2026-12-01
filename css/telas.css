@@ -1,0 +1,557 @@
+/* css/telas.css · TELAS DE ENTRADA
+   Lobby, vistas (Início, sala, regras, ajustes), perfil e avatar, placar, selo BETA/LOCAL e código da sala.
+   Onde mexer: aparência das telas fora da partida.
+   Ordem no index.html: base → telas → cartas → ajustes (eram o style.css, nessa ordem) → mesa →
+   taverna (tema, por cima) → escalada. A ordem importa: regras de mesmo peso valem pela última. */
+    /* LOBBY E CONFIGURAÇÕES */
+    .scroll-panel {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .brand-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 0 8px;
+    }
+    .brand-header .brand-title-wrap { flex: 1; min-width: 0; }
+    .brand-actions { display: flex; gap: 8px; }
+    .brand-header.has-back .brand-title-wrap h1 { font-size: 1.3rem; }
+    .brand-header.has-back .brand-title-wrap p { font-size: 0.82rem; color: var(--text); font-weight: 700; }
+
+    /* ---- Telas de entrada: uma vista ativa por vez ---- */
+    /* Em telas largas (tablet deitado, computador) o conteúdo fica numa coluna central */
+    #screen-lobby { align-items: center; }
+    #screen-lobby > .brand-header, #screen-lobby > .lobby-view { width: 100%; max-width: 560px; }
+    .lobby-view { display: none; flex: 1; min-height: 0; flex-direction: column; }
+    .lobby-view.active { display: flex; }
+
+    .profile-card { gap: 8px; }
+    .avatar-btn {
+      position: relative;
+      border: none;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      border-radius: 50%;
+    }
+    .avatar-btn .avatar-img { width: 56px; height: 56px; display: block; }
+    .avatar-edit {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      border: 2px solid var(--bg-dark);
+    }
+    .profile-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .profile-fields input { width: 100%; font-size: 1rem; padding: 10px 12px; }
+    .field-label { font-size: 0.72rem; color: var(--text-dim); font-weight: 700; }
+    .photo-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .photo-actions .btn { flex: 1 1 auto; min-height: 40px; }
+
+    .home-actions { display: flex; flex-direction: column; gap: 10px; }
+    .hero-btn {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      min-height: 68px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: var(--surface);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s;
+    }
+    .hero-btn:active { transform: scale(0.98); }
+    .hero-btn:disabled { opacity: 0.4; pointer-events: none; }
+    .hero-btn span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .hero-btn b { font-size: 1.06rem; font-weight: 800; }
+    .hero-btn small { font-size: 0.78rem; color: var(--text-dim); line-height: 1.25; }
+    .hero-ico { width: 28px; height: 28px; color: var(--accent); }
+    .hero-primary { background: linear-gradient(135deg, #fbbf24, #f97316); border-color: transparent; color: #1c1917; }
+    .hero-primary small { color: rgba(28, 25, 23, 0.78); }
+    .hero-primary .hero-ico { color: #1c1917; }
+    /* Jogar contra bots + ícone de ajustes colados (um só bloco visual) */
+    .hero-split { display: flex; gap: 0; }
+    .hero-split .hero-btn { border-radius: 14px 0 0 14px; flex: 1; min-width: 0; }
+    .hero-side {
+      width: 60px;
+      flex-shrink: 0;
+      border: none;
+      border-left: 1px solid rgba(28, 25, 23, 0.25);
+      border-radius: 0 14px 14px 0;
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #1c1917;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      cursor: pointer;
+    }
+    .hero-side:active { filter: brightness(0.92); }
+    .hero-split[hidden] { display: none !important; }
+    .join-box { display: flex; flex-direction: column; gap: 8px; }
+    .join-box .btn { min-height: 44px; }
+    .join-box input { min-height: 44px; font-size: 1rem; }
+
+    .home-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+    .link-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 64px;
+      padding: 8px 4px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(15, 23, 42, 0.55);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .link-btn .ico { width: 22px; height: 22px; color: var(--cyan); }
+    .link-btn:active { transform: scale(0.97); }
+    .link-center { min-height: 44px; background: none; border: none; color: var(--text-dim); font-weight: 600; text-decoration: underline; }
+
+    .room-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      min-height: 56px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+    .room-banner span { display: flex; flex-direction: column; gap: 2px; }
+    .room-banner small { font-size: 0.76rem; color: #bae6fd; }
+    .leave-room-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; width: 100%; }
+    /* Topo com sala aberta: "● Online · sala X" */
+    .brand-title-wrap p.is-online { color: #a7f3d0; font-weight: 700; }
+    .online-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 6px var(--success); margin-right: 6px; vertical-align: 0.05em; }
+
+    .invite-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      padding: 16px 12px;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(239, 68, 68, 0.14));
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      font-size: 1.02rem;
+      font-weight: 700;
+    }
+    .invite-hero b { color: var(--accent); letter-spacing: 3px; font-size: 1.15rem; }
+    .invite-hero small { font-size: 0.8rem; color: var(--text-dim); font-weight: 500; }
+    .invite-ico { width: 34px; height: 34px; color: var(--accent); }
+    .btn-big {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 52px;
+      font-size: 1.02rem;
+      border-radius: 12px;
+    }
+
+    .room-code-line { font-size: 0.86rem; }
+    .room-code-line strong { color: var(--accent); font-size: 1.5rem; letter-spacing: 3px; }
+    .hint-text { font-size: 0.74rem; color: var(--text-dim); text-align: center; line-height: 1.35; }
+    .hint-left { text-align: left; }
+
+    /* Regras: estilos prontos + texto do que vale na mesa */
+    .preset-badge { background: rgba(245, 158, 11, 0.18); color: var(--gold-soft); }
+    .preset-list { display: flex; flex-direction: column; gap: 6px; }
+    /* Cartão de cada estilo de regra: toque carrega; abaixo, 1 ou 2 baralhos */
+    .preset-card {
+      display: flex;
+      flex-direction: column;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255,255,255,0.1);
+      background: rgba(15, 23, 42, 0.55);
+      overflow: hidden;
+    }
+    .preset-card.is-on { border-color: var(--accent); background: rgba(245, 158, 11, 0.12); }
+    .preset-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      width: 100%;
+      min-height: 48px;
+      padding: 9px 12px 6px;
+      border: none;
+      background: none;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+    .preset-main b { font-size: 0.92rem; }
+    .preset-main small { font-size: 0.74rem; color: var(--text-dim); line-height: 1.3; }
+    .preset-card.is-on .preset-main b::after { content: ' ✓'; color: var(--accent); }
+    .preset-mine .preset-main b::before { content: '★ '; color: var(--accent); }
+    .preset-foot { display: flex; gap: 6px; align-items: center; padding: 0 8px 8px; }
+    .deck-seg { display: flex; flex: 1; background: rgba(2, 6, 23, 0.6); border-radius: 10px; padding: 3px; gap: 3px; }
+    .deck-seg button {
+      flex: 1;
+      min-height: 38px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .deck-seg button[aria-pressed="true"] { background: var(--accent); color: var(--ink); }
+    .deck-seg button:disabled { opacity: 0.35; cursor: default; }
+    .preset-icon {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(2, 6, 23, 0.5);
+      color: var(--text);
+      font-size: 1.15rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rules-text { list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; line-height: 1.35; }
+    .rules-text li { padding-left: 14px; position: relative; }
+    .rules-text li::before { content: '•'; position: absolute; left: 3px; color: var(--accent); }
+    .rules-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .rules-actions .btn { flex: 1 1 auto; min-height: 44px; }
+
+    .install-steps { padding-left: 20px; font-size: 0.84rem; line-height: 1.5; display: flex; flex-direction: column; gap: 4px; }
+    #btn-install { min-height: 46px; }
+    .brand-title-wrap h1 {
+      font-size: 1.75rem;
+      font-weight: 900;
+      letter-spacing: -0.8px;
+      background: linear-gradient(135deg, #fbbf24, var(--danger));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-title-wrap p {
+      font-size: 0.74rem;
+      color: var(--text-dim);
+    }
+
+    .card-box {
+      background: var(--surface);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .card-box h2 {
+      font-size: 0.88rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    /* Regras: linhas com fundo levemente alternado para facilitar a leitura de cada item */
+    #box-rules { gap: 3px; }
+    #box-rules > h2 { margin-bottom: 5px; }
+    #box-rules > .row { padding: 7px 9px; border-radius: 8px; }
+    #box-rules > .row:nth-child(even) { background: rgba(255, 255, 255, 0.05); }
+    #box-rules > .row:nth-child(odd) { background: rgba(0, 0, 0, 0.12); }
+    /* Regras: o rótulo quebra linha e o controle nunca passa da caixa */
+    .row > label { flex: 1 1 auto; min-width: 0; }
+    .row > select { flex: 0 1 auto; min-width: 0; max-width: 58%; }
+    .row label {
+      font-size: 0.84rem;
+      color: var(--text);
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .bigpile-input { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-dim); white-space: nowrap; }
+    .bigpile-input input { width: 64px; text-align: center; }
+    input[type="text"], input[type="number"], select {
+      background: var(--ink);
+      color: var(--text);
+      border: 1px solid var(--slate-700);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+    input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: var(--ink);
+      font-weight: 800;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s, filter 0.15s;
+      text-align: center;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn:active { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.4; pointer-events: none; }
+    .btn-secondary { background: var(--surface-light); color: var(--text); }
+    .btn-danger { background: #dc2626; color: #fff; } /* contraste 4,8:1 com o texto branco (o --danger dava 3,8) */
+    .btn-success { background: var(--success); color: #052e16; }
+
+    /* PERFIL & AVATAR */
+    .avatar-preview-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .avatar-img {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--accent);
+      background: var(--slate-800);
+      flex-shrink: 0;
+    }
+    .avatar-sm {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid rgba(255,255,255,0.3);
+      background: var(--slate-800);
+      flex-shrink: 0;
+    }
+
+    .slot-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 23, 42, 0.68);
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      gap: 8px;
+    }
+    .slot-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .slot-left strong { overflow-wrap: anywhere; line-height: 1.2; }
+    .slot-left .avatar-sm, .slot-left .badge { flex-shrink: 0; }
+    .slot-left-bot { flex: 1 1 auto; }
+    .slot-left-bot select { flex: 1 1 auto; min-width: 0; padding: 4px 6px; font-size: 0.78rem; }
+    .badge {
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: var(--slate-700);
+    }
+
+    #qr-container {
+      display: flex;
+      justify-content: center;
+      padding: 8px;
+      background: #fff;
+      border-radius: 10px;
+      width: fit-content;
+      margin: 0 auto;
+    }
+
+    /* ==========================================================================
+       MESA DE JOGO (v5) — mesa redonda estilo cassino
+       ========================================================================== */
+    #screen-game {
+      background: radial-gradient(ellipse at 50% 40%, var(--slate-800) 0%, #0b1120 75%);
+      position: relative;
+      gap: 5px;
+    }
+
+    .btn-xs { padding: 5px 9px; font-size: 0.76rem; border-radius: 8px; }
+    .btn-sm { padding: 7px 14px; font-size: 0.8rem; }
+
+    .lobby-start-row { display: flex; gap: 8px; margin-top: 8px; }
+    .lobby-start-row .btn { flex: 1; }
+    .lobby-start-row #btn-start-match { flex: 2; }
+    .sim-row { border-top: 1px dashed rgba(255,255,255,0.12); padding-top: 8px; }
+    .camera-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(2, 6, 23, 0.96);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px;
+    }
+    .camera-modal.active { display: flex; }
+    .camera-frame {
+      position: relative;
+      width: min(80vw, 340px);
+      aspect-ratio: 1;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #000;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+    }
+    .camera-frame video { width: 100%; height: 100%; object-fit: cover; }
+    .camera-frame video.mirror { transform: scaleX(-1); }
+    .camera-mask {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, transparent 0 48%, rgba(0,0,0,0.45) 49%);
+      border: 3px solid var(--accent);
+      border-radius: 18px;
+    }
+    .camera-msg { font-size: 0.85rem; color: var(--text-dim); text-align: center; }
+    .camera-actions { display: flex; gap: 8px; width: min(90vw, 360px); }
+    .camera-actions .btn { flex: 1; }
+    .camera-actions .camera-shot { flex: 2; font-size: 1rem; }
+    /* PLACAR */
+    .board-tabs { display: flex; gap: 4px; background: var(--ink); padding: 3px; border-radius: 99px; }
+    .board-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 99px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .board-tab.active { background: var(--accent); color: var(--ink); }
+    .board-note { font-size: 0.68rem; color: var(--text-dim); }
+    .board-empty { font-size: 0.8rem; color: var(--text-dim); padding: 6px 0; }
+    .board { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+    .board th { font-size: 0.68rem; color: var(--text-dim); font-weight: 700; padding: 3px 2px; text-align: center; }
+    .board td { padding: 4px 2px; text-align: center; border-top: 1px solid rgba(255,255,255,0.06); }
+    .board .b-name { text-align: left; }
+    .board td.b-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .board td.b-name span { overflow-wrap: anywhere; line-height: 1.15; }
+    .board td.b-name em { color: var(--cyan); font-style: normal; font-weight: 600; }
+    .board .b-av { width: 22px; height: 22px; }
+    .board .b-rank { color: var(--accent); font-weight: 900; width: 18px; }
+    .board .b-loss { color: #fca5a5; font-weight: 800; }
+    .board tr.b-me td { background: rgba(56, 189, 248, 0.08); }
+    .board-title { font-size: 0.74rem; font-weight: 800; color: var(--accent); text-transform: uppercase; margin-top: 4px; }
+    .podium { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    .podium-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 99px;
+      padding: 2px 8px 2px 4px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .podium-item .avatar-sm { width: 20px; height: 20px; }
+    .podium-loser { background: rgba(239, 68, 68, 0.2); color: #fecaca; }
+    .podium-name { max-width: 90px; overflow-wrap: anywhere; line-height: 1.15; text-align: center; }
+    .gameover-scores { gap: 8px; }
+    .badge-online { background: rgba(16, 185, 129, 0.25); color: #6ee7b7; }
+    .badge-offline { background: rgba(148, 163, 184, 0.2); color: var(--text-dim); }
+    .net-status {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 7px 10px;
+      border-radius: 8px;
+      text-align: center;
+      width: 100%;
+    }
+    .net-info { background: rgba(56, 189, 248, 0.12); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.45); }
+    .net-ok { background: rgba(16, 185, 129, 0.14); color: #a7f3d0; border: 1px solid rgba(16, 185, 129, 0.5); }
+    .net-warn { background: rgba(245, 158, 11, 0.14); color: var(--gold-soft); border: 1px solid rgba(245, 158, 11, 0.5); }
+    .net-error { background: rgba(239, 68, 68, 0.15); color: #fecaca; border: 1px solid rgba(239, 68, 68, 0.55); }
+    .invite-banner {
+      font-size: 0.8rem;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(239, 68, 68, 0.15));
+      border: 1px solid rgba(245, 158, 11, 0.6);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    /* Partida interrompida: oferta de retomada no topo do lobby */
+    .resume-box { border: 1px solid rgba(16, 185, 129, 0.7); background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(56, 189, 248, 0.1)); }
+    .resume-text { font-size: 0.82rem; line-height: 1.35; }
+    /* Selo BETA / LOCAL ao lado do nome (versões de teste, com salas separadas) */
+    .env-badge { font-size: 0.62rem; letter-spacing: 1px; vertical-align: middle; padding: 2px 7px; border-radius: 99px; background: var(--cyan); color: var(--ink); -webkit-text-fill-color: var(--ink); -webkit-background-clip: border-box; background-clip: border-box; }
+    .env-badge[hidden] { display: none; }
+    /* Selo e botão do Escalada decididos antes de pintar (html[data-env], js/ambiente.js):
+       nada aparece depois empurrando a tela. Na oficial, nada disso aparece. */
+    .env-badge:empty::before { content: ''; }
+    html[data-env="beta"] .env-badge:empty::before { content: 'BETA'; }
+    html[data-env="local"] .env-badge:empty::before { content: 'LOCAL'; }
+    html:not([data-env="beta"]):not([data-env="local"]) .env-badge,
+    html:not([data-env="beta"]):not([data-env="local"]) #btn-escalada { display: none; }
+    /* Subtítulo do "Jogar contra bots": reserva 2 linhas (o texto muda depois de carregar) */
+    #lbl-play-bots-sub { display: block; min-height: 2.5em; }
+    /* Código da sala: letras maiúsculas espaçadas, fácil de ler em voz alta */
+    .room-code-input { text-transform: uppercase; letter-spacing: 3px; font-weight: 700; }
+    .room-code-input::placeholder { text-transform: none; letter-spacing: 0; font-weight: 400; }
+    .btn.btn-locked { background: rgba(245, 158, 11, 0.2); border: 1px solid var(--accent); color: var(--gold-soft); }
+    .invite-url {
+      font-size: 0.7rem;
+      color: var(--cyan);
+      word-break: break-all;
+      text-align: center;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .rules-warning {
+      font-size: 0.76rem;
+      color: var(--gold-soft);
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      border-radius: 8px;
+      padding: 7px 9px;
+    }

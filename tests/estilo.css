@@ -1,5 +1,5 @@
 /* Página de referência do sistema visual (tests/estilo.html). Só a moldura da página;
-   os componentes vêm do style.css e do taverna.css. As peças "st-" que ainda não
+   os componentes vêm do CSS clássico (css/base, telas, cartas, ajustes) e do css/taverna.css. As peças "st-" que ainda não
    existem no jogo (painel de vez, coluna de reações) seguem a prancha da Taverna e
    usam os tokens --tv-*, com o equivalente do clássico como reserva. */
 html, body {

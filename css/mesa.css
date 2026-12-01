@@ -1,7 +1,7 @@
 /* ==========================================================================
    MESA NOVA (fase 1 do redesenho, docs/redesenho-ui.md) — disposição
-   A mesma nos dois visuais: aqui só posição e tamanho. As cores vêm do style.css
-   (clássico) e do taverna.css (Taverna).
+   A mesma nos dois visuais: aqui só posição e tamanho. As cores vêm do CSS clássico (css/base, telas, cartas, ajustes)
+   (clássico) e do css/taverna.css (Taverna).
 
    De cima para baixo, cada bloco com altura fixa durante a partida:
      painel de vez · fileira de adversários · mesa (o que sobra) · sua área · botões

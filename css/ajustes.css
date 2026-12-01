@@ -1,0 +1,276 @@
+/* css/ajustes.css · AJUSTES GERAIS
+   Tamanhos mínimos da mesa (texto ≥ 11 px, toque ≥ 44 px) e menu ⋯, jogadas, acessibilidade, estilos que saíram do HTML/JS (CSP), aparência escolhida, cronômetro, aviso do host, "reduzir movimento".
+   Onde mexer: acessibilidade, movimento e opções de aparência.
+   Ordem no index.html: base → telas → cartas → ajustes (eram o style.css, nessa ordem) → mesa →
+   taverna (tema, por cima) → escalada. A ordem importa: regras de mesmo peso valem pela última. */
+    /* ===== Mesa: tamanhos mínimos (texto ≥ 11 px, toque ≥ 44 px) e menu ⋯ ===== */
+    .top-btn {
+      min-width: var(--tap);
+      height: var(--tap);
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: var(--surface-light);
+      color: var(--text);
+      font-size: var(--fs-md);
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .top-btn:active { transform: scale(0.94); }
+    .top-menu-btn { padding: 0; font-size: 1.4rem; line-height: 1; }
+    .top-menu-btn[aria-expanded="true"] { background: var(--accent); color: var(--ink); }
+    .top-menu-btn.has-news::after {
+      content: '';
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 0 2px var(--bg-dark);
+    }
+    .game-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      z-index: 60;
+      min-width: 220px;
+      max-height: calc(100vh - 80px);
+      max-height: calc(100dvh - 80px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+      padding: 6px;
+      gap: 2px;
+      border-radius: 14px;
+      background: rgb(15, 23, 42);
+      border: 1px solid rgba(255,255,255,0.16);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: var(--tap);
+      padding: 0 12px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+    }
+    .menu-item .ico { width: 20px; height: 20px; flex-shrink: 0; }
+    .menu-item:hover, .menu-item:focus-visible { background: var(--surface-light); outline: none; }
+    #btn-turbo { color: #bae6fd; }
+
+    .discard-play-tag { top: -12px; font-size: var(--fs-min); }
+    .discard-stack .discard-play-tag { top: -11px; }
+    .card-corner .suit { font-size: max(var(--fs-min), calc(var(--card-w) * 0.22)); }
+    .card-power { font-size: max(var(--fs-min), calc(var(--card-w) * 0.2)); }
+
+    /* Jogadas (histórico público da partida) */
+    .history-list { list-style: none; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+    .history-item {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.05);
+      font-size: var(--fs-md);
+      line-height: 1.35;
+      color: var(--text);
+    }
+    .history-turn { flex: 0 0 2.2em; text-align: right; font-size: var(--fs-min); font-weight: 800; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+    .history-item.h-pickup, .history-item.h-blindFail { background: rgba(239, 68, 68, 0.14); }
+    .history-item.fx-burn { background: rgba(249, 115, 22, 0.16); }
+    .history-item.h-out { background: rgba(16, 185, 129, 0.14); }
+    .history-item.h-end { background: rgba(245, 158, 11, 0.2); font-weight: 800; }
+    .history-empty { color: var(--text-dim); font-size: var(--fs-md); padding: 8px 2px; }
+    #board-overlay .board-tab { min-height: var(--tap); font-size: var(--fs-md); padding: 0 12px; }
+    #board-overlay .board-tabs { min-width: 0; }
+    #board-overlay #btn-board-close { min-height: var(--tap); font-size: var(--fs-md); }
+    /* "+ N iguais": ao lado do Recolher, em destaque */
+    #btn-select-same { margin-left: auto; background: rgba(245, 158, 11, 0.18); border-color: var(--accent); color: var(--gold-soft); }
+
+    /* Acessibilidade: texto só para leitores de tela e foco visível pelo teclado */
+    .sr-only {
+      position: absolute !important;
+      width: 1px; height: 1px;
+      margin: -1px; padding: 0; border: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    .playing-card:focus-visible, .hand-dock:focus-visible, .react-btn:focus-visible,
+    .top-btn:focus-visible, .board-tab:focus-visible, .action-bar .btn:focus-visible {
+      outline: 3px solid var(--cyan);
+      outline-offset: 2px;
+    }
+    .playing-card:focus { outline: none; }
+    .playing-card:focus-visible { outline: 3px solid var(--cyan); z-index: 5; }
+
+    /* ===== Estilos que antes ficavam escritos no HTML/JS (a política de segurança não aceita mais) ===== */
+    /* Começa escondido; o código mostra com el.style.display. O :not(#_) só aumenta a prioridade
+       para vencer regras de display das próprias classes (sem !important, que travaria o código). */
+    .start-hidden:not(#_) { display: none; }
+    .flex-1 { flex: 1; }
+    .w-full { width: 100%; }
+    .gap-6 { gap: 6px; }
+    .gap-8 { gap: 8px; }
+    #host-qr-box { display: none; flex-direction: column; align-items: center; gap: 6px; }
+    #slots-container { display: flex; flex-direction: column; gap: 6px; }
+    #speed-title { color: var(--accent); }
+    #speed-desc { font-size: 0.9rem; color: var(--text-dim); }
+    #btn-speed-tap { font-size: 1.2rem; padding: 18px 28px; }
+    .badge.slot-num { background: var(--ink); color: var(--cyan); }
+    .you-tag { color: var(--cyan); font-weight: 600; }
+    .slot-right { display: flex; gap: 6px; align-items: center; }
+    .btn.slot-x { padding: 3px 7px; font-size: 0.72rem; flex-shrink: 0; }
+    .badge.slot-ia { flex-shrink: 0; }
+
+    /* ===== Aparência escolhida em Ajustes (só neste aparelho) ===== */
+    html[data-felt="blue"] { --felt-1: #1e64b4; --felt-2: #194f8f; --felt-3: #0c2748; }
+    html[data-felt="wine"] { --felt-1: #9b2343; --felt-2: #7a1a35; --felt-3: #3d0b1a; }
+    html[data-back="blue"] { --back-1: #1d4ed8; --back-2: #1e40af; --back-3: #1e3a8a; }
+    html[data-back="green"] { --back-1: #15803d; --back-2: #166534; --back-3: #14532d; }
+    html[data-back="black"] { --back-1: #3f3f46; --back-2: #27272a; --back-3: #18181b; }
+    /* 4 cores: ♠ preto, ♥ vermelho, ♦ azul, ♣ verde (cada naipe com cor própria) */
+    html[data-suits="4"] .playing-card.suit-d, html[data-suits="4"] .mini-slot.suit-d { color: var(--suit-d); }
+    html[data-suits="4"] .playing-card.suit-c, html[data-suits="4"] .mini-slot.suit-c { color: var(--suit-c); }
+
+    /* Ajustes → Aparência: opções com amostra e prévia */
+    .look-row { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .look-row > span { font-size: var(--fs-md); font-weight: 700; color: var(--text-dim); }
+    .look-options { display: flex; gap: 8px; flex-wrap: wrap; }
+    .look-opt {
+      min-width: var(--tap); min-height: var(--tap);
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 4px 12px;
+      border-radius: 12px;
+      border: 2px solid rgba(255,255,255,0.14);
+      background: var(--surface-light);
+      color: var(--text);
+      font-size: var(--fs-md); font-weight: 700;
+      cursor: pointer;
+    }
+    .look-opt[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35); }
+    .look-opt:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+    .swatch { width: 22px; height: 30px; border-radius: 4px; border: 2px solid #fff; flex-shrink: 0; }
+    .swatch-back-red { background: repeating-linear-gradient(45deg, #b91c1c 0 3px, #991b1b 3px 6px); }
+    .swatch-back-blue { background: repeating-linear-gradient(45deg, #1d4ed8 0 3px, #1e40af 3px 6px); }
+    .swatch-back-green { background: repeating-linear-gradient(45deg, #15803d 0 3px, #166534 3px 6px); }
+    .swatch-back-black { background: repeating-linear-gradient(45deg, #3f3f46 0 3px, #27272a 3px 6px); }
+    .swatch.felt-sw { width: 30px; height: 22px; border-radius: 50%; border: 3px solid #5b3417; }
+    .swatch-felt-green { background: radial-gradient(ellipse, #15803d, #0f3d24); }
+    .swatch-felt-blue { background: radial-gradient(ellipse, #1e64b4, #0c2748); }
+    .swatch-felt-wine { background: radial-gradient(ellipse, #9b2343, #3d0b1a); }
+    .look-preview {
+      --card-w: 44px; --card-h: 63px;
+      display: flex; gap: 6px; justify-content: center; align-items: center;
+      margin-top: 12px; padding: 14px 10px;
+      border-radius: 50% / 40%;
+      border: 6px solid #5b3417;
+      background: radial-gradient(ellipse at 50% 50%, var(--felt-1) 0%, var(--felt-2) 45%, var(--felt-3) 100%);
+    }
+    .look-preview .playing-card { cursor: default; }
+
+
+    /* Cronômetro da jogada (regras → "Cronômetro por jogada") */
+    .clock-chip {
+      flex-shrink: 0;
+      min-width: 3.6em;
+      padding: 4px 8px;
+      border-radius: 99px;
+      font-size: var(--fs-md);
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      color: #e2e8f0;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .clock-chip.clock-mine { border-color: var(--accent); color: var(--gold-soft); }
+    .clock-chip.clock-low { background: rgba(185, 28, 28, 0.85); border-color: #fca5a5; color: #fff; }
+    .clock-chip.clock-low.clock-mine { animation: pulse 0.6s infinite alternate; }
+
+    /* Convidado: o host parou de dar sinal (saiu do app). Fica sob a barra de cima. */
+    .host-away {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 46;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      padding: 8px 14px;
+      border-radius: 99px;
+      font-size: var(--fs-md);
+      font-weight: 700;
+      line-height: 1.25;
+      color: #fff;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--accent);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    .host-away[hidden] { display: none; }
+    .host-away-dot {
+      flex-shrink: 0;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 0.9s infinite alternate;
+    }
+    @media (prefers-reduced-motion: reduce) { .clock-chip.clock-low.clock-mine { animation: none; } }
+    .clock-chip::before { content: '⏱ '; }
+    @media (max-width: 360px) {
+      .clock-chip { min-width: 2.4em; padding: 4px 6px; }
+      .clock-chip::before { content: none; }
+    }
+
+    /* ===== "Reduzir movimento" (Ajustes do sistema) =====
+       Nada gira, pulsa, treme ou voa. Avisos que surgem e somem (reações, GOMBRA!, DORMIU??)
+       continuam aparecendo, só que parados: entram e saem por transparência.
+       A barra do toque longo (lpFill) continua, porque mostra o tempo que falta. */
+    @media (prefers-reduced-motion: reduce) {
+      .seat.turn-active .seat-avatar-wrap::after, .gombra-btn:not(:disabled), .dormiu-btn.dormiu-ready,
+      .action-bar .turbo-big, .pulse-btn, .loser-crown, .player-zone.wake-shake, .shake-error,
+      .burn-flash, .coach-bubble.show, .loser-spotlight, .host-away-dot { animation: none; }
+      .seat.turn-active .seat-avatar { transform: none; }
+      .float-emoji { animation-name: fadeOnly; transform: translate(-50%, -80%); }
+      .dormiu-burst, .gombra-burst { animation-name: fadeOnly; }
+      .gameover-modal.active { animation-duration: 0.01ms; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    }
+    @keyframes fadeOnly { 0% { opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+
+    /* Ilustração da tela inicial: preenche o espaço de baixo e leva os atalhos para o rodapé */
+    .home-art { display: block; width: min(300px, 78%); height: auto; align-self: center; margin-top: auto; pointer-events: none; }
+    .home-art + .home-links { margin-top: 0; }
+    @media (max-height: 700px) { .home-art { display: none; } .home-links { margin-top: 4px; } }
+
+    /* Placar sem partidas: estado vazio com ícone e explicação */
+    .board-empty-full { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 18px 12px; }
+    .board-empty-full .ico { width: 34px; height: 34px; color: var(--accent); opacity: 0.85; }
+    .board-empty-full b { color: var(--text); font-size: var(--fs-md); }
+    .board-empty-full span { color: var(--text-dim); font-size: var(--fs-sm); max-width: 30em; line-height: 1.35; }
+
+    /* Jogo aberto dentro de outro site: só um link para abrir direto (js/ponte.js) */
+    .framed-link { display: block; margin: 40px auto; max-width: 320px; padding: 14px 18px; text-align: center; border-radius: var(--radius); background: var(--accent); color: var(--ink); font-weight: 800; text-decoration: none; }
+
+    /* Botão Jogar à direita (Ajustes → Aparência): Pegar Monte passa para a esquerda */
+    html[data-play="right"] .action-bar { flex-direction: row-reverse; }

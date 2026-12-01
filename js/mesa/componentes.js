@@ -8,7 +8,7 @@
    mudou: imagens e nós que continuam iguais não são recriados a cada jogada.
    Textos e atributos passam pelo Preact, que nunca interpreta HTML vindo
    dos dados (nomes de jogadores aparecem sempre como texto).
-   As classes de CSS são as mesmas do desenho antigo (style.css e testes).
+   As classes de CSS são as mesmas do desenho antigo (CSS clássico (css/base, telas, cartas, ajustes) e testes).
    ========================================================================== */
 import { html, render } from '../../vendor/preact-htm.module.js';
 
@@ -71,7 +71,7 @@ function Seats({ seats }) {
 
 /* ---- Nome falado de uma carta (leitores de tela) ---------------------------- */
 const RANK_NAME = { A: 'Ás', J: 'Valete', Q: 'Dama', K: 'Rei' };
-// classe por naipe (4 cores nos naipes: style.css, html[data-suits="4"])
+// classe por naipe (4 cores nos naipes: CSS clássico (css/base, telas, cartas, ajustes), html[data-suits="4"])
 const SUIT_CODE = { '♠': 's', '♥': 'h', '♦': 'd', '♣': 'c' };
 const SUIT_NAME = { '♠': 'espadas', '♥': 'copas', '♦': 'ouros', '♣': 'paus' };
 function cardSpoken(card) {

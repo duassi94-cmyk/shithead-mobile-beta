@@ -187,7 +187,7 @@
       if (fan) layoutSummary(fan, fan.children.length);
     }
 
-    // Celular deitado (mesma condição do mesa.css): sua área fica numa coluna ao lado da mesa
+    // Celular deitado (mesma condição do css/mesa.css): sua área fica numa coluna ao lado da mesa
     const LANDSCAPE_MQ = window.matchMedia('(orientation: landscape) and (max-height: 520px) and (min-width: 640px)');
     LANDSCAPE_MQ.addEventListener?.('change', () => { if (G) renderGame(); });
     // Mesa nova: as cartas da mesa e a faixa de narração têm lugar fixo (nada a mover)

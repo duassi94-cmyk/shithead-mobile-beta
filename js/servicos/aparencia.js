@@ -3,7 +3,7 @@
 
 /* ==========================================================================
    APARÊNCIA (só neste aparelho; nada vai pela rede)
-   - visual: Taverna (novo, padrão: taverna.css) ou clássico (só o style.css de sempre)
+   - visual: Taverna (novo, padrão: css/taverna.css) ou clássico (só o CSS clássico (css/base, telas, cartas, ajustes) de sempre)
    - naipes: 2 cores (♥♦ vermelhos) ou 4 cores (♦ azul, ♣ verde)
    - verso das cartas e cor do feltro da mesa
    - painel lateral (placar, jogadas, regras) fixo ao lado da mesa em telas largas
@@ -11,13 +11,13 @@
    - lado dos botões: Jogar à esquerda (padrão) ou à direita, com o Pegar Monte do outro lado
    - ritmo dos bots: lento, normal ou rápido (só o tempo entre as jogadas; nada vai pela rede)
    Aplicada como atributos na raiz da página (data-visual, data-suits, data-back, data-felt, data-panel, data-hand);
-   o style.css troca as cores por variáveis. Valores fora da lista voltam ao padrão.
+   o CSS clássico (css/base, telas, cartas, ajustes) troca as cores por variáveis. Valores fora da lista voltam ao padrão.
    ========================================================================== */
 import { Store } from './armazenamento.js';
 
 const KEY = 'sh_look';
 const OPTIONS = {
-  visual: ['taverna', 'classic'], // taverna.css vale só com data-visual="taverna"
+  visual: ['taverna', 'classic'], // css/taverna.css vale só com data-visual="taverna"
   suits: ['2', '4'],
   back: ['red', 'blue', 'green', 'black'],
   felt: ['green', 'blue', 'wine'],

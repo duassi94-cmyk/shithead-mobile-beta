@@ -7,8 +7,11 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <title>Estilo · Shithead!</title>
   <link rel="icon" href="../icons/icon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="../style.css" />
-  <link rel="stylesheet" href="../taverna.css" />
+  <link rel="stylesheet" href="../css/base.css" />
+  <link rel="stylesheet" href="../css/telas.css" />
+  <link rel="stylesheet" href="../css/cartas.css" />
+  <link rel="stylesheet" href="../css/ajustes.css" />
+  <link rel="stylesheet" href="../css/taverna.css" />
   <link rel="stylesheet" href="estilo.css" />
 </head>
 <body>
@@ -20,7 +23,7 @@
     <div class="st-brand">
       <h1>Shithead! · sistema visual</h1>
       <p>Fase 0 do redesenho: tokens, fontes, carta, botões, ícones e o mapa de som e vibração.
-        Tudo nesta página usa os arquivos do jogo (<code>style.css</code>, <code>taverna.css</code> e os
+        Tudo nesta página usa os arquivos do jogo (<code>css/base.css</code> e cia., <code>css/taverna.css</code> e os
         componentes de <code>js/mesa/</code>).</p>
     </div>
     <div class="st-switches" role="group" aria-label="Aparência desta página">
@@ -81,7 +84,7 @@
     <section aria-labelledby="h-mov">
       <h2 id="h-mov">Movimento</h2>
       <p class="st-note">Molas nomeadas. Com "reduzir movimento" no sistema, viram uma curva simples sem passar
-        do ponto (veja <code>@media (prefers-reduced-motion)</code> no <code>taverna.css</code>).
+        do ponto (veja <code>@media (prefers-reduced-motion)</code> no <code>css/taverna.css</code>).
         <span id="rm-state"></span></p>
       <div id="springs" class="st-springs"></div>
       <button type="button" class="btn btn-secondary btn-sm" id="btn-run-springs">Rodar as molas</button>

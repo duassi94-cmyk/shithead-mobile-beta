@@ -3,7 +3,7 @@
    Feltro verde, borda de madeira, latão e cartas creme.
 
    Tudo aqui vale só com <html data-visual="taverna"> (js/servicos/aparencia.js).
-   Com data-visual="classic" nada deste arquivo se aplica e o style.css fica como
+   Com data-visual="classic" nada deste arquivo se aplica e o CSS clássico (css/base, telas, cartas, ajustes) fica como
    sempre foi ("Visual clássico", que só recebe correções).
 
    Fase 0: os tokens, as fontes e a carta nova entram por cima da organização de
@@ -12,7 +12,7 @@
    Organização:
      1. Fontes (vendor/fontes, OFL)
      2. Tokens: cor, texto, espaço, raio, elevação, vidro, movimento
-     3. Ponte: as variáveis do style.css apontando para os tokens
+     3. Ponte: as variáveis do CSS clássico (css/base, telas, cartas, ajustes) apontando para os tokens
      4. Peças do visual (títulos, caixas, botões, feltro)
      5. Carta
      6. Movimento reduzido, transparência reduzida, contraste alto
@@ -25,14 +25,14 @@
    de engrossar a letra artificialmente. Naipes e emojis vêm das fontes do sistema. */
 @font-face {
   font-family: "Big Shoulders Display";
-  src: url("vendor/fontes/big-shoulders-display-900.woff2") format("woff2");
+  src: url("../vendor/fontes/big-shoulders-display-900.woff2") format("woff2");
   font-weight: 700 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "Barlow";
-  src: url("vendor/fontes/barlow-600.woff2") format("woff2");
+  src: url("../vendor/fontes/barlow-600.woff2") format("woff2");
   font-weight: 400 800;
   font-style: normal;
   font-display: swap;
@@ -165,10 +165,10 @@ html[data-visual="taverna"] {
   }
 }
 
-/* ---------- 3. Ponte: variáveis do style.css → tokens -----------------------
+/* ---------- 3. Ponte: variáveis do CSS clássico (css/base, telas, cartas, ajustes) → tokens -----------------------
    A organização de hoje continua (fase 1 troca a mesa); aqui só mudam as cores,
    as fontes e a carta. O verso e o feltro escolhidos em Aparência continuam valendo:
-   as regras html[data-felt] e html[data-back] do style.css têm a mesma
+   as regras html[data-felt] e html[data-back] do CSS clássico (css/base, telas, cartas, ajustes) têm a mesma
    especificidade e vêm depois, então ganham do padrão da Taverna abaixo. */
 html[data-visual="taverna"] {
   --bg-dark: var(--tv-wood-3);
@@ -293,7 +293,7 @@ html[data-visual="taverna"] #toast-warning {
   color: var(--tv-danger-ink);
 }
 
-/* Peças do style.css com cor fixa (azul-ardósia do clássico) trocadas pelos tons da Taverna.
+/* Peças do CSS clássico (css/base, telas, cartas, ajustes) com cor fixa (azul-ardósia do clássico) trocadas pelos tons da Taverna.
    Revisão de designer da fase 0, itens 1 a 4. */
 /* Superfícies sobre a madeira: fundo escuro translúcido com filete de latão */
 html[data-visual="taverna"] .link-btn,
@@ -333,7 +333,7 @@ html[data-visual="taverna"] #screen-game {
   background: radial-gradient(ellipse at 50% 40%, var(--tv-wood-1) 0%, var(--tv-wood-3) 75%);
 }
 
-/* Mesa nova (mesa.css usa #screen-game nas regras; aqui também, para valer por cima) */
+/* Mesa nova (css/mesa.css usa #screen-game nas regras; aqui também, para valer por cima) */
 /* Painel de vez: vidro âmbar (camada de controle que flutua sobre a mesa) */
 html[data-visual="taverna"] #screen-game .hud {
   background: var(--tv-glass);
@@ -560,7 +560,7 @@ html[data-visual="taverna"] .playing-card:focus-visible { outline-color: var(--t
 /* Verso: moldura de latão, trama diagonal na cor escolhida e a marca no meio */
 html[data-visual="taverna"] .playing-card.card-back {
   background:
-    url("icons/verso-marca.svg") center / 62% auto no-repeat,
+    url("../icons/verso-marca.svg") center / 62% auto no-repeat,
     repeating-linear-gradient(45deg, var(--back-3) 0 5px, var(--back-2) 5px 10px);
   border: calc(var(--card-w) * 0.06) solid var(--back-1);
   outline: 0;
@@ -583,7 +583,7 @@ html[data-visual="taverna"] .playing-card.joker-card .card-center {
   overflow: hidden;
   white-space: nowrap;
   text-indent: -999em;
-  background: url("icons/coringa.svg") center / contain no-repeat;
+  background: url("../icons/coringa.svg") center / contain no-repeat;
 }
 /* Miniaturas dos adversários e da mão recolhida: mesmas cores da carta */
 html[data-visual="taverna"] .mini-slot.open-card,

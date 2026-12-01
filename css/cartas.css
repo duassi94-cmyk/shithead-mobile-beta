@@ -1,0 +1,482 @@
+/* css/cartas.css · CARTAS E PEÇAS DA PARTIDA (visual clássico)
+   Baralho, pilha "Fora", cartas, monte de descarte, DORMIU??, tensão do monte grande, placar na mesa, balão do tutorial e tela de derrota.
+   Onde mexer: como as cartas e peças são desenhadas. A posição de cada bloco da mesa fica em css/mesa.css.
+   Ordem no index.html: base → telas → cartas → ajustes (eram o style.css, nessa ordem) → mesa →
+   taverna (tema, por cima) → escalada. A ordem importa: regras de mesmo peso valem pela última. */
+    /* BARALHO DE COMPRA COM ESPESSURA 3D */
+    .deck-stack {
+      position: relative;
+      width: var(--card-w);
+      height: var(--card-h);
+    }
+    .deck-stack .deck-top { position: absolute; left: 0; top: 0; cursor: default; }
+    .deck-stack.empty .deck-top { opacity: 0.18; box-shadow: none !important; }
+    .deck-count {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 1px 3px #000;
+    }
+
+    /* PILHA DE CARTAS QUEIMADAS (FORA DE JOGO) */
+    .burned-stack {
+      position: relative;
+      width: calc(var(--card-w) * 0.8);
+      height: calc(var(--card-h) * 0.8);
+      border-radius: 8px;
+      border: 1.5px dashed rgba(255,255,255,0.18);
+    }
+    .burned-stack .playing-card {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      cursor: default;
+      filter: grayscale(0.55) brightness(0.75);
+    }
+    @keyframes burnFlash {
+      0% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.9); }
+      100% { box-shadow: 0 0 0 26px rgba(249, 115, 22, 0); }
+    }
+    .burn-flash { animation: burnFlash 0.6s ease-out; border-radius: 10px; }
+
+    /* CARTAS (visual de baralho real) */
+    /* CARTA SIMPLIFICADA: branco liso, valor grande no canto, naipe grande no centro.
+       Todos os tamanhos acompanham a largura da carta (--card-w): ficam legíveis em qualquer tela. */
+    .playing-card {
+      width: var(--card-w);
+      height: var(--card-h);
+      background: #fdfdfb;
+      color: #111827;
+      border-radius: calc(var(--card-w) * 0.12);
+      border: 1px solid #d1d5db;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      position: relative;
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.16s ease, border-color 0.16s;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      /* sem overflow:hidden: o selo "quem jogou" fica por cima da borda da carta */
+    }
+    .playing-card:active { cursor: grabbing; }
+    .playing-card.red { color: #dc2626; }
+    .card-corner {
+      position: absolute;
+      left: calc(var(--card-w) * 0.07);
+      top: calc(var(--card-w) * 0.05);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      pointer-events: none;
+    }
+    .card-corner .rank { font-size: calc(var(--card-w) * 0.34); font-weight: 900; letter-spacing: -0.06em; }
+    .card-corner .suit { font-size: calc(var(--card-w) * 0.22); margin-top: 1px; }
+    .card-corner-bot { display: none; }
+    .card-center {
+      position: absolute;
+      inset: 38% 0 6% 18%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: calc(var(--card-w) * 0.52);
+      line-height: 1;
+      pointer-events: none;
+    }
+    .playing-card.face-card .card-center b { font-size: calc(var(--card-w) * 0.5); font-weight: 900; opacity: 0.9; }
+    .playing-card.joker-card {
+      background: linear-gradient(150deg, #fff7d6, #fcd34d);
+      color: #92400e;
+      border-color: #d97706;
+    }
+    .playing-card.joker-card .card-center { font-size: calc(var(--card-w) * 0.5); }
+    /* selo das cartas especiais (2 ↺, 7 ↓, 10 🔥, Coringa 🔄) */
+    .card-power {
+      position: absolute;
+      right: calc(var(--card-w) * 0.06);
+      top: calc(var(--card-w) * 0.06);
+      font-size: calc(var(--card-w) * 0.2);
+      line-height: 1;
+      font-weight: 900;
+      color: #b45309;
+      pointer-events: none;
+    }
+    .playing-card.card-back {
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255,255,255,0.18) 0 18%, transparent 19%),
+        repeating-linear-gradient(45deg, var(--back-1) 0 4px, var(--back-2) 4px 8px);
+      border: 3px solid #fff;
+      outline: 1px solid rgba(0,0,0,0.25);
+      color: transparent;
+    }
+    @media (hover: hover) {
+      .my-hand-scroll .playing-card:hover,
+      .table-stack .playing-card:hover {
+        transform: translateY(-7px);
+        box-shadow: 0 8px 16px rgba(0,0,0,0.48);
+      }
+    }
+    .playing-card.selected {
+      transform: translateY(-14px) !important;
+      box-shadow: 0 0 0 3px var(--accent), 0 10px 20px rgba(0,0,0,0.55) !important;
+    }
+    .playing-card.playable { box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.75), 0 3px 8px rgba(0,0,0,0.45); }
+    .playing-card.drop-target-glow {
+      box-shadow: 0 0 0 3px var(--success), 0 0 16px rgba(16, 185, 129, 0.8) !important;
+      transform: scale(1.06) !important;
+    }
+    .playing-card.dragging-source { opacity: 0.3; }
+
+    /* Anel de progresso do "segurar para selecionar iguais" */
+    .playing-card.long-pressing::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 10px;
+      border: 3px solid var(--cyan);
+      clip-path: inset(100% 0 0 0);
+      animation: lpFill var(--lp-ms, 2000ms) linear forwards;
+      pointer-events: none;
+    }
+    @keyframes lpFill { to { clip-path: inset(0 0 0 0); } }
+
+    /* MONTE DE DESCARTE VOLUMOSO + 2 ÚLTIMAS JOGADAS */
+    .discard-stack {
+      position: relative;
+      width: calc(var(--card-w) + 50px);
+      height: calc(var(--card-h) + 14px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      transition: transform 0.2s;
+    }
+    .discard-stack:empty {
+      border: 2px dashed rgba(255,255,255,0.22);
+    }
+    .discard-stack.highlight-drop { transform: scale(1.06); }
+    .discard-stack .playing-card { position: absolute; cursor: default; }
+    .discard-stack .pile-body { filter: brightness(0.7); }
+    .discard-play-tag {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: #cbd5e1;
+      border: 1px solid rgba(255,255,255,0.25);
+      font-size: 0.54rem;
+      padding: 1px 5px;
+      border-radius: 99px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .discard-play-tag.tag-latest { background: var(--accent); color: var(--ink); border-color: var(--gold-soft); font-weight: 900; }
+    .discard-stack .discard-play-tag { z-index: 3; top: -9px; transform: none; }
+    .discard-stack .discard-play-tag.tag-prev { left: -2px; }
+    .discard-stack .discard-play-tag.tag-latest { left: auto; right: -2px; }
+
+    .react-btn {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 99px;
+      font-size: clamp(0.8rem, 3.5vw, 0.95rem);
+      line-height: 1.2;
+      padding: 3px 4px;
+      cursor: pointer;
+      transition: transform 0.12s, opacity 0.2s;
+      flex-shrink: 0;
+    }
+    .react-btn:active { transform: scale(0.88); }
+    .react-btn:disabled { opacity: 0.35; cursor: default; filter: grayscale(0.6); }
+    .gombra-btn, .dormiu-btn {
+      font-size: clamp(0.56rem, 2.7vw, 0.66rem);
+      font-weight: 900;
+      letter-spacing: 0;
+      padding: 5px 6px;
+      white-space: nowrap;
+    }
+    /* espaço fixo para a contagem "GOMBRA! 10" → "GOMBRA! 1": o botão não muda de largura */
+    .gombra-btn .gcount { display: inline-block; width: 2.6ch; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+    .gombra-btn {
+      color: var(--ink);
+      background: linear-gradient(135deg, #fbbf24, #f97316);
+      border-color: var(--gold-soft);
+    }
+    .gombra-btn:not(:disabled) { animation: pulse 0.6s infinite alternate; box-shadow: 0 0 12px rgba(249, 115, 22, 0.7); }
+    .dormiu-btn {
+      color: #e0e7ff;
+      background: linear-gradient(135deg, #4338ca, #7c3aed);
+      border-color: #a5b4fc;
+    }
+    .dormiu-btn.dormiu-ready { animation: pulse 0.6s infinite alternate; box-shadow: 0 0 12px rgba(124, 58, 237, 0.8); }
+
+    /* DORMIU?? — balão sobre quem está demorando */
+    .dormiu-burst {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #e0e7ff;
+      background: linear-gradient(135deg, #4338ca, #7c3aed);
+      border: 2px solid #c7d2fe;
+      border-radius: 14px;
+      padding: 6px 12px;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+      animation: dormiuPop 1.8s ease-out forwards;
+      z-index: 35;
+    }
+    .dormiu-burst small { display: block; font-size: var(--fs-min); font-weight: 700; opacity: 0.9; text-align: center; }
+    .dormiu-burst.dormiu-me { font-size: 1.8rem; top: 45% !important; animation-duration: 2.6s; }
+    @keyframes dormiuPop {
+      0% { opacity: 0; transform: translate(-50%, -30%) scale(0.5) rotate(-6deg); }
+      15% { opacity: 1; transform: translate(-50%, -60%) scale(1.15) rotate(3deg); }
+      25%, 45%, 65% { transform: translate(-50%, -60%) scale(1) rotate(-3deg); }
+      35%, 55% { transform: translate(-50%, -60%) scale(1.05) rotate(3deg); }
+      85% { opacity: 1; }
+      100% { opacity: 0; transform: translate(-50%, -90%) scale(1); }
+    }
+    @keyframes wakeShake {
+      0%, 100% { transform: translateX(0); }
+      10%, 30%, 50%, 70%, 90% { transform: translateX(-6px); }
+      20%, 40%, 60%, 80% { transform: translateX(6px); }
+    }
+    .player-zone.wake-shake { animation: wakeShake 1.1s ease; box-shadow: 0 0 0 3px #7c3aed, 0 0 30px rgba(124, 58, 237, 0.8); }
+    .reaction-layer { position: absolute; inset: 0; pointer-events: none; z-index: 30; overflow: visible; }
+    .float-emoji {
+      position: absolute;
+      font-size: 2rem;
+      transform: translate(-50%, -50%);
+      animation: floatUp 1.6s ease-out forwards;
+      filter: drop-shadow(0 3px 4px rgba(0,0,0,0.5));
+    }
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, -30%) scale(0.4); }
+      15% { opacity: 1; transform: translate(-50%, -60%) scale(1.25); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--drift, 0px)), -260%) scale(1); }
+    }
+    .gombra-burst {
+      position: absolute;
+      left: 50%;
+      top: 45%;
+      transform: translate(-50%, -50%);
+      font-size: 2.3rem;
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: 0.5px;
+      color: #fff7d6;
+      /* Selo laranja + contorno feito com sombras: o -webkit-text-stroke
+         desenhava linhas por dentro das letras no Firefox (Android) */
+      background: linear-gradient(135deg, var(--accent), #ea580c 60%, #c2410c);
+      border: 3px solid var(--gold-soft);
+      border-radius: 18px;
+      padding: 8px 18px 6px;
+      box-shadow: 0 8px 0 var(--ember-dark), 0 14px 30px rgba(0,0,0,0.6);
+      text-shadow:
+        -2px -2px 0 var(--ember-dark), 2px -2px 0 var(--ember-dark), -2px 2px 0 var(--ember-dark), 2px 2px 0 var(--ember-dark),
+        0 -2px 0 var(--ember-dark), 0 2px 0 var(--ember-dark), -2px 0 0 var(--ember-dark), 2px 0 0 var(--ember-dark),
+        0 4px 0 var(--ember-dark);
+      white-space: nowrap;
+      z-index: 36;
+      animation: gombra 1.8s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+    }
+    .gombra-burst .organismo {
+      display: block;
+      margin-top: 4px;
+      font-size: 0.95rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #bbf7d0;
+      text-shadow: 0 0 6px #16a34a, 0 1px 2px rgba(0,0,0,0.7);
+      text-align: center;
+      animation: organismo-pulse 0.45s ease-in-out infinite alternate;
+    }
+    @keyframes organismo-pulse { from { transform: scale(1); } to { transform: scale(1.08) skewX(-4deg); } }
+
+    /* MONTE GRANDE: tensão crescente no feltro e no monte (--tension de 0 a 1) */
+    .felt::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: inset 0 0 calc(38px + var(--tension, 0) * 40px) rgba(220, 38, 38, calc(0.75 + var(--tension, 0) * 0.25));
+      background: radial-gradient(ellipse at 50% 55%, rgba(127, 29, 29, 0) 40%, rgba(127, 29, 29, calc(0.15 + var(--tension, 0) * 0.3)) 100%);
+    }
+    .felt.pile-tension::after {
+      animation: felt-tension calc(1.6s - var(--tension, 0) * 0.9s) ease-in-out infinite;
+    }
+    @keyframes felt-tension {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+    .discard-stack.pile-tension { animation: pile-throb calc(1.2s - var(--tension, 0) * 0.6s) ease-in-out infinite; }
+    @keyframes pile-throb {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.5)); }
+      50% { transform: scale(calc(1.03 + var(--tension, 0) * 0.04)) rotate(calc(var(--tension, 0) * 1.5deg)); filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.95)); }
+    }
+    .pile-label.pile-hot {
+      background: #b91c1c;
+      color: #fff;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.9);
+      animation: organismo-pulse 0.6s ease-in-out infinite alternate;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .felt.pile-tension::after { animation: none; opacity: 0.8; }
+      .discard-stack.pile-tension, .pile-label.pile-hot, .gombra-burst .organismo { animation: none; }
+    }
+
+    /* PLACAR NA MESA */
+    .board-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 6, 23, 0.72);
+      align-items: flex-start;
+      justify-content: center;
+      padding: 56px 12px 12px;
+    }
+    .board-overlay.show { display: flex; }
+    .board-overlay .card-box { width: 100%; max-width: 460px; max-height: 100%; overflow-y: auto; }
+    .board-section-title { font-size: 0.74rem; color: var(--text-dim); margin: 10px 0 4px; font-weight: 700; }
+    .board tr.b-bot td { color: var(--text-dim); }
+    .gombra-burst small { display: block; font-size: 0.75rem; font-weight: 800; letter-spacing: 0; text-shadow: 0 1px 2px rgba(0,0,0,0.6); color: #fff; text-align: center; margin-top: 2px; }
+    @keyframes gombra {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2) rotate(-12deg); }
+      25% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(4deg); }
+      40% { transform: translate(-50%, -50%) scale(1) rotate(-2deg); }
+      80% { opacity: 1; }
+      100% { opacity: 0; transform: translate(-50%, -70%) scale(1.05); }
+    }
+
+    /* BALÃO DO TUTORIAL */
+    .coach-bubble {
+      display: none;
+      position: absolute;
+      left: 50%;
+      top: 4px;
+      transform: translateX(-50%);
+      width: min(92%, 420px);
+      background: var(--text);
+      color: var(--ink);
+      border-radius: 14px;
+      padding: 10px 12px;
+      z-index: 45; /* acima da mão ampliada */
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+      border: 3px solid var(--cyan);
+      flex-direction: column;
+      gap: 6px;
+    }
+    .coach-bubble.show { display: flex; animation: popIn 0.25s ease-out; }
+    @keyframes popIn { from { transform: translateX(-50%) scale(0.85); } }
+    .coach-head { font-weight: 900; font-size: 0.78rem; color: #0369a1; }
+    .coach-text { font-size: 0.84rem; line-height: 1.35; font-weight: 600; }
+    .coach-bubble .btn { align-self: flex-end; }
+
+    .spectator-note {
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--cyan);
+      font-weight: 700;
+      padding: 4px 0 2px;
+    }
+
+    .drag-ghost {
+      position: fixed;
+      z-index: 1001;
+      pointer-events: none;
+      transform: translate(-50%, -50%) rotate(4deg) scale(1.08);
+      box-shadow: 0 16px 32px rgba(0,0,0,0.65);
+    }
+    .drag-count-badge {
+      position: absolute;
+      top: -10px;
+      right: -10px;
+      background: var(--accent);
+      color: var(--ink);
+      font-weight: 900;
+      font-size: 0.78rem;
+      padding: 3px 7px;
+      border-radius: 99px;
+      border: 2px solid var(--ink);
+    }
+
+    .overlay-modal {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.92);
+      z-index: 50;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      gap: 12px;
+      text-align: center;
+    }
+    .overlay-modal.active { display: flex; }
+    .pulse-btn { animation: pulse 0.9s infinite alternate; }
+    @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.07); } }
+
+    /* TELA DE DERROTA */
+    .gameover-modal { background: radial-gradient(circle at 50% 30%, rgba(127, 29, 29, 0.95), rgba(11, 17, 32, 0.97) 70%); }
+    /* espera a última carta pousar no monte antes de revelar o perdedor */
+    .gameover-modal.active { animation: fadeInModal 0.4s ease 0.5s both; }
+    @keyframes fadeInModal { from { opacity: 0; } to { opacity: 1; } }
+    .loser-spotlight { position: relative; animation: dropIn 0.6s cubic-bezier(0.2, 1.3, 0.4, 1); }
+    .loser-avatar {
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 5px solid var(--danger);
+      box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.25), 0 0 40px rgba(239, 68, 68, 0.7);
+      background: var(--slate-800);
+    }
+    .loser-crown {
+      position: absolute;
+      left: 50%;
+      top: -34px;
+      transform: translateX(-50%) rotate(-8deg);
+      font-size: 2.8rem;
+      filter: drop-shadow(0 4px 4px rgba(0,0,0,0.6));
+      animation: wobble 1.4s ease-in-out infinite alternate;
+    }
+    @keyframes wobble { to { transform: translateX(-50%) rotate(8deg); } }
+    @keyframes dropIn { from { transform: translateY(-60px) scale(0.6); opacity: 0; } }
+    .loser-name { font-size: 1.5rem; font-weight: 900; }
+    .loser-title {
+      font-size: 2.4rem;
+      font-weight: 900;
+      color: var(--danger);
+      letter-spacing: 1px;
+      text-shadow: 0 4px 0 #450a0a;
+      line-height: 1;
+    }
+    .loser-sub { font-size: 0.92rem; color: #fecaca; }
+    .gameover-scores { width: 100%; max-width: 340px; font-size: 0.84rem; }
+    .gameover-actions { display: flex; gap: 8px; width: 100%; max-width: 340px; }
+
+    /* Tela inicial em celulares: seletores com o texto inteiro (nada de "Madame Lola (Méd") */
+    @media (max-width: 420px) {
+      #box-rules .row-select { flex-wrap: wrap; }
+      #box-rules .row-select > select { flex: 1 1 100%; max-width: none; width: 100%; }
+      #box-rules .row-select > label { flex: 1 1 100%; }
+      .slot-item { padding: 6px 8px; gap: 6px; }
+      .slot-left { gap: 6px; }
+      .slot-left-bot .avatar-sm { width: 26px; height: 26px; }
+      .slot-left .badge { padding: 2px 6px; }
+      .slot-left-bot select { font-size: 0.74rem; padding: 4px 4px; }
+    }

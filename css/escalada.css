@@ -120,7 +120,7 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
 /* Vidas e partida no lugar do cronômetro (painel de vez) */
 #screen-game .clock-chip.esc-chip { display: inline-flex; align-items: center; gap: 2px; color: var(--esc-ouro); font-variant-numeric: tabular-nums; }
 #screen-game .clock-chip.esc-chip .ico { width: 14px; height: 14px; }
-#screen-game .clock-chip.esc-chip::before { content: none; } /* sem o cronômetro do style.css */
+#screen-game .clock-chip.esc-chip::before { content: none; } /* sem o cronômetro do CSS clássico (css/base, telas, cartas, ajustes) */
 #lbl-rule-flag .ico { width: 13px; height: 13px; vertical-align: -2px; }
 
 /* Fechada que você conhece (Olho Mágico, Rede de Segurança, Caco de Espelho): de frente, mais apagada */

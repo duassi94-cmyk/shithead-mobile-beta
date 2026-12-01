@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="application-name" content="Shithead!" />
   <!-- Política de segurança: scripts e estilos só deste site (nada de estilo escrito no HTML:
-       tudo fica em style.css; o código muda estilos só pelo el.style, que a política permite);
+       tudo fica em css/; o código muda estilos só pelo el.style, que a política permite);
        conexões só com o servidor de salas.
        Os canais WebRTC entre aparelhos não são cobertos por esta política. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com wss://rms.metered.ca; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
@@ -17,15 +17,19 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
   <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="style.css" />
+  <!-- Visual clássico e base dos dois visuais (css/: base → telas → cartas → ajustes, nesta ordem) -->
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/telas.css" />
+  <link rel="stylesheet" href="css/cartas.css" />
+  <link rel="stylesheet" href="css/ajustes.css" />
   <!-- Disposição da mesa (fase 1), a mesma nos dois visuais -->
-  <link rel="stylesheet" href="mesa.css" />
+  <link rel="stylesheet" href="css/mesa.css" />
   <!-- Visual novo (Taverna, padrão). Vale só com data-visual="taverna" na raiz; o atributo já
        vem aqui para a primeira pintura e o js/servicos/aparencia.js troca se o aparelho
        escolheu o "Visual clássico" (Ajustes → Aparência). -->
-  <link rel="stylesheet" href="taverna.css" />
+  <link rel="stylesheet" href="css/taverna.css" />
   <!-- Modo Escalada (só no beta): telas da run e peças da mesa, nos dois visuais -->
-  <link rel="stylesheet" href="escalada.css" />
+  <link rel="stylesheet" href="css/escalada.css" />
   <!-- Fontes do visual Taverna (o padrão): baixam junto com o CSS, sem piscar a letra do sistema -->
   <link rel="preload" href="vendor/fontes/big-shoulders-display-900.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="vendor/fontes/barlow-600.woff2" as="font" type="font/woff2" crossorigin />
@@ -558,7 +562,7 @@
       <!-- Mesa (fase 1 do redesenho, docs/redesenho-ui.md). Blocos de altura fixa, de cima
            para baixo: painel de vez, fileira de adversários, mesa (só o espaço que sobra),
            sua área (leque na sua vez, resumo fora dela) e os botões. Reações numa coluna
-           ao lado da mesa e da mão. Posições em mesa.css; cores em style.css / taverna.css. -->
+           ao lado da mesa e da mão. Posições em css/mesa.css; cores em css/cartas.css / css/taverna.css. -->
       <div class="top-bar hud">
         <div id="lbl-direction" class="hud-dir" role="img" aria-label="Sentido horário" title="Sentido do jogo">↻</div>
         <div class="hud-main">
@@ -701,7 +705,7 @@
         </div>
       </div>
 
-      <!-- Celular pequeno deitado: só cabe em pé (style.css mostra quando precisa) -->
+      <!-- Celular pequeno deitado: só cabe em pé (css/ajustes.css mostra quando precisa) -->
       <div class="rotate-hint" role="status"><b aria-hidden="true">📱↻</b>Gire o celular para jogar em pé<small>Nesta tela a mesa só cabe com o celular em pé. A partida continua normalmente.</small></div>
 
       <!-- Modal de Duelo de Velocidade -->
