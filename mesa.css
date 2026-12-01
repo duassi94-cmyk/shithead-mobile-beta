@@ -552,6 +552,10 @@ html[data-hand="left"] #screen-game .game-menu { right: auto; left: 0; }
   gap: 10px;
   padding-right: 0;
 }
+/* "+N iguais" fora do fluxo: aparecer/sumir ao selecionar não empurra as cartas da mesa
+   (antes a fileira inteira pulava ~27 px a cada toque; teste jogado, 2026-12-01) */
+#screen-game .player-zone.table-only .hand-layer-head { position: relative; }
+#screen-game .player-zone.table-only #btn-select-same { position: absolute; right: 8px; top: 4px; margin: 0; }
 #screen-game .player-zone.table-only .my-table-row { --card-w: 64px; --card-h: 90px; gap: 14px; }
 #screen-game .player-zone.table-only .my-table-row .card-power { display: block; }
 #screen-game .player-zone.table-only #my-hand-cards { display: none; }
