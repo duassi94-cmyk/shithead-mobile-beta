@@ -65,7 +65,8 @@ const Core = (() => {
   /* ---- Distribuição ------------------------------------------------------
      Mesma semente + mesmas regras + mesmos lugares = mesma partida.
      A troca inicial dos bots (estratégia) fica fora: é decisão da IA.
-     escalada (opcional, modo Escalada): { jogadores: { [id do lugar]: { T, mods, estados, escudos } } }.
+     escalada (opcional, modo Escalada): { jogadores: { [id do lugar]: { T, mods, estados, escudos } },
+       boss: { id: 'coveiro' | 'rainha' | 'barao' | 'espelho', bossId, alvo } } (boss: só na partida de boss).
      Sem ela, a mesa nasce exatamente como antes (nenhum campo novo). */
   function deal({ rules, slots, seed, mode, escalada = null }) {
     const rng = Rng.create(seed);
@@ -81,8 +82,11 @@ const Core = (() => {
         [seats[i], seats[k]] = [seats[k], seats[i]];
       }
     }
+    const cfgDe = (slot) => (escalada ? ((escalada.jogadores || {})[slot.id] || {}) : null);
+    // Escalada: Dois na Manga e Coringa Particular separam as cartas extras antes de distribuir
+    const reservas = escalada ? Mods.reservarExtras(deck, seats, cfgDe, rules) : {};
     const players = seats.map((slot, idx) => {
-      const cfg = escalada ? ((escalada.jogadores || {})[slot.id] || {}) : null;
+      const cfg = cfgDe(slot);
       const closed = deck.splice(0, 3);
       const open = deck.splice(0, 3);
       const hand = deck.splice(0, cfg ? Mods.maoInicial(cfg) : 3);
@@ -100,6 +104,7 @@ const Core = (() => {
         escaped: false
       };
       if (cfg) Mods.prepararJogador(player, cfg);
+      if (reservas[slot.id]) player.hand.push(...reservas[slot.id]);
       return player;
     });
     const state = {
@@ -126,6 +131,7 @@ const Core = (() => {
     };
     if (escalada) {
       state.escalada = true;
+      if (escalada.boss) state.boss = { ...escalada.boss };
       Mods.aposDistribuir(state); // Dois na Manga, Coração Quente, fechadas espiadas
     }
     return { state, seed: rng.seed, lobby };
@@ -250,7 +256,8 @@ const Core = (() => {
     if (t === 'PICKUP_PILE') {
       const check = RulesEngine.canPlayerPickupPile(S, player);
       if (!check.allowed) return { ok: false, events: E };
-      // Escalada: Seguro de Monte e Escudo ({ seguro, escudoIds }); opção inválida recusa a ação
+      if (S.escalada && (action.queimarMonte || action.reflexo)) return pickupEspecial(S, E, player, action);
+      // Escalada: Seguro de Monte, Escudo e Herança ({ seguro, escudoIds, herancaIds }); opção inválida recusa a ação
       const plano = S.escalada ? Mods.planoRecolher(S, player, action) : null;
       if (plano && !plano.ok) return { ok: false, events: E };
       const count = S.discard.length;
@@ -330,6 +337,11 @@ const Core = (() => {
       }
       if (handChosen.length === 0 && player.hand.length > 0) return { ok: false, events: E };
       if (openChosen.length > 0 && S.deck.length > 0) return { ok: false, events: E }; // mesa só depois do baralho acabar
+      if (action.coroa) { // Coroa Gelada (modo Escalada): o próximo perde a vez
+        if (!S.escalada || !Mods.podeUsar(player, 'coroa_gelada')) return { ok: false, events: E };
+        Mods.usar(player, 'coroa_gelada');
+        S.coroaPendente = player.id;
+      }
       const handBefore = player.hand.map(label);
       const openBefore = player.open.map(label);
       player.hand = player.hand.filter(c => !handIds.includes(c.id));
@@ -362,8 +374,51 @@ const Core = (() => {
     if (S.escalada) {
       Mods.aoRecolher(S, player, E);         // Marcado: quem marcou queima a menor carta
       Mods.aoRecolherRasteira(S, player, E); // Rasteira: recolheu logo depois → Desfalcado
+      Mods.aoRecolherBoss(S, player, E);     // Barão do Monte e Bolsa do Barão
     }
     return got;
+  }
+
+  /* Modo Escalada: no lugar de recolher o monte (1x por partida cada):
+     - Escudo de Monte (queimarMonte): o monte é queimado;
+     - Reflexo: quem recolhe é o jogador anterior.
+     Em seguida a vez passa normalmente. */
+  function pickupEspecial(S, E, player, action) {
+    const count = S.discard.length;
+    const id = action.queimarMonte ? 'escudo_de_monte' : 'reflexo';
+    if (!Mods.podeUsar(player, id)) return { ok: false, events: E };
+    const prev = S.players[Mods.vizinho(S, S.players.indexOf(player), -1)];
+    if (id === 'reflexo' && (!prev || prev === player)) return { ok: false, events: E };
+    Mods.usar(player, id);
+    E.push({ type: 'turnLog', entry: {
+      player: player.name, persona: player.persona || 'human',
+      action: id === 'reflexo' ? 'PICKUP_REFLECTED' : 'PILE_BURNED_RELIC',
+      handBefore: player.hand.map(label), openBefore: player.open.map(label),
+      discardTopBefore: topLabel(S), discardCountBefore: count
+    } });
+    E.push({ type: 'efeito', playerId: player.id, id, nivel: 1, alvos: id === 'reflexo' ? [prev.id] : [] });
+    let fx;
+    if (id === 'escudo_de_monte') {
+      S.burnedCount = (S.burnedCount || 0) + count;
+      S.discard = [];
+      S.discardPlayGroups = [];
+      S.constraint7 = false;
+      S.freePlayAfterJoker = false;
+      S.freePlayAfter2 = false;
+      S.rasteira = null;
+      Mods.aoQueimar(S, null, E);
+      S.bannerText = `${player.name} usou o Escudo de Monte: o monte foi queimado!`;
+      fx = { kind: 'PLAY', actorId: player.id, cards: [], sfxTag: 'BURN10', burned: true };
+    } else {
+      const plano = Mods.planoRecolher(S, prev, {});
+      const got = collectPile(S, prev, count, E, plano);
+      S.bannerText = `${player.name} usou o Reflexo: ${prev.name} recolheu o monte (${got} cartas)!`;
+      E.push({ type: 'pickup', playerId: prev.id, count: got });
+      fx = { kind: 'PICKUP', actorId: prev.id, count: got, sfxTag: 'PICKUP' };
+      E.push({ type: 'flight', fx });
+    }
+    advance(S, E, false, fx);
+    return { ok: true, events: E };
   }
 
   function playCards(S, E, player, cardsPlayed, sourceAction, handBefore, openBefore) {
@@ -419,7 +474,7 @@ const Core = (() => {
       if (r.burn48) burned = true;
     }
 
-    if (sample.val === 10 && r.p10) {
+    if (sample.val === 10 && r.p10 && !(S.escalada && Mods.dezSemPoder(S, player))) { // O Coveiro: o seu 10 não queima
       burned = true;
       sfxTag = 'BURN10';
       if (r.after10 === 'again') playAgain = true;
@@ -435,7 +490,10 @@ const Core = (() => {
 
     if (sample.val === 7 && r.p7 && !burned) {
       S.constraint7 = true;
-      if (S.escalada) S.limite7 = Mods.limiteDo7(player); // Sete Afiado: 6, 5 ou 4 ou menos
+      if (S.escalada) {
+        S.limite7 = Mods.limiteDo7Mesa(S, player);            // Sete Afiado e Rainha do Gelo
+        S.seteSem2 = !!Mods.nivel(player, 'cetro_de_gelo');   // Cetro de Gelo: não dá para fugir com o 2
+      }
       sfxTag = 'POWER7';
     }
 
@@ -562,6 +620,14 @@ const Core = (() => {
     if (!samePlayerAgain) {
       if (S.escalada) Mods.tickEstados(S.players[S.turnIdx], E); // a vez dessa pessoa acabou
       S.turnIdx = RulesEngine.getNextActivePlayerIndex(S, S.turnIdx);
+      // Coroa Gelada: este jogador perde a vez (conta como uma vez dele para os estados)
+      if (S.escalada && S.pularVez && S.players[S.turnIdx].id === S.pularVez) {
+        const pulado = S.players[S.turnIdx];
+        S.pularVez = null;
+        Mods.tickEstados(pulado, E);
+        E.push({ type: 'efeito', playerId: pulado.id, id: 'perdeu_a_vez', nivel: 0 });
+        S.turnIdx = RulesEngine.getNextActivePlayerIndex(S, S.turnIdx);
+      }
     }
     refillAtTurnStart(S, E, samePlayerAgain);
     if (S.escalada) Mods.aoBaralhoAcabar(S, E);
@@ -606,6 +672,9 @@ const Core = (() => {
       sim.escalada = true;
       if (S.limite7 != null) sim.limite7 = S.limite7;
       sim.rasteira = S.rasteira ? { ...S.rasteira } : null;
+      if (S.boss) sim.boss = { ...S.boss };
+      if (S.seteSem2) sim.seteSem2 = true;
+      if (S.pularVez) sim.pularVez = S.pularVez;
     }
     return sim;
   }

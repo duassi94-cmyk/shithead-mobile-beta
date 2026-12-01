@@ -113,7 +113,76 @@ function compativel(item, rules) {
   return Object.keys(item.precisa).every(k => !!rules[k] === !!item.precisa[k]);
 }
 
-const REGISTRO = Object.freeze([...ESTADOS, ...MELHORIAS, ...DUOS].map(Object.freeze));
+/* ---- Relíquias de boss (spec 8.1) -------------------------------------------
+   raridade: 'epico' | 'mitico'; boss: de qual boss é o conjunto próprio (null = geral).
+   etapa: onde o efeito é implementado (A3: partida; A4: run, como vidas e níveis). */
+function rel(id, nome, raridade, efeito, boss = null, etapa = 'A3', precisa = null) {
+  return { id, familia: 'reliquia', nome, raridade, efeito, boss, etapa, precisa };
+}
+const TALISMA = '+1 nível em todas as suas melhorias daquele naipe (até III) e +1 na afinidade dele';
+const RELIQUIAS = [
+  rel('talisma_espadas', 'Talismã de Espadas', 'epico', TALISMA, null, 'A3'),
+  rel('talisma_copas', 'Talismã de Copas', 'epico', TALISMA, null, 'A3'),
+  rel('talisma_ouros', 'Talismã de Ouros', 'epico', TALISMA, null, 'A3'),
+  rel('talisma_paus', 'Talismã de Paus', 'epico', TALISMA, null, 'A3'),
+  rel('coracao_extra', 'Coração Extra', 'epico', '+1 vida máxima e recupera 1 vida', null, 'A4'),
+  rel('coringa_particular', 'Coringa Particular', 'epico', 'Começa cada partida com um Coringa na mão (precisa de Coringa nas regras)', null, 'A3', { pjoker: true }),
+  rel('catalisador', 'Catalisador', 'mitico', 'Melhorias no nível I contam como II, e todos os efeitos "1x por partida" ganham +1 uso'),
+  rel('escudo_de_monte', 'Escudo de Monte', 'mitico', '1x por partida: em vez de recolher o monte, ele é queimado'),
+  rel('pa_do_coveiro', 'Pá do Coveiro', 'epico', 'seus 10 queimam e você joga de novo (se as regras já fazem isso, também queimam sua menor carta)', 'coveiro', 'A3', { p10: true }),
+  rel('lapide', 'Lápide', 'mitico', 'quando você queima o monte, o próximo jogador compra 1 carta', 'coveiro'),
+  rel('cetro_de_gelo', 'Cetro de Gelo', 'epico', 'eleva Sete Afiado e Gelo Fino para III (se você as tiver) e o seu 7 não deixa fugir com o 2', 'rainha', 'A3', { p7: true }),
+  rel('coroa_gelada', 'Coroa Gelada', 'mitico', '1x por partida, o próximo jogador perde a vez', 'rainha'),
+  rel('bolsa_do_barao', 'Bolsa do Barão', 'epico', 'quando você recolhe o monte, o próximo jogador fica ⚓ +2', 'barao'),
+  rel('heranca', 'Herança', 'mitico', 'ao recolher, você escolhe até 3 cartas recolhidas para queimar', 'barao'),
+  rel('caco_de_espelho', 'Caco de Espelho', 'epico', 'você vê todas as suas fechadas e eleva Olho Mágico para III (se você a tiver)', 'espelho'),
+  rel('reflexo', 'Reflexo', 'mitico', '1x por partida, quando você teria que recolher o monte, quem recolhe é o jogador anterior', 'espelho')
+];
+
+/* ---- Pactos (spec 8.1; Modo II, etapa B3: por enquanto só dados) ---- */
+function pacto(id, nome, ganho, preco) {
+  return { id, familia: 'pacto', nome, ganho, preco, raridade: 'pacto', etapa: 'B3' };
+}
+const PACTOS = [
+  pacto('pacto_do_coringa', 'Pacto do Coringa', 'Todas as suas melhorias +1 nível (até III)', 'Seu T −1 para sempre'),
+  pacto('pacto_de_sangue', 'Pacto de Sangue', 'Toda melhoria nova chega com +1 raridade', '−1 vida máxima'),
+  pacto('pacto_do_mercador', 'Pacto do Mercador', 'Ofertas mostram 4 opções, e a Bodega tem 1 produto a mais', 'Você recebe 1 maldição a cada boss vencido'),
+  pacto('pacto_do_fogo', 'Pacto do Fogo', 'Todas as suas queimas também queimam a menor carta da sua mão', 'A Fogueira não cura mais')
+];
+
+/* ---- Traços dos bots (spec 8.2): reaproveitam o efeito de uma melhoria ----
+   Os 5 primeiros são os básicos do Modo I; Gélido e Sabotador entram no Modo II. */
+function traco(id, nome, igualA, melhoria, etapa) {
+  return { id, familia: 'traco', nome, igualA, melhoria, etapa };
+}
+const TRACOS = [
+  traco('acumulador', 'Acumulador', 'Bolso Fundo', 'bolso_fundo', 'A3'),
+  traco('incendiario', 'Incendiário', 'Nove Ardente', 'nove_ardente', 'A3'),
+  traco('trapaceiro', 'Trapaceiro', 'Dois na Manga', 'dois_na_manga', 'A3'),
+  traco('teimoso', 'Teimoso', 'Seguro de Monte', 'seguro_de_monte', 'A3'),
+  traco('sortudo', 'Sortudo', 'Rede de Segurança', 'rede_de_seguranca', 'A3'),
+  traco('gelido', 'Gélido', 'Gelo Fino (aplica ❄️ em você)', 'gelo_fino', 'B2'),
+  traco('sabotador', 'Sabotador', 'Rasteira (aplica ✂️ em você)', 'rasteira', 'B2')
+];
+
+/* ---- Bosses (spec 8.3). Modo I: só a regra fixa (A3). Intenção no Modo II (B3),
+   2ª fase no Modo III (C3): por enquanto só o texto. ---- */
+function boss(id, ordem, nome, regra, intencao, faseDois, precisaTexto, precisa = null) {
+  return { id, familia: 'boss', ordem, nome, regra, intencao, faseDois, precisaTexto, precisa, etapa: 'A3' };
+}
+const BOSSES = [
+  boss('coveiro', 5, 'O Coveiro', 'O **seu 10 não queima**: vale como um 10 comum',
+    '⏳4 **Cova:** enterra a carta do topo do monte como uma das suas fechadas', 'Seus 9 também não queimam (se queimavam)', '10 queimando', { p10: true }),
+  boss('rainha', 10, 'Rainha do Gelo', 'Os 7 de todos exigem **5 ou menos**',
+    '⏳3 **Nevasca:** deixa você ❄️ Gelado', 'O 2 não pode ser jogado sobre o 7 dela', '7 ligado', { p7: true }),
+  boss('barao', 15, 'Barão do Monte', 'Sempre que você recolhe o monte, também compra **2 cartas** do baralho',
+    '⏳4 **Cobrança:** você fica ⚓ Sobrecarregado +1', 'A compra extra sobe para 3, ou 2 do monte de queimadas se o baralho acabou', '—'),
+  boss('espelho', 20, 'O Espelho', 'Suas abertas começam **viradas para baixo**: 6 fechadas, nenhuma aberta e nenhuma troca na preparação',
+    '⏳3 **Reflexo:** troca uma carta aberta dele com uma das suas',
+    '**Máscaras:** a cada 3 vezes dele, alterna a regra do Coveiro, da Rainha e do Barão, e a intenção mostra a próxima máscara (como Leshy em Inscryption)', '—')
+];
+
+const REGISTRO = Object.freeze([...ESTADOS, ...MELHORIAS, ...DUOS, ...RELIQUIAS, ...PACTOS, ...TRACOS, ...BOSSES].map(Object.freeze));
 const POR_ID = new Map(REGISTRO.map(x => [x.id, x]));
 
 /* ==========================================================================
@@ -161,7 +230,7 @@ function so1Carta(player) {
 function cartaBloqueadaPorEstado(state, card, player) {
   if (!so1Carta(player) || !state.discard || state.discard.length === 0) return false;
   const r = state.rules;
-  return (card.val === 10 && r.p10) || (card.val === 15 && r.p2);
+  return (card.val === 10 && r.p10 && !dezSemPoder(state, player)) || (card.val === 15 && r.p2);
 }
 
 /* Aplica um estado (substitui o que houver do mesmo tipo).
@@ -267,7 +336,10 @@ function prepararJogador(player, cfg) {
 const LIMITE_USOS = {
   nove_ardente: (n) => (n === 1 ? 1 : Infinity),
   seguro_de_monte: (n) => (n === 1 ? 1 : 2),
-  rede_de_seguranca: (n) => (n === 1 ? 1 : 2)
+  rede_de_seguranca: (n) => (n === 1 ? 1 : 2),
+  escudo_de_monte: () => 1,
+  coroa_gelada: () => 1,
+  reflexo: () => 1
 };
 function usos(player, id) {
   return (player && player.usedOnce && player.usedOnce[id]) || 0;
@@ -275,7 +347,8 @@ function usos(player, id) {
 function podeUsar(player, id) {
   const n = nivel(player, id);
   if (!n) return false;
-  const lim = LIMITE_USOS[id] ? LIMITE_USOS[id](n) : Infinity;
+  // Catalisador: todo efeito com limite por partida ganha +1 uso
+  const lim = LIMITE_USOS[id] ? LIMITE_USOS[id](n) + (nivel(player, 'catalisador') ? 1 : 0) : Infinity;
   return usos(player, id) < lim;
 }
 function usar(player, id) {
@@ -303,21 +376,38 @@ function maoInicial(cfg) {
 }
 const DOIS_NA_MANGA = [[], [15], [15, 10], [15, 15, 10]];
 
-/* Depois de distribuir (na ordem dos lugares, com o baralho já embaralhado: a mesma
-   semente dá o mesmo resultado):
-   - Dois na Manga: tira do baralho o 1º 2 (e 10) que houver e põe na mão; se o
-     baralho não tiver mais, a carta não vem (nenhuma carta é criada);
+/* Antes de distribuir: separa do baralho embaralhado as cartas extras de cada lugar,
+   para elas virem sempre (se o baralho as tiver: nenhuma carta é criada):
+   - Dois na Manga: o 2 (e o 10);
+   - Coringa Particular: um Coringa (se houver Coringa nas regras).
+   Na ordem dos lugares: a mesma semente dá o mesmo resultado.
+   Devolve { [id do lugar]: [cartas] }. */
+function reservarExtras(deck, slots, cfgDe, rules) {
+  const reservas = {};
+  slots.forEach(slot => {
+    const p = { mods: (cfgDe(slot) || {}).mods };
+    const pegar = (pred) => { const i = deck.findIndex(pred); if (i !== -1) (reservas[slot.id] = reservas[slot.id] || []).push(deck.splice(i, 1)[0]); };
+    for (const val of DOIS_NA_MANGA[nivel(p, 'dois_na_manga')] || []) pegar(c => !c.isJoker && c.val === val);
+    if (nivel(p, 'coringa_particular') && rules.pjoker) pegar(c => c.isJoker);
+  });
+  return reservas;
+}
+
+/* Depois de distribuir:
    - Coração Quente: escudos iniciais (máximo 3);
-   - Olho Mágico e Rede de Segurança III: fechadas espiadas (card.espiada). */
+   - O Espelho: as abertas de quem está na run viram fechadas;
+   - Olho Mágico, Rede de Segurança III e Caco de Espelho: fechadas espiadas (card.espiada). */
 function aposDistribuir(state) {
   state.players.forEach(p => {
-    for (const val of DOIS_NA_MANGA[nivel(p, 'dois_na_manga')] || []) {
-      const i = state.deck.findIndex(c => !c.isJoker && c.val === val);
-      if (i !== -1) p.hand.push(state.deck.splice(i, 1)[0]);
+    // O Espelho: as abertas de quem está na run começam viradas (6 fechadas, nenhuma aberta)
+    if (bossAtivo(state, 'espelho') && ehAlvo(state, p)) {
+      p.closed.push(...p.open);
+      p.open = [];
     }
     const cq = nivel(p, 'coracao_quente');
     if (cq) p.escudos = Math.min(3, (p.escudos || 0) + (cq === 1 ? 1 : 2));
-    const espiar = Math.min(p.closed.length, nivel(p, 'olho_magico') + (nivel(p, 'rede_de_seguranca') === 3 ? 1 : 0));
+    const espiar = nivel(p, 'caco_de_espelho') ? p.closed.length // Caco de Espelho: vê todas
+      : Math.min(p.closed.length, nivel(p, 'olho_magico') + (nivel(p, 'rede_de_seguranca') === 3 ? 1 : 0));
     for (let i = 0; i < espiar; i++) p.closed[i].espiada = true;
   });
 }
@@ -335,6 +425,19 @@ function queimaExtra(state, player, sample, count, E = null) {
     queima = true;
     if (n === 3) deNovo = true;
     efeito(E, player, 'nove_ardente');
+  }
+  // Pá do Coveiro: o 10 queima e você joga de novo; se a regra já dá jogar de novo,
+  // queima também a sua menor carta da mão
+  if (sample.val === 10 && state.rules.p10 && nivel(player, 'pa_do_coveiro') && !dezSemPoder(state, player)) {
+    queima = true;
+    deNovo = true;
+    if (state.rules.after10 === 'again' && player.hand.length > 0) {
+      let i = 0;
+      player.hand.forEach((c, k) => { if (c.val < player.hand[i].val) i = k; });
+      const c = player.hand.splice(i, 1)[0];
+      state.burnedCount = (state.burnedCount || 0) + 1;
+      efeito(E, player, 'pa_do_coveiro', { card: c });
+    } else efeito(E, player, 'pa_do_coveiro');
   }
   const tf = nivel(player, 'trinca_fatal');
   if (tf && count >= (tf === 1 ? 4 : 3)) {
@@ -388,6 +491,20 @@ function aposJogada(state, player, sample, burned, playAgain, E = null) {
   }
   state.rasteira = (!playAgain && prox && prox !== player && nivel(player, 'rasteira'))
     ? { de: player.id, alvo: prox.id } : null;
+  // Lápide: quando você queima, o próximo compra 1 carta
+  if (burned && nivel(player, 'lapide') && prox && prox !== player && state.deck.length > 0) {
+    prox.hand.push(state.deck.shift());
+    E && E.push({ type: 'flight', fx: { kind: 'DRAW', actorId: prox.id, count: 1 } });
+    efeito(E, player, 'lapide', { alvos: [prox.id] });
+  }
+  // Coroa Gelada (pedida na jogada): o próximo perde a vez
+  if (state.coroaPendente === player.id) {
+    state.coroaPendente = null;
+    if (prox && prox !== player) {
+      state.pularVez = prox.id;
+      efeito(E, player, 'coroa_gelada', { alvos: [prox.id] });
+    }
+  }
 }
 
 /* ---- Recolher ----------------------------------------------------------------
@@ -418,10 +535,21 @@ function planoRecolher(state, player, action = {}, tolerante = false) {
     if (valido) escudo = cartas;
     else if (!tolerante) return { ok: false };
   }
+  // Herança: até 3 cartas das que vai levar, queimadas sem custo (fora as do Escudo)
+  let heranca = [];
+  const hIds = Array.isArray(action.herancaIds) ? action.herancaIds : [];
+  if (hIds.length) {
+    const unicos = new Set(hIds);
+    const noEscudo = new Set(escudo.map(c => c.id));
+    const cartas = levar.filter(c => unicos.has(c.id) && !noEscudo.has(c.id));
+    const valido = nivel(player, 'heranca') > 0 && unicos.size === hIds.length && hIds.length <= 3 && cartas.length === hIds.length;
+    if (valido) heranca = cartas;
+    else if (!tolerante) return { ok: false };
+  }
   return {
-    ok: true, seguro, levar, ficar, escudo,
+    ok: true, seguro, levar, ficar, escudo, heranca,
     queimarFicar: seguro && nivel(player, 'seguro_de_monte') === 3,
-    levados: levar.length - escudo.length
+    levados: levar.length - escudo.length - heranca.length
   };
 }
 
@@ -441,7 +569,7 @@ function gruposDeBaixo(grupos, k) {
 // Executa o plano (o motor já zerou as regras ativas do monte). Devolve quantas cartas
 // foram para a mão.
 function executarRecolher(state, player, plano, E = null) {
-  const fora = new Set(plano.escudo.map(c => c.id));
+  const fora = new Set([...plano.escudo, ...(plano.heranca || [])].map(c => c.id));
   plano.levar.forEach(c => { c.public = true; });
   player.hand.push(...plano.levar.filter(c => !fora.has(c.id)));
   if (plano.escudo.length) {
@@ -451,6 +579,10 @@ function executarRecolher(state, player, plano, E = null) {
     if (nivel(player, 'coracao_quente') === 3 && player.estados) {
       Object.keys(player.estados).forEach(id => removerEstado(player, id, E, 'escudo'));
     }
+  }
+  if (plano.heranca && plano.heranca.length) {
+    state.burnedCount = (state.burnedCount || 0) + plano.heranca.length;
+    efeito(E, player, 'heranca', { cards: plano.heranca.slice() });
   }
   if (plano.seguro) {
     usar(player, 'seguro_de_monte');
@@ -489,6 +621,74 @@ function redeSalva(state, player, carta) {
   return !!state.escalada && !carta.espiada && player.closed.length > 0 && podeUsar(player, 'rede_de_seguranca');
 }
 
+/* ==========================================================================
+   Etapa A3: níveis efetivos, traços, regras fixas dos bosses e relíquias de boss
+   ========================================================================== */
+const NAIPE_DO_TALISMA = { talisma_espadas: '♠', talisma_copas: '♥', talisma_ouros: '♦', talisma_paus: '♣' };
+
+/* Níveis efetivos de uma partida (spec 10.2: calculados no início da partida), a
+   partir da build ({ id: nível }) e das relíquias ([ids]):
+   Catalisador (I conta como II) → Talismãs (+1 no naipe) → Cetro de Gelo e Caco de
+   Espelho (elevam para III), sempre até III. As relíquias entram com nível 1. */
+function nivelEfetivo(build = {}, reliquias = []) {
+  const tem = new Set(reliquias);
+  const mods = {};
+  for (const [id, n] of Object.entries(build)) mods[id] = n;
+  const melhoria = (id) => { const d = POR_ID.get(id); return d && d.familia === 'melhoria'; };
+  const naipeDe = (id) => POR_ID.get(id).naipe;
+  for (const id of Object.keys(mods)) {
+    if (!melhoria(id)) continue;
+    if (tem.has('catalisador') && mods[id] === 1) mods[id] = 2;
+    for (const [t, naipe] of Object.entries(NAIPE_DO_TALISMA)) {
+      if (tem.has(t) && naipeDe(id) === naipe) mods[id] = Math.min(3, mods[id] + 1);
+    }
+  }
+  if (tem.has('cetro_de_gelo')) ['sete_afiado', 'gelo_fino'].forEach(id => { if (mods[id]) mods[id] = 3; });
+  if (tem.has('caco_de_espelho') && mods.olho_magico) mods.olho_magico = 3;
+  for (const id of tem) mods[id] = 1;
+  return mods;
+}
+
+// Traços de um bot → mods. Nível I até a partida 20, II até a 35, III depois (spec 8.2 ⚖️)
+function nivelDoTraco(partida) {
+  return partida <= 20 ? 1 : partida <= 35 ? 2 : 3;
+}
+function modsDeTracos(tracos = [], partida = 1) {
+  const mods = {};
+  tracos.forEach(id => { const t = POR_ID.get(id); if (t && t.familia === 'traco') mods[t.melhoria] = nivelDoTraco(partida); });
+  return mods;
+}
+
+/* ---- Bosses: a regra fixa vale contra "você" (state.boss.alvo) ----
+   state.boss = { id, bossId (o jogador boss), alvo (o jogador da run) } */
+const bossAtivo = (state, id) => !!(state.boss && state.boss.id === id);
+const ehAlvo = (state, player) => !!(state.boss && player && state.boss.alvo === player.id);
+
+// O Coveiro: o 10 de quem está na run não queima e vale como um 10 comum
+function dezSemPoder(state, player) {
+  return bossAtivo(state, 'coveiro') && ehAlvo(state, player);
+}
+// Limite do 7 jogado agora: Sete Afiado de quem jogou e a Rainha do Gelo (5 ou menos para todos)
+function limiteDo7Mesa(state, player) {
+  const lim = limiteDo7(player);
+  return bossAtivo(state, 'rainha') ? Math.min(lim, 5) : lim;
+}
+
+/* Recolher, efeitos extras: o Barão do Monte faz você comprar 2 do baralho; a
+   Bolsa do Barão deixa o próximo Sobrecarregado +2. */
+function aoRecolherBoss(state, player, E = null) {
+  if (bossAtivo(state, 'barao') && ehAlvo(state, player) && state.deck.length > 0) {
+    const n = Math.min(2, state.deck.length);
+    player.hand.push(...state.deck.splice(0, n));
+    E && E.push({ type: 'flight', fx: { kind: 'DRAW', actorId: player.id, count: n } });
+    E && E.push({ type: 'efeito', playerId: state.boss.bossId, id: 'barao', alvos: [player.id] });
+  }
+  if (nivel(player, 'bolsa_do_barao')) {
+    const prox = state.players[vizinho(state, state.players.indexOf(player), 1)];
+    if (prox && prox !== player && aplicarEstado(state, prox, 'sobrecarregado', { mais: 2 }, E)) efeito(E, player, 'bolsa_do_barao', { alvos: [prox.id] });
+  }
+}
+
 const Mods = {
   T_PADRAO, T_MIN, T_MAX,
   REGISTRO, porId: (id) => POR_ID.get(id) || null, compativel,
@@ -496,8 +696,10 @@ const Mods = {
   aplicarEstado, removerEstado, tickEstados, aoQueimar, aoBaralhoAcabar, aoRecolher,
   copiarCampos, prepararJogador,
   // A2: efeitos do andar 1
-  usos, podeUsar, usar, maoInicial, aposDistribuir, queimaExtra, limiteDo7, geloFinoAplica,
-  aposJogada, planoRecolher, executarRecolher, aoRecolherRasteira, redeSalva
+  usos, podeUsar, usar, maoInicial, reservarExtras, aposDistribuir, queimaExtra, limiteDo7, geloFinoAplica,
+  aposJogada, planoRecolher, executarRecolher, aoRecolherRasteira, redeSalva,
+  // A3: níveis efetivos, traços, bosses e relíquias
+  vizinho, nivelEfetivo, nivelDoTraco, modsDeTracos, bossAtivo, ehAlvo, dezSemPoder, limiteDo7Mesa, aoRecolherBoss
 };
 
 export { Mods };

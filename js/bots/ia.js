@@ -10,10 +10,11 @@ import { Mods } from '../nucleo/modificadores.js';
    ========================================================================== */
 const AIEngine = (() => {
   // player (opcional, modo Escalada): um 9 que queima (Nove Ardente) vale quase um 10
-  function cardStrategicWeight(card, rules, player = null) {
+  // state (opcional): contra O Coveiro, o 10 de quem está na run é uma carta comum
+  function cardStrategicWeight(card, rules, player = null, state = null) {
     if (card.isJoker && rules.pjoker) return 100;
     if (card.val === 15 && rules.p2) return 95;
-    if (card.val === 10 && rules.p10) return 90;
+    if (card.val === 10 && rules.p10 && !(state && state.escalada && Mods.dezSemPoder(state, player))) return 90;
     if (player && card.val === 9 && Mods.podeUsar(player, 'nove_ardente')) return 89;
     return card.val;
   }
@@ -36,6 +37,11 @@ const AIEngine = (() => {
     if (!state.escalada) return {};
     const o = {};
     const n = state.discard.length + (cego ? 1 : 0);
+    // Relíquias que evitam o recolher (só no recolher de propósito): Escudo de Monte, Reflexo
+    if (!cego && n >= 5) {
+      if (Mods.podeUsar(bot, 'escudo_de_monte')) return { queimarMonte: true };
+      if (Mods.podeUsar(bot, 'reflexo')) return { reflexo: true };
+    }
     if (Mods.podeUsar(bot, 'seguro_de_monte') && n >= 4) o.seguro = true;
     const k = o.seguro ? Math.ceil(n / 2) : n;
     if ((bot.escudos || 0) > 0 && k >= 3) {
@@ -43,7 +49,21 @@ const AIEngine = (() => {
       const piores = visiveis.slice().sort((a, b) => cardStrategicWeight(a, state.rules, bot) - cardStrategicWeight(b, state.rules, bot)).slice(0, 2);
       if (piores.length === 2) o.escudoIds = piores.map(c => c.id);
     }
+    // Herança: queima até 3 das piores que sobrarem (só quando vai levar 4 ou mais)
+    if (Mods.nivel(bot, 'heranca') && k >= 4) {
+      const usadas = new Set(o.escudoIds || []);
+      const visiveis = state.discard.slice(Math.max(0, state.discard.length - (cego ? k - 1 : k))).filter(c => !usadas.has(c.id));
+      const piores = visiveis.sort((a, b) => cardStrategicWeight(a, state.rules, bot) - cardStrategicWeight(b, state.rules, bot)).slice(0, 3);
+      if (piores.length) o.herancaIds = piores.map(c => c.id);
+    }
     return o;
+  }
+
+  // Coroa Gelada: usa quando o próximo está perto de escapar (3 cartas ou menos)
+  function opcoesJogada(state, bot, botIdx) {
+    if (!state.escalada || !Mods.podeUsar(bot, 'coroa_gelada')) return {};
+    const next = state.players[RulesEngine.getNextActivePlayerIndex(state, botIdx)];
+    return next && next !== bot && totalCards(next) <= 3 ? { coroa: true } : {};
   }
 
   // Troca inicial do bot (só decide e arruma as cartas; o registro no log é do jogo)
@@ -51,7 +71,7 @@ const AIEngine = (() => {
     const p = state.players[playerIdx];
     if (p.persona === 'easy') return;
     const combined = [...p.hand, ...p.open].sort(
-      (a, b) => cardStrategicWeight(b, state.rules, p) - cardStrategicWeight(a, state.rules, p)
+      (a, b) => cardStrategicWeight(b, state.rules, p, state) - cardStrategicWeight(a, state.rules, p, state)
     );
     // As abertas continuam sendo 3; a mão fica com o resto (T cartas no modo Escalada)
     const nOpen = p.open.length;
@@ -193,7 +213,7 @@ const AIEngine = (() => {
       if (level === 1 && !stalled) {
         score = Math.random() * 10; // Fácil: aleatório
       } else {
-        score = cardStrategicWeight(sample, r, bot);
+        score = cardStrategicWeight(sample, r, bot, state);
         if (deckEmpty) score -= (allOfRank.length - 1) * 2; // livrar-se de várias de uma vez
 
         const answer = canNextAnswer(state, sample, next, bot);
@@ -248,7 +268,7 @@ const AIEngine = (() => {
       if (!best.isSpecial || endsGame) openIds = sameOpen.map(c => c.id);
     }
 
-    return { type: 'PLAY_CARDS', handIds, openIds };
+    return { type: 'PLAY_CARDS', handIds, openIds, ...opcoesJogada(state, bot, botIdx) };
   }
 
   /* ------------------------------------------------------------------------

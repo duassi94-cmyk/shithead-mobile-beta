@@ -81,7 +81,8 @@ const RulesEngine = (() => {
     if (state.openingVal != null) return card.val === state.openingVal;
     if (player && Mods.cartaBloqueadaPorEstado(state, card, player)) return false; // Gelado: sem 2 nem 10
     if (card.isJoker && r.pjoker) return true;
-    if (card.val === 10 && r.p10) return true;
+    if (card.val === 10 && r.p10 && !(state.escalada && Mods.dezSemPoder(state, player))) return true; // O Coveiro
+    if (card.val === 15 && r.p2 && state.seteSem2 && state.constraint7 && r.p7) return false; // Cetro de Gelo
     if (card.val === 15 && r.p2) return true;
 
     if (state.discard.length === 0 || state.freePlayAfterJoker || state.freePlayAfter2) return true;
@@ -135,6 +136,9 @@ const RulesEngine = (() => {
     }
     if (player && Mods.cartaBloqueadaPorEstado(state, card, player)) {
       return 'Você está Gelado: nesta vez, nada de 2 nem 10.';
+    }
+    if (card.val === 15 && state.seteSem2 && state.constraint7 && r.p7) {
+      return 'Cetro de Gelo: sobre este 7 não dá para fugir com o 2.';
     }
     if (state.constraint7 && r.p7 && card.val > (state.limite7 || 7)) {
       return `Regra do 7 ativa! Jogue uma carta menor ou igual a ${state.limite7 || 7} (ou especial).`;

@@ -1,5 +1,6 @@
 // Catálogo do modo Escalada: compara o registro de js/nucleo/modificadores.js com as
-// tabelas da spec (docs/modo-escalada-mvp.md: estados 3.2, árvores 5, Duos 6).
+// tabelas da spec (docs/modo-escalada-mvp.md: estados 3.2, árvores 5, Duos 6,
+// relíquias e Pactos 8.1, traços 8.2 e bosses 8.3).
 // O registro é a fonte; a spec é a cópia legível (spec, seção 10.7). Qualquer
 // diferença de nome, naipe, andar ou texto aparece aqui.
 //
@@ -66,6 +67,45 @@ window.EscaladaCatalogo = (() => {
         itens.push({ familia: 'duo', nome, naipes: c[1], precisaTexto: c[2], efeito: c[3] });
       });
     }
+    // 8.1 Relíquias: três tabelas (gerais, Pactos e "por boss")
+    const r81 = secao(md, '### 8.1 Relíquias de boss');
+    if (r81) {
+      const RAR = { 'Épico': 'epico', 'Mítico': 'mitico' };
+      const BOSS = { 'O Coveiro': 'coveiro', 'Rainha do Gelo': 'rainha', 'Barão do Monte': 'barao', 'O Espelho': 'espelho' };
+      let tabela = null;
+      r81.forEach(l => {
+        if (!l.startsWith('|') || /^\|\s*-/.test(l)) return;
+        const c = celulas(l);
+        if (c[0] === 'Relíquia' || c[0] === 'Pacto' || c[0] === 'Boss') { tabela = c[0]; return; }
+        if (tabela === 'Relíquia') {
+          const nome = nomeDe(c[0]);
+          const tal = /^Talismã de (.+)$/.exec(nome || '');
+          const nomes = tal ? tal[1].split(' / ').map(n => 'Talismã de ' + n) : [nome];
+          nomes.forEach(n => itens.push({ familia: 'reliquia', nome: n, raridade: RAR[c[1]], efeito: c[2], boss: null }));
+        } else if (tabela === 'Pacto') {
+          itens.push({ familia: 'pacto', nome: nomeDe(c[0]), ganho: c[1], preco: c[2] });
+        } else if (tabela === 'Boss') {
+          [[c[1], 'epico'], [c[2], 'mitico']].forEach(([cel, rar]) => {
+            const m = /^\*\*(.+?):\*\*\s*(.*)$/.exec(cel);
+            if (m) itens.push({ familia: 'reliquia', nome: m[1], raridade: rar, efeito: m[2], boss: BOSS[c[0]] });
+          });
+        }
+      });
+    }
+    // 8.2 Traços
+    const r82 = secao(md, '### 8.2 Traços dos bots');
+    if (r82) linhasDeTabela(r82).slice(1).forEach(l => {
+      const c = celulas(l);
+      const nome = nomeDe(c[0]);
+      if (nome) itens.push({ familia: 'traco', nome, igualA: c[1] });
+    });
+    // 8.3 Bosses
+    const r83 = secao(md, '### 8.3 Bosses');
+    if (r83) linhasDeTabela(r83).slice(1).forEach(l => {
+      const c = celulas(l);
+      const nome = nomeDe(c[1]);
+      if (nome) itens.push({ familia: 'boss', nome, ordem: Number(c[0]), regra: c[2], intencao: c[3], faseDois: c[4], precisaTexto: c[5] });
+    });
     return itens;
   }
 
@@ -73,9 +113,16 @@ window.EscaladaCatalogo = (() => {
     estado: ['naipe', 'efeito', 'duracaoTexto'],
     melhoria: ['naipe', 'andar', 'niveis'],
     lendario: ['naipe', 'andar', 'niveis'],
-    duo: ['naipes', 'precisaTexto', 'efeito']
+    duo: ['naipes', 'precisaTexto', 'efeito'],
+    reliquia: ['raridade', 'efeito', 'boss'],
+    pacto: ['ganho', 'preco'],
+    traco: ['igualA'],
+    boss: ['ordem', 'regra', 'intencao', 'faseDois', 'precisaTexto']
   };
-  const igual = (a, b) => JSON.stringify(Array.isArray(a) ? a.map(norm) : norm(a)) === JSON.stringify(Array.isArray(b) ? b.map(norm) : norm(b));
+  const igual = (a, b) => {
+    if (typeof a === 'number' || typeof b === 'number' || a === null || b === null) return a === b;
+    return JSON.stringify(Array.isArray(a) ? a.map(norm) : norm(a)) === JSON.stringify(Array.isArray(b) ? b.map(norm) : norm(b));
+  };
 
   function comparar(md) {
     const spec = daSpec(md);
@@ -98,7 +145,7 @@ window.EscaladaCatalogo = (() => {
       ok: divergencias.length === 0 && soNaSpec.length === 0 && soNoRegistro.length === 0 && repetidos.length === 0 && spec.length > 0,
       conferidos, divergencias, soNaSpec, soNoRegistro, idsRepetidos: repetidos,
       // Seções da spec que o registro ainda não tem (entram nas próximas etapas)
-      naoCobertas: ['7 Apostadores (B3)', '8.1 Relíquias de boss (A3)', '8.2 Traços (A3)', '8.3 Bosses (A3)', '8.4 Elites (B2)']
+      naoCobertas: ['7 Apostadores (B3)', '8.4 Elites (B2)']
     };
   }
 

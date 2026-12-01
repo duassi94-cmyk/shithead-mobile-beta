@@ -556,11 +556,222 @@ window.EscaladaMotor = (() => {
     }
   }
 
+  /* ==========================================================================
+     A3: níveis efetivos, traços, regras fixas dos bosses e relíquias de boss
+     ========================================================================== */
+  const CLASSICO = { ...CASA, jokers: 0, pjoker: false, after10: 'again', burn48: true };
+  const comBoss = (id, extra = {}) => ({ jogadores: { eu: {}, ...(extra.jogadores || {}) }, boss: { id, bossId: 'b1', alvo: 'eu' }, rules: extra.rules });
+  const mesaBoss = (id, extra = {}) => {
+    const S = mesa({ rules: extra.rules || CASA, jogadores: { eu: {}, ...(extra.jogadores || {}) } });
+    S.boss = { id, bossId: 'b1', alvo: 'eu' };
+    return S;
+  };
+
+  function casosA3() {
+    // Níveis efetivos
+    {
+      const m = Mods.nivelEfetivo({ nove_ardente: 1, sete_afiado: 1, olho_magico: 1 }, ['catalisador']);
+      ok(m.nove_ardente === 2 && m.sete_afiado === 2 && m.catalisador === 1, 'Catalisador: melhorias no nível I contam como II', m);
+      const t = Mods.nivelEfetivo({ nove_ardente: 2, trinca_fatal: 3, sete_afiado: 1 }, ['talisma_espadas']);
+      ok(t.nove_ardente === 3 && t.trinca_fatal === 3 && t.sete_afiado === 1, 'Talismã de Espadas: +1 só no naipe, até III', t);
+      const ct = Mods.nivelEfetivo({ sete_afiado: 1 }, ['cetro_de_gelo']);
+      ok(ct.sete_afiado === 3 && !ct.gelo_fino, 'Cetro de Gelo: eleva Sete Afiado para III e não dá Gelo Fino a quem não tem', ct);
+      const cc = Mods.nivelEfetivo({ olho_magico: 1 }, ['caco_de_espelho']);
+      ok(cc.olho_magico === 3 && cc.caco_de_espelho === 1, 'Caco de Espelho: eleva Olho Mágico para III', cc);
+      const tc = Mods.nivelEfetivo({ gelo_fino: 1 }, ['catalisador', 'talisma_paus']);
+      ok(tc.gelo_fino === 3, 'Catalisador + Talismã: I → II → III', tc);
+    }
+    // Traços
+    {
+      const a = Mods.modsDeTracos(['acumulador', 'teimoso', 'inexistente'], 10);
+      ok(a.bolso_fundo === 1 && a.seguro_de_monte === 1 && Object.keys(a).length === 2, 'Traços: viram as melhorias equivalentes', a);
+      ok(Mods.modsDeTracos(['incendiario'], 25).nove_ardente === 2 && Mods.modsDeTracos(['incendiario'], 40).nove_ardente === 3, 'Traços: nível II até a 35, III depois');
+      ok(['acumulador', 'incendiario', 'trapaceiro', 'teimoso', 'sortudo'].every(id => Mods.porId(id).etapa === 'A3'), 'Traços: os 5 básicos são do Modo I');
+    }
+    // Catalisador: +1 uso
+    {
+      const S = mesa(comMods({ nove_ardente: 1, catalisador: 1 }));
+      const eu = P(S, 'eu');
+      let q = 0;
+      for (let i = 0; i < 3; i++) {
+        vez(S, 'eu'); eu.hand = cartas(9, 5, 6); S.discard = cartas(4);
+        const b = S.burnedCount || 0;
+        jogar(S, 'eu', [eu.hand[0]]);
+        if (queimou(S, b)) q++;
+      }
+      ok(q === 2, 'Catalisador: Nove Ardente I queima 2x por partida', q);
+    }
+    // Coringa Particular
+    {
+      const S = mesa(comMods({ coringa_particular: 1 }));
+      ok(P(S, 'eu').hand.length === 4 && P(S, 'eu').hand.some(c => c.isJoker), 'Coringa Particular: começa com um Coringa na mão');
+      const S2 = mesa({ rules: CLASSICO, ...comMods({ coringa_particular: 1 }) });
+      ok(P(S2, 'eu').hand.length === 3, 'Coringa Particular: sem Coringa nas regras, nada muda');
+    }
+    // Escudo de Monte
+    {
+      const S = mesa(comMods({ escudo_de_monte: 1 }));
+      const eu = P(S, 'eu');
+      eu.hand = cartas(3); S.discard = cartas(4, 5, 13);
+      const b = S.burnedCount || 0;
+      const r = Core.apply(S, 'eu', { type: 'PICKUP_PILE', queimarMonte: true });
+      ok(r.ok && S.discard.length === 0 && S.burnedCount === b + 3 && eu.hand.length === 1 && S.turnIdx === 1, 'Escudo de Monte: o monte é queimado no lugar de recolher e a vez passa');
+      vez(S, 'eu'); S.discard = cartas(4, 5);
+      ok(!Core.apply(S, 'eu', { type: 'PICKUP_PILE', queimarMonte: true }).ok, 'Escudo de Monte: 1x por partida');
+      const S2 = mesa();
+      S2.discard = cartas(4, 5);
+      ok(!Core.apply(S2, 'eu', { type: 'PICKUP_PILE', queimarMonte: true }).ok || !S2.escalada, 'Escudo de Monte: sem a relíquia, recusa');
+      const S3 = mesa(comMods({ escudo_de_monte: 1, catalisador: 1 }));
+      let n = 0;
+      for (let i = 0; i < 3; i++) { vez(S3, 'eu'); S3.discard = cartas(4, 5); if (Core.apply(S3, 'eu', { type: 'PICKUP_PILE', queimarMonte: true }).ok) n++; }
+      ok(n === 2, 'Escudo de Monte + Catalisador: 2x', n);
+    }
+    // Pá do Coveiro e Lápide
+    {
+      const S = mesa(comMods({ pa_do_coveiro: 1 }));
+      const eu = P(S, 'eu');
+      eu.hand = cartas(10, 5, 6); S.discard = cartas(4);
+      const b = S.burnedCount || 0;
+      jogar(S, 'eu', [eu.hand[0]]);
+      ok(queimou(S, b) && S.turnIdx === 0, 'Pá do Coveiro: o 10 queima e você joga de novo');
+      const S2 = mesa({ rules: CLASSICO, ...comMods({ pa_do_coveiro: 1 }) });
+      const eu2 = P(S2, 'eu');
+      S2.deck = [];
+      eu2.hand = cartas(10, 5, 6); S2.discard = cartas(4);
+      const b2 = S2.burnedCount || 0;
+      jogar(S2, 'eu', [eu2.hand[0]]);
+      ok(eu2.hand.map(c => c.val).join() === '6' && S2.burnedCount === b2 + 3, 'Pá do Coveiro: se a regra já dá jogar de novo, queima também a sua menor carta', eu2.hand.map(c => c.val));
+      const S3 = mesa(comMods({ lapide: 1 }));
+      P(S3, 'eu').hand = cartas(10, 5, 6); S3.discard = cartas(4);
+      const antes = P(S3, 'b1').hand.length;
+      jogar(S3, 'eu', [P(S3, 'eu').hand[0]]);
+      ok(P(S3, 'b1').hand.length === antes + 1, 'Lápide: quando você queima, o próximo compra 1');
+    }
+    // Cetro de Gelo e Coroa Gelada
+    {
+      const S = mesa(comMods({ cetro_de_gelo: 1 }));
+      P(S, 'eu').hand = cartas(7, 5, 6); S.discard = cartas(4);
+      jogar(S, 'eu', [P(S, 'eu').hand[0]]);
+      ok(!RulesEngine.isCardPlayable(S, carta(15)) && RulesEngine.isCardPlayable(S, carta(5)), 'Cetro de Gelo: sobre o seu 7, o 2 não serve');
+      ok(/Cetro/.test(RulesEngine.getInvalidMoveReason(S, carta(15))), 'Cetro de Gelo: o aviso diz o motivo');
+      ok(RulesEngine.isCardPlayable(S, carta(10)), 'Cetro de Gelo: o 10 continua servindo');
+      const S2 = mesa();
+      P(S2, 'eu').hand = cartas(7, 5, 6); S2.discard = cartas(4);
+      jogar(S2, 'eu', [P(S2, 'eu').hand[0]]);
+      ok(RulesEngine.isCardPlayable(S2, carta(15)), 'sem o Cetro, o 2 foge do 7');
+
+      const C = mesa(comMods({ coroa_gelada: 1 }));
+      P(C, 'eu').hand = cartas(8, 5, 6); C.discard = cartas(4);
+      const r = Core.apply(C, 'eu', { type: 'PLAY_CARDS', handIds: [P(C, 'eu').hand[0].id], openIds: [], coroa: true });
+      ok(r.ok && C.players[C.turnIdx].id === 'b2', 'Coroa Gelada: o próximo perde a vez');
+      vez(C, 'eu'); P(C, 'eu').hand = cartas(9, 5); C.discard = cartas(4);
+      ok(!Core.apply(C, 'eu', { type: 'PLAY_CARDS', handIds: [P(C, 'eu').hand[0].id], openIds: [], coroa: true }).ok, 'Coroa Gelada: 1x por partida');
+      const C2 = mesa();
+      P(C2, 'eu').hand = cartas(8, 5); C2.discard = cartas(4);
+      ok(!Core.apply(C2, 'eu', { type: 'PLAY_CARDS', handIds: [P(C2, 'eu').hand[0].id], openIds: [], coroa: true }).ok, 'Coroa Gelada: sem a relíquia, recusa');
+    }
+    // Bolsa do Barão, Herança, Caco de Espelho, Reflexo
+    {
+      const S = mesa(comMods({ bolsa_do_barao: 1 }));
+      S.discard = cartas(4, 5);
+      Core.apply(S, 'eu', { type: 'PICKUP_PILE' });
+      ok(Mods.temEstado(P(S, 'b1'), 'sobrecarregado') && Mods.tamanhoMao(P(S, 'b1')) === 5, 'Bolsa do Barão: ao recolher, o próximo fica Sobrecarregado +2');
+
+      const H = mesa(comMods({ heranca: 1 }));
+      P(H, 'eu').hand = cartas(3);
+      H.discard = cartas(4, 5, 6, 13);
+      const ids = H.discard.slice(0, 3).map(c => c.id);
+      ok(!Core.apply(H, 'eu', { type: 'PICKUP_PILE', herancaIds: [...ids, H.discard[3].id] }).ok, 'Herança: no máximo 3');
+      const b = H.burnedCount || 0;
+      ok(Core.apply(H, 'eu', { type: 'PICKUP_PILE', herancaIds: ids }).ok && P(H, 'eu').hand.length === 2 && H.burnedCount === b + 3, 'Herança: queima até 3 das recolhidas');
+      const H2 = mesa();
+      H2.discard = cartas(4, 5);
+      ok(!Core.apply(H2, 'eu', { type: 'PICKUP_PILE', herancaIds: [H2.discard[0].id] }).ok || !H2.escalada, 'Herança: sem a relíquia, recusa');
+
+      const Cc = mesa(comMods({ caco_de_espelho: 1 }));
+      ok(P(Cc, 'eu').closed.every(c => c.espiada), 'Caco de Espelho: você vê todas as suas fechadas');
+
+      const R = mesa(comMods({ reflexo: 1 }));
+      const eu = P(R, 'eu');
+      eu.hand = cartas(3); R.discard = cartas(4, 5, 13);
+      const b2 = P(R, 'b2').hand.length;
+      const r = Core.apply(R, 'eu', { type: 'PICKUP_PILE', reflexo: true });
+      ok(r.ok && eu.hand.length === 1 && P(R, 'b2').hand.length === b2 + 3 && R.players[R.turnIdx].id === 'b1', 'Reflexo: quem recolhe é o jogador anterior e a vez passa');
+      vez(R, 'eu'); R.discard = cartas(4, 5);
+      ok(!Core.apply(R, 'eu', { type: 'PICKUP_PILE', reflexo: true }).ok, 'Reflexo: 1x por partida');
+    }
+
+    // Bosses: regra fixa
+    {
+      const S = mesaBoss('coveiro');
+      const eu = P(S, 'eu');
+      eu.hand = cartas(10, 5, 6); S.discard = cartas(13);
+      ok(!RulesEngine.isCardPlayable(S, eu.hand[0]), 'O Coveiro: o seu 10 não vai sobre o K');
+      S.discard = cartas(5);
+      jogar(S, 'eu', [eu.hand[0]]);
+      ok(S.discard.length === 2 && S.discard[1].val === 10, 'O Coveiro: o seu 10 não queima');
+      vez(S, 'b2'); P(S, 'b2').hand = cartas(10, 5); S.discard = cartas(13);
+      const b = S.burnedCount || 0;
+      jogar(S, 'b2', [P(S, 'b2').hand[0]]);
+      ok(queimou(S, b), 'O Coveiro: o 10 dos outros queima');
+      const G = mesaBoss('coveiro', { jogadores: { eu: { estados: { gelado: { vezes: 1 } } } } });
+      G.discard = cartas(5);
+      ok(RulesEngine.isCardPlayable(G, carta(10)), 'O Coveiro + Gelado: o 10 comum não é bloqueado');
+    }
+    {
+      const S = mesaBoss('rainha');
+      vez(S, 'b1'); P(S, 'b1').hand = cartas(7, 9); S.discard = cartas(4);
+      jogar(S, 'b1', [P(S, 'b1').hand[0]]);
+      ok(!RulesEngine.isCardPlayable(S, carta(6)) && RulesEngine.isCardPlayable(S, carta(5)), 'Rainha do Gelo: o 7 de qualquer um exige 5 ou menos');
+      const S2 = mesaBoss('rainha', { jogadores: { eu: { mods: { sete_afiado: 3 } } } });
+      P(S2, 'eu').hand = cartas(7, 9); S2.discard = cartas(4);
+      jogar(S2, 'eu', [P(S2, 'eu').hand[0]]);
+      ok(!RulesEngine.isCardPlayable(S2, carta(5)) && RulesEngine.isCardPlayable(S2, carta(4)), 'Rainha do Gelo + Sete Afiado III: vale o menor (4)');
+    }
+    {
+      const S = mesaBoss('barao');
+      const eu = P(S, 'eu');
+      eu.hand = cartas(3); S.discard = cartas(4, 5);
+      const deck = S.deck.length;
+      Core.apply(S, 'eu', { type: 'PICKUP_PILE' });
+      ok(eu.hand.length === 5 && S.deck.length <= deck - 2, 'Barão do Monte: ao recolher, você compra mais 2', eu.hand.length);
+      vez(S, 'b2'); P(S, 'b2').hand = cartas(3); S.discard = cartas(4, 5);
+      Core.apply(S, 'b2', { type: 'PICKUP_PILE' });
+      ok(P(S, 'b2').hand.length === 3, 'Barão do Monte: só vale para você');
+    }
+    {
+      const slots = [{ id: 'eu', name: 'Eu', type: 'human' }, { id: 'b1', name: 'B1', type: 'bot', persona: 'hard' }, { id: 'b2', name: 'B2', type: 'bot', persona: 'easy' }];
+      const { state } = Core.deal({ rules: CASA, slots, seed: SEED, mode: 'escalada', escalada: { jogadores: {}, boss: { id: 'espelho', bossId: 'b1', alvo: 'eu' } } });
+      const eu = state.players.find(p => p.id === 'eu');
+      ok(eu.closed.length === 6 && eu.open.length === 0, 'O Espelho: 6 fechadas e nenhuma aberta');
+      ok(state.players.filter(p => p.id !== 'eu').every(p => p.closed.length === 3 && p.open.length === 3), 'O Espelho: só você');
+      ok(Core.cloneForSim(state).boss.id === 'espelho', 'Cópia para simulação leva o boss');
+    }
+
+    // IA com as relíquias
+    {
+      const S = mesa({ personas: { b1: 'medium' }, jogadores: { b1: { mods: { escudo_de_monte: 1 } } } });
+      P(S, 'b1').hand = cartas(3); S.discard = cartas(4, 5, 6, 8, 13); vez(S, 'b1');
+      const a = AIEngine.decideTurnAction(S, S.turnIdx);
+      ok(a.type === 'PICKUP_PILE' && a.queimarMonte && Core.apply(S, 'b1', a).ok, 'IA: usa o Escudo de Monte com monte grande', a);
+      const H = mesa({ personas: { b1: 'medium' }, jogadores: { b1: { mods: { heranca: 1 } } } });
+      P(H, 'b1').hand = cartas(3); H.discard = cartas(4, 5, 6, 8, 13); vez(H, 'b1');
+      const h = AIEngine.decideTurnAction(H, H.turnIdx);
+      ok(h.herancaIds && h.herancaIds.length === 3 && Core.apply(H, 'b1', h).ok, 'IA: usa a Herança', h);
+      const C = mesa({ personas: { b1: 'medium' }, jogadores: { b1: { mods: { coroa_gelada: 1 } } } });
+      P(C, 'b1').hand = cartas(8, 5); C.discard = cartas(4); vez(C, 'b1');
+      const b2 = P(C, 'b2'); C.deck = []; b2.hand = cartas(9); b2.open = []; b2.closed = cartas(5);
+      const c = AIEngine.decideTurnAction(C, C.turnIdx);
+      ok(c.coroa === true && Core.apply(C, 'b1', c).ok, 'IA: usa a Coroa Gelada quando o próximo está perto de escapar', c);
+    }
+  }
+
   function run() {
     falhas = [];
     passou = 0;
     try { casos(); } catch (e) { falhas.push('erro: ' + (e && e.stack || e)); }
     try { casosA2(); } catch (e) { falhas.push('erro A2: ' + (e && e.stack || e)); }
+    try { casosA3(); } catch (e) { falhas.push('erro A3: ' + (e && e.stack || e)); }
     return { ok: falhas.length === 0, passou, falhas };
   }
 
@@ -568,10 +779,14 @@ window.EscaladaMotor = (() => {
      A cada ação: a jogada escolhida pela IA é aceita pelo motor, nenhuma carta some
      ou duplica (baralho + monte + mãos + mesas + queimadas = total) e a partida
      termina. Estados são aplicados ao acaso durante a partida, e cada bot recebe
-     melhorias do andar 1 sorteadas, em níveis sorteados (comMelhorias). */
+     melhorias do andar 1 sorteadas, em níveis sorteados (comMelhorias), relíquias e
+     traços sorteados, e 40% das partidas têm um boss com a regra fixa (comReliquias). */
   const ANDAR1 = ['nove_ardente', 'trinca_fatal', 'ponta_de_faca', 'coracao_quente', 'seguro_de_monte', 'rede_de_seguranca',
     'bolso_fundo', 'dois_na_manga', 'olho_magico', 'sete_afiado', 'gelo_fino', 'rasteira'];
-  function fuzz({ partidas = 300, maxAcoes = 4000, semente = 12345, comMelhorias = true } = {}) {
+  const RELIQ = ['talisma_espadas', 'talisma_copas', 'talisma_ouros', 'talisma_paus', 'coringa_particular', 'catalisador', 'escudo_de_monte',
+    'pa_do_coveiro', 'lapide', 'cetro_de_gelo', 'coroa_gelada', 'bolsa_do_barao', 'heranca', 'caco_de_espelho', 'reflexo'];
+  const TRACOS = ['acumulador', 'incendiario', 'trapaceiro', 'teimoso', 'sortudo'];
+  function fuzz({ partidas = 300, maxAcoes = 4000, semente = 12345, comMelhorias = true, comReliquias = true } = {}) {
     let x = semente >>> 0;
     const rnd = () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
     const hex = () => Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(rnd() * 16)]).join('');
@@ -586,11 +801,19 @@ window.EscaladaMotor = (() => {
       const jogadores = {};
       for (let i = 0; i < n; i++) {
         slots.push({ id: 'b' + i, name: 'B' + i, type: 'bot', persona: PERS[Math.floor(rnd() * 3)] });
-        const mods = {};
-        if (comMelhorias) ANDAR1.forEach(id => { if (rnd() < 0.35) mods[id] = 1 + Math.floor(rnd() * 3); });
-        jogadores['b' + i] = { T: 1 + Math.floor(rnd() * 6), mods };
+        const build = {};
+        if (comMelhorias) ANDAR1.forEach(id => { if (rnd() < 0.35) build[id] = 1 + Math.floor(rnd() * 3); });
+        const reliquias = comReliquias ? RELIQ.filter(() => rnd() < 0.2) : [];
+        const tracos = comReliquias ? Mods.modsDeTracos(TRACOS.filter(() => rnd() < 0.2), 1 + Math.floor(rnd() * 45)) : {};
+        jogadores['b' + i] = { T: 1 + Math.floor(rnd() * 6), mods: { ...tracos, ...Mods.nivelEfetivo(build, reliquias) } };
       }
-      const S = Core.deal({ rules, slots, seed: hex(), mode: 'escalada', escalada: { jogadores } }).state;
+      let bossCfg = null;
+      if (comReliquias && rnd() < 0.4) {
+        const ids = ['coveiro', 'rainha', 'barao', 'espelho'];
+        const bi = Math.floor(rnd() * n);
+        bossCfg = { id: ids[Math.floor(rnd() * 4)], bossId: 'b' + bi, alvo: 'b' + ((bi + 1) % n) };
+      }
+      const S = Core.deal({ rules, slots, seed: hex(), mode: 'escalada', escalada: { jogadores, boss: bossCfg } }).state;
       S.players.forEach((p, i) => AIEngine.performInitialSwap(S, i));
       const total = S.deck.length + S.players.reduce((a, p) => a + p.hand.length + p.open.length + p.closed.length, 0);
       Core.startIfReady(S);
