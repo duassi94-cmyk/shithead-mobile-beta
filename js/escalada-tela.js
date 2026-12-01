@@ -210,12 +210,20 @@ window.EscaladaTela = (() => {
       salvar();
       render('run');
     };
-    return el('button', { type: 'button', class: 'esc-oferta rar-' + o.raridade, style: { '--i': i }, on: { click: escolher } },
+    // Evolução: o que muda em destaque, e o antes/depois (pedido do Eduardo: deixar claro o que é adicionado)
+    const evolui = tipo === 'melhoria' && o.evoluir > 0;
+    const muda = evolui ? Mods.textoMuda(o.id, o.evoluir, o.nivel) : '';
+    const corpo = evolui
+      ? [muda ? el('span', { class: 'esc-oferta-muda' }, icone('i-plus'), el('span', {}, muda)) : null,
+        el('span', { class: 'esc-oferta-antes' }, el('em', {}, `Agora (${ROMANO[o.evoluir]}): `), limpo(Mods.textoNivel(o.id, o.evoluir))),
+        el('span', { class: 'esc-oferta-txt' }, el('em', {}, `Com ${ROMANO[o.nivel]}: `), texto)]
+      : [el('span', { class: 'esc-oferta-txt' }, texto), exp ? el('span', { class: 'esc-oferta-exp' }, exp) : null];
+    return el('button', { type: 'button', class: 'esc-oferta rar-' + o.raridade + (evolui ? ' esc-evolui' : ''), style: { '--i': i }, on: { click: escolher },
+      'aria-label': evolui ? `${d.nome}, evoluir do nível ${ROMANO[o.evoluir]} para ${ROMANO[o.nivel]}. ${muda}. Com ${ROMANO[o.nivel]}: ${texto}` : null },
       el('span', { class: 'esc-rar' }, NOME_RARIDADE[o.raridade] || ''),
       el('b', {}, d.naipe ? `${d.naipe} ${d.nome}` : d.nome),
       el('small', {}, sub + (o.bonusLimpa ? ' · bônus de vitória limpa' : o.bonusPrimeiro ? ' · bônus de 1º lugar' : '')),
-      el('span', { class: 'esc-oferta-txt' }, texto),
-      exp ? el('span', { class: 'esc-oferta-exp' }, exp) : null);
+      ...corpo);
   }
 
   /* ---- Poderes explicados: na tela da run ("Como funciona cada poder") e na aba Poderes

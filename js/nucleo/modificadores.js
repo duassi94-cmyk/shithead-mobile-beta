@@ -145,7 +145,7 @@ const AJUDA = {
   },
   gelo_fino: {
     explica: 'Deixa o próximo jogador Gelado: na vez seguinte dele, ele só pode jogar 1 carta e não pode usar 2 nem 10.',
-    niveis: ['Seu 7 deixa o próximo jogador Gelado.', 'Seus 7 e 8 deixam o próximo jogador Gelado.', 'Qualquer carta especial sua (2, 7, 10 ou Coringa) deixa o próximo jogador Gelado.']
+    niveis: ['Seu 7 deixa o próximo jogador Gelado.', 'Seus 7 e 8 deixam o próximo jogador Gelado.', 'Seus 7 e 8 e qualquer outra carta especial sua (2, 10 ou Coringa) deixam o próximo jogador Gelado.']
   },
   rasteira: {
     explica: 'Pune quem não consegue responder à sua jogada: Desfalcado completa a mão com 1 carta a menos (menos opções).',
@@ -170,6 +170,28 @@ const AJUDA = {
   sobrecarregado: { explica: 'Completa a mão com 1 carta a mais: mais cartas para se livrar. Dura até queimar o monte ou o baralho acabar.' },
   escudo: { explica: 'Ao recolher o monte, gaste 1 escudo para queimar todas as cartas dos 2 menores valores recolhidos (por exemplo, todos os 3 e todos os 4). Máximo de 3.' }
 };
+/* O que muda ao evoluir uma melhoria (oferta "Evoluir"), por salto de nível: '12' (I → II),
+   '23' (II → III) e '13' (I → III, quando a oferta vem rara). Pedido do Eduardo: deixar claro
+   o que está sendo adicionado. */
+const MUDA = {
+  nove_ardente: { 12: '+1 uso: 2 vezes por partida', 23: 'Sem limite: todo 9 queima', 13: 'Sem limite: todo 9 queima' },
+  trinca_fatal: { 12: 'Basta 3 iguais de uma vez (antes, 4)', 23: 'E o próximo jogador fica Marcado', 13: 'Basta 3 iguais (antes, 4), e o próximo fica Marcado' },
+  ponta_de_faca: { 12: 'Marca também o jogador anterior', 23: 'Marca todos os adversários', 13: 'Marca todos os adversários' },
+  coracao_quente: { 12: '+1 escudo: começa com 3', 23: 'Gastar um escudo também tira os seus estados', 13: '+1 escudo (começa com 3), e gastar um tira os seus estados' },
+  seguro_de_monte: { 12: '+1 uso: 3 vezes por partida', 23: '+1 uso: 4 vezes por partida', 13: '+2 usos: 4 vezes por partida' },
+  rede_de_seguranca: { 12: '+1 uso: 2 vezes por partida', 23: 'E você já começa vendo 1 das suas fechadas', 13: '+1 uso (2 por partida), e começa vendo 1 fechada' },
+  revide: { 12: '+1 uso: 2 vezes por partida', 23: '+1 uso: 3 vezes por partida', 13: '+2 usos: 3 vezes por partida' },
+  bolso_fundo: { 12: 'Vale a partida toda: mão de 4 enquanto houver baralho', 23: 'Mão de 5 enquanto houver baralho', 13: 'Vale a partida toda: mão de 5 enquanto houver baralho' },
+  dois_na_manga: { 12: '+ um 10 extra', 23: '+ outro 2 extra', 13: '+ outro 2 e um 10 extras' },
+  olho_magico: { 12: 'Vê +1 fechada (2 no total)', 23: 'Vê as 3 fechadas', 13: 'Vê as 3 fechadas' },
+  eco: { 12: 'A jogada extra fica livre: qualquer carta serve', 23: 'E o próximo jogador fica Marcado', 13: 'Jogada extra livre, e o próximo fica Marcado' },
+  sete_afiado: { 12: 'O próximo só pode jogar 4 ou menos (antes, 5)', 23: 'O próximo só pode jogar 3 ou menos (antes, 4)', 13: 'O próximo só pode jogar 3 ou menos (antes, 5)' },
+  gelo_fino: { 12: 'Seu 8 também gela', 23: 'Também gelam o 2, o 10 e o Coringa', 13: 'Também gelam o 8, o 2, o 10 e o Coringa' },
+  rasteira: { 12: 'Desfalcado até o baralho acabar (antes, 3 vezes)', 23: 'E também fica Gelado', 13: 'Desfalcado até o baralho acabar e também Gelado' },
+  xeque: { 12: 'Vale com qualquer monte (antes, só com 5 ou mais)', 23: 'Queima 2 cartas se o monte tinha 8 ou mais', 13: 'Vale com qualquer monte, e queima 2 se tinha 8 ou mais' }
+};
+const textoMuda = (id, de, para) => (MUDA[id] && MUDA[id][`${de}${para}`]) || '';
+
 // Texto completo do nível n (1 a 3) de uma melhoria; para os outros itens, o efeito do registro
 function textoNivel(id, n) {
   const a = AJUDA[id];
@@ -874,7 +896,7 @@ const Mods = {
   usos, podeUsar, usar, maoInicial, reservarExtras, aposDistribuir, queimaExtra, limiteDo7, geloFinoAplica,
   aposJogada, cartasDoEscudo, planoRecolher, executarRecolher, aoRecolherRasteira, redeSalva,
   ecoAplica, aoRecolherXeque, revideAplica, textoAposRecolher, // C1: Eco, Xeque e Revide
-  textoNivel, explicacao, mesaEsfriou, // textos para quem joga; trava contra ciclo sem fim
+  textoNivel, explicacao, textoMuda, mesaEsfriou, // textos para quem joga; trava contra ciclo sem fim
   // A3: níveis efetivos, traços, bosses e relíquias
   vizinho, nivelEfetivo, nivelDoTraco, modsDeTracos, bossAtivo, ehAlvo, dezSemPoder, limiteDo7Mesa, aoRecolherBoss
 };
