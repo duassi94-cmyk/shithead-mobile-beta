@@ -91,7 +91,7 @@ const RulesEngine = (() => {
     if (topCard.val === 15 && r.p2) return true;
 
     if (state.constraint7 && r.p7) {
-      return card.val <= 7;
+      return card.val <= (state.limite7 || 7); // limite7: Sete Afiado (modo Escalada)
     }
     return card.val >= topCard.val;
   }
@@ -136,8 +136,8 @@ const RulesEngine = (() => {
     if (player && Mods.cartaBloqueadaPorEstado(state, card, player)) {
       return 'Você está Gelado: nesta vez, nada de 2 nem 10.';
     }
-    if (state.constraint7 && r.p7 && card.val > 7) {
-      return 'Regra do 7 ativa! Jogue uma carta menor ou igual a 7 (ou especial).';
+    if (state.constraint7 && r.p7 && card.val > (state.limite7 || 7)) {
+      return `Regra do 7 ativa! Jogue uma carta menor ou igual a ${state.limite7 || 7} (ou especial).`;
     }
     if (state.discard.length > 0) {
       const topCard = state.discard[state.discard.length - 1];

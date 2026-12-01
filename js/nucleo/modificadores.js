@@ -3,10 +3,10 @@
 
 /* ==========================================================================
    MODIFICADORES DO MODO ESCALADA (registro + ajudantes puros)
-   Etapa A1: o registro de tudo o que a run pode dar (estados, melhorias, Duos,
-   Lendários) e os ajudantes que o motor usa para o tamanho da mão (T) e os
-   estados. Os EFEITOS das melhorias entram na A2 (andar 1) e na B1 (o resto):
-   por enquanto elas são só dados (nome, naipe, andar e o texto de cada nível).
+   O registro de tudo o que a run pode dar (estados, melhorias, Duos, Lendários)
+   e os ajudantes que o motor usa: tamanho da mão (T) e estados (etapa A1) e os
+   efeitos das 12 melhorias do andar 1 (etapa A2). As do andar 2, os Lendários
+   e os Duos entram na B1: até lá são só dados (nome, naipe, andar e textos).
 
    Sem modo Escalada nada disto muda a partida: o motor só cria T, estados e
    mods nos jogadores quando a distribuição recebe a configuração da Escalada.
@@ -56,10 +56,11 @@ const ESTADOS = [
 /* ---- Melhorias das árvores (spec 5) ---------------------------------------
    andar 1 e 2: níveis I/II/III (raridade Comum/Incomum/Raro conforme o nível).
    andar 3: Lendário, sem nível. etapa = onde o efeito é implementado. */
-function m(id, naipe, andar, nome, niveis, etapa) {
+// precisa: o que a melhoria exige das regras da run (spec 8.5); sem isso, fica fora dos sorteios
+function m(id, naipe, andar, nome, niveis, etapa, precisa = null) {
   return {
     id, familia: andar === 3 ? 'lendario' : 'melhoria', naipe, andar, nome,
-    niveis, raridade: andar === 3 ? 'lendario' : null, etapa
+    niveis, raridade: andar === 3 ? 'lendario' : null, etapa, precisa
   };
 }
 const MELHORIAS = [
@@ -79,13 +80,13 @@ const MELHORIAS = [
   m('coracao_de_pedra', '♥', 3, 'Coração de Pedra', ['Você **nunca recolhe mais de 5 cartas**: as que passarem disso são queimadas. *Precisa de Seguro de Monte + Troco.*'], 'B1'),
   // ♦ Ouros: mão cheia
   m('bolso_fundo', '♦', 1, 'Bolso Fundo', ['Começa a partida com T+1 cartas na mão', '**Seu T +1**', '**Seu T +2**'], 'A2'),
-  m('dois_na_manga', '♦', 1, 'Dois na Manga', ['Começa com um 2 extra na mão', 'Um 2 e um 10 extras', 'Dois 2 e um 10 extras'], 'A2'),
+  m('dois_na_manga', '♦', 1, 'Dois na Manga', ['Começa com um 2 extra na mão', 'Um 2 e um 10 extras', 'Dois 2 e um 10 extras'], 'A2', { p2: true }),
   m('olho_magico', '♦', 1, 'Olho Mágico', ['Na preparação, espia 1 carta fechada', 'Espia 2', 'Espia as 3'], 'A2'),
   m('troca_ousada', '♦', 2, 'Troca Ousada', ['Na preparação, troca 1 carta fechada com uma da mão', '2 trocas', '3 trocas'], 'B1'),
   m('avalanche', '♦', 2, 'Avalanche', ['Jogar 2 iguais ou mais deixa o próximo ⚓ Sobrecarregado', 'Sobrecarregado com +2', 'Todos os bots ficam Sobrecarregados'], 'B1'),
   m('fortuna', '♦', 3, 'Fortuna', ['Com **5 cartas ou mais na mão** no início da sua vez, você pode fazer **duas jogadas seguidas**: a segunda de outro valor, igual ou maior que a primeira. *Precisa de Bolso Fundo nível II ou mais + Avalanche.*'], 'B1'),
   // ♣ Paus: atrapalhar a mesa
-  m('sete_afiado', '♣', 1, 'Sete Afiado', ['Seu 7 exige 6 ou menos', '5 ou menos', '4 ou menos'], 'A2'),
+  m('sete_afiado', '♣', 1, 'Sete Afiado', ['Seu 7 exige 6 ou menos', '5 ou menos', '4 ou menos'], 'A2', { p7: true }),
   m('gelo_fino', '♣', 1, 'Gelo Fino', ['Seu 7 deixa o próximo ❄️ Gelado', 'Seus 7 e 8 gelam', 'Qualquer especial seu (2, 7, 10, Coringa) gela'], 'A2'),
   m('rasteira', '♣', 1, 'Rasteira', ['Se o próximo jogador recolhe o monte logo depois da sua jogada, fica ✂️ Desfalcado', 'Desfalcado por 3 vezes', 'Desfalcado até o baralho acabar'], 'A2'),
   m('mao_do_ladrao', '♣', 2, 'Mão do Ladrão', ['1x por partida: troca uma carta da sua mão por uma carta aberta de um bot', '2x', '2x, ou troca às cegas com uma carta da mão do bot'], 'B1'),
@@ -105,6 +106,12 @@ const DUOS = [
   duo('vinganca', 'Vingança', '♥ + ♣', 'Troco ou Seguro de Monte + qualquer ♣', 'Quando você recolhe o monte, quem jogou a carta de cima fica ❄️ Gelado e ✂️ Desfalcado'),
   duo('pagar_em_dobro', 'Pagar em Dobro', '♦ + ♣', 'Avalanche + Rasteira', 'Quando você está com 5 cartas ou mais, cada jogada sua deixa o próximo ⚓ +1 (até +3), e bots Sobrecarregados e Desfalcados ao mesmo tempo perdem a próxima vez')
 ];
+
+// O item serve para estas regras? (spec 8.5: incompatíveis não entram nos sorteios)
+function compativel(item, rules) {
+  if (!item || !item.precisa) return true;
+  return Object.keys(item.precisa).every(k => !!rules[k] === !!item.precisa[k]);
+}
 
 const REGISTRO = Object.freeze([...ESTADOS, ...MELHORIAS, ...DUOS].map(Object.freeze));
 const POR_ID = new Map(REGISTRO.map(x => [x.id, x]));
@@ -131,10 +138,13 @@ function vulneravel(player) {
   return contarEstados(player) >= 2;
 }
 
-// Tamanho da mão: o T do jogador (padrão 3) com Desfalcado (−1) e Sobrecarregado (+1 ou mais)
+// Tamanho da mão: o T do jogador (padrão 3), com Bolso Fundo II/III (+1/+2),
+// Desfalcado (−1) e Sobrecarregado (+1 ou mais), sempre entre 1 e 6
 function tamanhoMao(player) {
-  if (!player || (player.T == null && !player.estados)) return T_PADRAO;
+  if (!player || (player.T == null && !player.estados && !player.mods)) return T_PADRAO;
   let t = player.T == null ? T_PADRAO : player.T;
+  const bolso = nivel(player, 'bolso_fundo');
+  if (bolso >= 2) t += bolso - 1;
   if (temEstado(player, 'desfalcado')) t -= 1;
   if (temEstado(player, 'sobrecarregado')) t += (player.estados.sobrecarregado.mais || 1);
   return clampT(t);
@@ -161,7 +171,10 @@ function aplicarEstado(state, player, id, opcoes = {}, E = null) {
   if (!def || def.familia !== 'estado' || !player || player.escaped) return false;
   if (!player.estados) player.estados = {};
   let valor;
-  if (def.duracao === 'vezes') valor = { vezes: opcoes.vezes || def.vezes };
+  if (def.duracao === 'vezes') {
+    valor = { vezes: opcoes.vezes || def.vezes };
+    if (opcoes.ateBaralho) valor.ateBaralho = true; // Rasteira III: até o baralho acabar
+  }
   else if (def.duracao === 'marcado') valor = { por: opcoes.por || null, queimas: def.queimas };
   else valor = { mais: opcoes.mais || 1 };
   player.estados[id] = valor;
@@ -198,10 +211,13 @@ function aoQueimar(state, quemQueimou, E = null) {
   if (quemQueimou) removerEstado(quemQueimou, 'sobrecarregado', E);
 }
 
-// O baralho acabou: Sobrecarregado acaba para todos
+// O baralho acabou: Sobrecarregado (e o Desfalcado da Rasteira III) acabam para todos
 function aoBaralhoAcabar(state, E = null) {
   if (!state.escalada || state.deck.length > 0) return;
-  state.players.forEach(p => removerEstado(p, 'sobrecarregado', E));
+  state.players.forEach(p => {
+    removerEstado(p, 'sobrecarregado', E);
+    if (temEstado(p, 'desfalcado') && p.estados.desfalcado.ateBaralho) removerEstado(p, 'desfalcado', E);
+  });
 }
 
 /* Alguém recolheu o monte estando Marcado: quem marcou queima a menor carta da
@@ -243,12 +259,245 @@ function prepararJogador(player, cfg) {
   player.usedOnce = {};
 }
 
+/* ==========================================================================
+   Efeitos do andar 1 (etapa A2). Cada função diz o que a melhoria muda; o
+   motor chama nos pontos de encaixe (distribuir, jogar, recolher, carta fechada).
+   "1x por partida" e "2x" contam em player.usedOnce.
+   ========================================================================== */
+const LIMITE_USOS = {
+  nove_ardente: (n) => (n === 1 ? 1 : Infinity),
+  seguro_de_monte: (n) => (n === 1 ? 1 : 2),
+  rede_de_seguranca: (n) => (n === 1 ? 1 : 2)
+};
+function usos(player, id) {
+  return (player && player.usedOnce && player.usedOnce[id]) || 0;
+}
+function podeUsar(player, id) {
+  const n = nivel(player, id);
+  if (!n) return false;
+  const lim = LIMITE_USOS[id] ? LIMITE_USOS[id](n) : Infinity;
+  return usos(player, id) < lim;
+}
+function usar(player, id) {
+  if (!player.usedOnce) player.usedOnce = {};
+  player.usedOnce[id] = usos(player, id) + 1;
+}
+const efeito = (E, player, id, extra = {}) => { if (E) E.push({ type: 'efeito', playerId: player.id, id, nivel: nivel(player, id), ...extra }); };
+
+// Próximo e anterior jogador ainda na partida (sem importar as regras: evita ciclo)
+function vizinho(state, fromIdx, passo) {
+  const n = state.players.length;
+  let k = fromIdx;
+  for (let i = 0; i < n; i++) {
+    k = (k + passo * state.direction + n * 2) % n;
+    if (!state.players[k].escaped) return k;
+  }
+  return fromIdx;
+}
+
+/* ---- Distribuição ------------------------------------------------------------ */
+// Cartas na mão ao distribuir: T efetivo, +1 com Bolso Fundo I
+function maoInicial(cfg) {
+  const p = { T: cfg.T, estados: cfg.estados, mods: cfg.mods };
+  return tamanhoMao(p) + (nivel(p, 'bolso_fundo') === 1 ? 1 : 0);
+}
+const DOIS_NA_MANGA = [[], [15], [15, 10], [15, 15, 10]];
+
+/* Depois de distribuir (na ordem dos lugares, com o baralho já embaralhado: a mesma
+   semente dá o mesmo resultado):
+   - Dois na Manga: tira do baralho o 1º 2 (e 10) que houver e põe na mão; se o
+     baralho não tiver mais, a carta não vem (nenhuma carta é criada);
+   - Coração Quente: escudos iniciais (máximo 3);
+   - Olho Mágico e Rede de Segurança III: fechadas espiadas (card.espiada). */
+function aposDistribuir(state) {
+  state.players.forEach(p => {
+    for (const val of DOIS_NA_MANGA[nivel(p, 'dois_na_manga')] || []) {
+      const i = state.deck.findIndex(c => !c.isJoker && c.val === val);
+      if (i !== -1) p.hand.push(state.deck.splice(i, 1)[0]);
+    }
+    const cq = nivel(p, 'coracao_quente');
+    if (cq) p.escudos = Math.min(3, (p.escudos || 0) + (cq === 1 ? 1 : 2));
+    const espiar = Math.min(p.closed.length, nivel(p, 'olho_magico') + (nivel(p, 'rede_de_seguranca') === 3 ? 1 : 0));
+    for (let i = 0; i < espiar; i++) p.closed[i].espiada = true;
+  });
+}
+
+/* ---- Jogar --------------------------------------------------------------------
+   Queimas extras: Nove Ardente (9) e Trinca Fatal (4 ou 3 iguais de uma vez).
+   Devolve { queima, deNovo } ou null. */
+function queimaExtra(state, player, sample, count, E = null) {
+  if (!state.escalada || sample.isJoker) return null;
+  let queima = false;
+  let deNovo = false;
+  if (sample.val === 9 && podeUsar(player, 'nove_ardente')) {
+    const n = nivel(player, 'nove_ardente');
+    if (n === 1) usar(player, 'nove_ardente');
+    queima = true;
+    if (n === 3) deNovo = true;
+    efeito(E, player, 'nove_ardente');
+  }
+  const tf = nivel(player, 'trinca_fatal');
+  if (tf && count >= (tf === 1 ? 4 : 3)) {
+    queima = true;
+    if (tf === 3) deNovo = true;
+    efeito(E, player, 'trinca_fatal');
+  }
+  return queima ? { queima, deNovo } : null;
+}
+
+// Sete Afiado: o 7 de quem tem exige 6, 5 ou 4 ou menos
+function limiteDo7(player) {
+  return 7 - nivel(player, 'sete_afiado');
+}
+
+// Gelo Fino: esta carta deixa o próximo Gelado?
+function geloFinoAplica(player, sample, rules) {
+  const n = nivel(player, 'gelo_fino');
+  if (!n) return false;
+  const v = sample.val;
+  if (!sample.isJoker && v === 7) return true;
+  if (n >= 2 && !sample.isJoker && v === 8) return true;
+  if (n === 3) return (v === 10 && rules.p10) || (v === 15 && rules.p2) || (sample.isJoker && rules.pjoker);
+  return false;
+}
+
+/* Depois de uma jogada que não terminou a partida:
+   - Ponta de Faca (se queimou): Marca o próximo (I), o próximo e o anterior (II)
+     ou todos os outros (III). Vem depois da contagem de queimas do Marcado, então
+     a queima que marca não gasta a marca nova;
+   - Gelo Fino: o próximo fica Gelado;
+   - Rasteira: guarda quem é o próximo; se ele recolher logo em seguida, fica Desfalcado. */
+function aposJogada(state, player, sample, burned, playAgain, E = null) {
+  if (!state.escalada) return;
+  const idx = state.players.indexOf(player);
+  const prox = state.players[vizinho(state, idx, 1)];
+  const pf = nivel(player, 'ponta_de_faca');
+  if (burned && pf) {
+    let alvos = [prox];
+    if (pf === 2) alvos.push(state.players[vizinho(state, idx, -1)]);
+    if (pf === 3) alvos = state.players.filter(p => p !== player && !p.escaped);
+    alvos = alvos.filter((p, i) => p && p !== player && !p.escaped && alvos.indexOf(p) === i);
+    if (alvos.length) {
+      alvos.forEach(a => aplicarEstado(state, a, 'marcado', { por: player.id }, E));
+      efeito(E, player, 'ponta_de_faca', { alvos: alvos.map(a => a.id) });
+    }
+  }
+  if (prox && prox !== player && geloFinoAplica(player, sample, state.rules)) {
+    aplicarEstado(state, prox, 'gelado', {}, E);
+    efeito(E, player, 'gelo_fino', { alvos: [prox.id] });
+  }
+  state.rasteira = (!playAgain && prox && prox !== player && nivel(player, 'rasteira'))
+    ? { de: player.id, alvo: prox.id } : null;
+}
+
+/* ---- Recolher ----------------------------------------------------------------
+   Plano de quem recolhe, a partir da ação { seguro, escudoIds }:
+   - Seguro de Monte: leva só a metade de cima (arredondada para cima; o monte
+     precisa ter 2 cartas ou mais). No nível III a metade que fica é queimada;
+   - Escudo: gasta 1 para queimar 2 cartas à escolha entre as que vai levar
+     (ou 1, se levar só 1). Com Coração Quente III, gastar tira os seus estados.
+   estrito (PICKUP_PILE): opção que não vale recusa a ação, sem mexer na mesa.
+   tolerante (carta fechada que não serviu): opção que não vale é ignorada. */
+function planoRecolher(state, player, action = {}, tolerante = false) {
+  const n = state.discard.length;
+  let seguro = !!action.seguro;
+  if (seguro && !(podeUsar(player, 'seguro_de_monte') && n >= 2)) {
+    if (!tolerante) return { ok: false };
+    seguro = false;
+  }
+  const k = seguro ? Math.ceil(n / 2) : n;
+  const levar = state.discard.slice(n - k);
+  const ficar = state.discard.slice(0, n - k);
+  let escudo = [];
+  const ids = Array.isArray(action.escudoIds) ? action.escudoIds : [];
+  if (ids.length) {
+    const unicos = new Set(ids);
+    const cartas = levar.filter(c => unicos.has(c.id));
+    const valido = (player.escudos || 0) > 0 && unicos.size === ids.length
+      && cartas.length === ids.length && ids.length === Math.min(2, levar.length);
+    if (valido) escudo = cartas;
+    else if (!tolerante) return { ok: false };
+  }
+  return {
+    ok: true, seguro, levar, ficar, escudo,
+    queimarFicar: seguro && nivel(player, 'seguro_de_monte') === 3,
+    levados: levar.length - escudo.length
+  };
+}
+
+// Grupos do monte (quem jogou o quê) depois de levar as cartas de cima: ficam as k de baixo
+function gruposDeBaixo(grupos, k) {
+  const out = [];
+  let resta = k;
+  for (const g of grupos) {
+    if (resta <= 0) break;
+    const cards = g.cards.slice(0, resta);
+    resta -= cards.length;
+    out.push({ ...g, cards });
+  }
+  return out;
+}
+
+// Executa o plano (o motor já zerou as regras ativas do monte). Devolve quantas cartas
+// foram para a mão.
+function executarRecolher(state, player, plano, E = null) {
+  const fora = new Set(plano.escudo.map(c => c.id));
+  plano.levar.forEach(c => { c.public = true; });
+  player.hand.push(...plano.levar.filter(c => !fora.has(c.id)));
+  if (plano.escudo.length) {
+    player.escudos -= 1;
+    state.burnedCount = (state.burnedCount || 0) + plano.escudo.length;
+    E && E.push({ type: 'efeito', playerId: player.id, id: 'escudo', cards: plano.escudo.slice() });
+    if (nivel(player, 'coracao_quente') === 3 && player.estados) {
+      Object.keys(player.estados).forEach(id => removerEstado(player, id, E, 'escudo'));
+    }
+  }
+  if (plano.seguro) {
+    usar(player, 'seguro_de_monte');
+    efeito(E, player, 'seguro_de_monte', { ficaram: plano.ficar.length, queimadas: plano.queimarFicar });
+  }
+  if (plano.queimarFicar || !plano.ficar.length) {
+    state.burnedCount = (state.burnedCount || 0) + (plano.queimarFicar ? plano.ficar.length : 0);
+    state.discard = [];
+    state.discardPlayGroups = [];
+  } else {
+    state.discardPlayGroups = gruposDeBaixo(state.discardPlayGroups || [], plano.ficar.length);
+    state.discard = plano.ficar;
+  }
+  return plano.levados;
+}
+
+/* Rasteira: quem recolheu logo depois da jogada de quem tem a melhoria fica
+   Desfalcado. A vez de quem recolhe acaba agora e já desconta 1, por isso +1. */
+function aoRecolherRasteira(state, player, E = null) {
+  const r = state.rasteira;
+  state.rasteira = null;
+  if (!r || r.alvo !== player.id) return;
+  const de = state.players.find(p => p.id === r.de);
+  const n = nivel(de, 'rasteira');
+  if (!n) return;
+  const opc = n === 3 ? { vezes: 999, ateBaralho: true } : { vezes: (n === 1 ? 2 : 3) + 1 };
+  aplicarEstado(state, player, 'desfalcado', opc, E);
+  efeito(E, de, 'rasteira', { alvos: [player.id] });
+}
+
+/* ---- Carta fechada ---------------------------------------------------------------
+   Rede de Segurança: a carta virada não serviu; ela volta (agora conhecida) e a
+   pessoa escolhe outra. Só vale para carta que ela ainda não conhecia e quando há
+   outra fechada para escolher. */
+function redeSalva(state, player, carta) {
+  return !!state.escalada && !carta.espiada && player.closed.length > 0 && podeUsar(player, 'rede_de_seguranca');
+}
+
 const Mods = {
   T_PADRAO, T_MIN, T_MAX,
-  REGISTRO, porId: (id) => POR_ID.get(id) || null,
+  REGISTRO, porId: (id) => POR_ID.get(id) || null, compativel,
   nivel, temEstado, contarEstados, vulneravel, tamanhoMao, so1Carta, cartaBloqueadaPorEstado,
   aplicarEstado, removerEstado, tickEstados, aoQueimar, aoBaralhoAcabar, aoRecolher,
-  copiarCampos, prepararJogador
+  copiarCampos, prepararJogador,
+  // A2: efeitos do andar 1
+  usos, podeUsar, usar, maoInicial, aposDistribuir, queimaExtra, limiteDo7, geloFinoAplica,
+  aposJogada, planoRecolher, executarRecolher, aoRecolherRasteira, redeSalva
 };
 
 export { Mods };

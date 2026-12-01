@@ -85,7 +85,7 @@ const Core = (() => {
       const cfg = escalada ? ((escalada.jogadores || {})[slot.id] || {}) : null;
       const closed = deck.splice(0, 3);
       const open = deck.splice(0, 3);
-      const hand = deck.splice(0, cfg ? Mods.tamanhoMao({ T: cfg.T, estados: cfg.estados }) : 3);
+      const hand = deck.splice(0, cfg ? Mods.maoInicial(cfg) : 3);
       const player = {
         id: slot.id,
         seatNumber: idx + 1,
@@ -124,7 +124,10 @@ const Core = (() => {
       escapeOrder: [],
       sessionLosses: {}
     };
-    if (escalada) state.escalada = true;
+    if (escalada) {
+      state.escalada = true;
+      Mods.aposDistribuir(state); // Dois na Manga, Coração Quente, fechadas espiadas
+    }
     return { state, seed: rng.seed, lobby };
   }
 
@@ -247,6 +250,9 @@ const Core = (() => {
     if (t === 'PICKUP_PILE') {
       const check = RulesEngine.canPlayerPickupPile(S, player);
       if (!check.allowed) return { ok: false, events: E };
+      // Escalada: Seguro de Monte e Escudo ({ seguro, escudoIds }); opção inválida recusa a ação
+      const plano = S.escalada ? Mods.planoRecolher(S, player, action) : null;
+      if (plano && !plano.ok) return { ok: false, events: E };
       const count = S.discard.length;
       E.push({ type: 'turnLog', entry: {
         player: player.name,
@@ -257,12 +263,12 @@ const Core = (() => {
         discardTopBefore: topLabel(S),
         discardCountBefore: count
       } });
-      collectPile(S, player, count, E);
-      S.bannerText = `${player.name} recolheu o monte (${count} cartas)!`;
-      E.push({ type: 'pickup', playerId, count });
-      const fx = { kind: 'PICKUP', actorId: player.id, count, sfxTag: 'PICKUP' };
+      const got = collectPile(S, player, count, E, plano);
+      S.bannerText = `${player.name} recolheu o monte (${got} cartas)!`;
+      E.push({ type: 'pickup', playerId, count: got });
+      const fx = { kind: 'PICKUP', actorId: player.id, count: got, sfxTag: 'PICKUP' };
       E.push({ type: 'flight', fx });
-      E.push({ type: 'botReact', playerId, kind: 'PICKUP', count });
+      E.push({ type: 'botReact', playerId, kind: 'PICKUP', count: got });
       advance(S, E, false, fx);
       return { ok: true, events: E };
     }
@@ -274,10 +280,20 @@ const Core = (() => {
       const chosen = player.closed.splice(cIdx, 1)[0];
       if (RulesEngine.isCardPlayable(S, chosen)) {
         playCards(S, E, player, [chosen], 'BLIND_SUCCESS', [], []);
+      } else if (Mods.redeSalva(S, player, chosen)) {
+        // Rede de Segurança: a carta volta (agora conhecida) e a pessoa escolhe outra
+        player.closed.splice(cIdx, 0, chosen);
+        chosen.espiada = true;
+        Mods.usar(player, 'rede_de_seguranca');
+        E.push({ type: 'turnLog', entry: { player: player.name, persona: player.persona || 'human', action: 'BLIND_RETRY', cardFlipped: label(chosen) } });
+        E.push({ type: 'efeito', playerId, id: 'rede_de_seguranca', nivel: Mods.nivel(player, 'rede_de_seguranca'), card: chosen });
+        S.bannerText = `${player.name} virou ${chosen.label}${chosen.suit}, que não servia: a Rede de Segurança devolveu a carta!`;
+        advance(S, E, true, { kind: 'RETRY', actorId: player.id });
       } else {
         const topBefore = topLabel(S);
         S.discard.push(chosen);
         const count = S.discard.length;
+        const plano = S.escalada ? Mods.planoRecolher(S, player, action, true) : null;
         E.push({ type: 'turnLog', entry: {
           player: player.name,
           persona: player.persona || 'human',
@@ -286,13 +302,13 @@ const Core = (() => {
           discardTopBefore: topBefore,
           discardCountCollected: count
         } });
-        collectPile(S, player, count, E);
+        const got = collectPile(S, player, count, E, plano);
         S.bannerText = `${player.name} revelou ${chosen.label}${chosen.suit} inválido e recolheu tudo!`;
         E.push({ type: 'blindFail', playerId, card: chosen });
-        E.push({ type: 'pickup', playerId, count });
-        const fx = { kind: 'PICKUP', actorId: player.id, count, sfxTag: 'PICKUP' };
+        E.push({ type: 'pickup', playerId, count: got });
+        const fx = { kind: 'PICKUP', actorId: player.id, count: got, sfxTag: 'PICKUP' };
         E.push({ type: 'flight', fx });
-        E.push({ type: 'botReact', playerId, kind: 'PICKUP', count });
+        E.push({ type: 'botReact', playerId, kind: 'PICKUP', count: got });
         advance(S, E, false, fx);
       }
       return { ok: true, events: E };
@@ -325,18 +341,29 @@ const Core = (() => {
     return { ok: false, events: E };
   }
 
-  // Recolher o monte inteiro para a mão (todos viram as cartas recolhidas)
-  function collectPile(S, player, count, E = null) {
-    S.discard.forEach(c => { c.public = true; });
+  // Recolher o monte inteiro para a mão (todos viram as cartas recolhidas).
+  // plano (modo Escalada): Seguro de Monte e Escudo podem deixar ou queimar parte.
+  // Devolve quantas cartas foram para a mão.
+  function collectPile(S, player, count, E = null, plano = null) {
+    let got = count;
+    if (plano) {
+      got = Mods.executarRecolher(S, player, plano, E);
+    } else {
+      S.discard.forEach(c => { c.public = true; });
+      player.hand.push(...S.discard);
+      S.discard = [];
+      S.discardPlayGroups = [];
+    }
     S.lastPickupBy = player.id;
-    S.lastPickupCount = count; // monte grande → "organismo vivo" no GOMBRA!
-    player.hand.push(...S.discard);
-    S.discard = [];
-    S.discardPlayGroups = [];
+    S.lastPickupCount = got; // monte grande → "organismo vivo" no GOMBRA!
     S.constraint7 = false;
     S.freePlayAfterJoker = false;
     S.freePlayAfter2 = false;
-    if (S.escalada) Mods.aoRecolher(S, player, E); // Marcado: quem marcou queima a menor carta
+    if (S.escalada) {
+      Mods.aoRecolher(S, player, E);         // Marcado: quem marcou queima a menor carta
+      Mods.aoRecolherRasteira(S, player, E); // Rasteira: recolheu logo depois → Desfalcado
+    }
+    return got;
   }
 
   function playCards(S, E, player, cardsPlayed, sourceAction, handBefore, openBefore) {
@@ -398,8 +425,17 @@ const Core = (() => {
       if (r.after10 === 'again') playAgain = true;
     }
 
+    // Escalada: Nove Ardente e Trinca Fatal também queimam
+    const extra = S.escalada ? Mods.queimaExtra(S, player, sample, countPlayed, E) : null;
+    if (extra) {
+      burned = true;
+      sfxTag = 'BURN10';
+      if (extra.deNovo) playAgain = true;
+    }
+
     if (sample.val === 7 && r.p7 && !burned) {
       S.constraint7 = true;
+      if (S.escalada) S.limite7 = Mods.limiteDo7(player); // Sete Afiado: 6, 5 ou 4 ou menos
       sfxTag = 'POWER7';
     }
 
@@ -466,6 +502,7 @@ const Core = (() => {
     E.push({ type: 'flight', fx, useFromRect: true });
     E.push({ type: 'botReact', playerId: player.id, kind: burned ? 'BURN' : (reversed ? 'REVERSE' : (sample.isJoker ? 'JOKER' : null)) });
     if (player.escaped) playAgain = false;
+    if (S.escalada) Mods.aposJogada(S, player, sample, burned, playAgain, E); // Ponta de Faca, Gelo Fino, Rasteira
     advance(S, E, playAgain, fx);
   }
 
@@ -565,7 +602,11 @@ const Core = (() => {
       stall: null,
       mode: 'sim'
     };
-    if (S.escalada) sim.escalada = true;
+    if (S.escalada) {
+      sim.escalada = true;
+      if (S.limite7 != null) sim.limite7 = S.limite7;
+      sim.rasteira = S.rasteira ? { ...S.rasteira } : null;
+    }
     return sim;
   }
 

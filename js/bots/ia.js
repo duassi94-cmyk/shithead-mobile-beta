@@ -9,11 +9,41 @@ import { Mods } from '../nucleo/modificadores.js';
    6. MOTOR DE INTELIGÊNCIA ARTIFICIAL (AIEngine)
    ========================================================================== */
 const AIEngine = (() => {
-  function cardStrategicWeight(card, rules) {
+  // player (opcional, modo Escalada): um 9 que queima (Nove Ardente) vale quase um 10
+  function cardStrategicWeight(card, rules, player = null) {
     if (card.isJoker && rules.pjoker) return 100;
     if (card.val === 15 && rules.p2) return 95;
     if (card.val === 10 && rules.p10) return 90;
+    if (player && card.val === 9 && Mods.podeUsar(player, 'nove_ardente')) return 89;
     return card.val;
+  }
+
+  /* ---- Modo Escalada: escolhas que só existem com melhorias --------------------
+     Carta fechada: uma espiada que serve; senão, uma que ainda não conhece. */
+  function escolherFechada(state, bot) {
+    if (!state.escalada) return bot.closed[Math.floor(Math.random() * bot.closed.length)];
+    const boa = bot.closed.find(c => c.espiada && RulesEngine.isCardPlayable(state, c, bot));
+    if (boa) return boa;
+    const novas = bot.closed.filter(c => !c.espiada);
+    const pool = novas.length ? novas : bot.closed;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  /* Ao recolher: Seguro de Monte com 4 cartas ou mais; Escudo quando vai levar 3 ou
+     mais, queimando as 2 piores (as menores, mais difíceis de largar).
+     cego = carta fechada (a virada ainda vai para o monte: escolhe entre as de agora). */
+  function opcoesRecolher(state, bot, cego = false) {
+    if (!state.escalada) return {};
+    const o = {};
+    const n = state.discard.length + (cego ? 1 : 0);
+    if (Mods.podeUsar(bot, 'seguro_de_monte') && n >= 4) o.seguro = true;
+    const k = o.seguro ? Math.ceil(n / 2) : n;
+    if ((bot.escudos || 0) > 0 && k >= 3) {
+      const visiveis = state.discard.slice(Math.max(0, state.discard.length - (cego ? k - 1 : k)));
+      const piores = visiveis.slice().sort((a, b) => cardStrategicWeight(a, state.rules, bot) - cardStrategicWeight(b, state.rules, bot)).slice(0, 2);
+      if (piores.length === 2) o.escudoIds = piores.map(c => c.id);
+    }
+    return o;
   }
 
   // Troca inicial do bot (só decide e arruma as cartas; o registro no log é do jogo)
@@ -21,7 +51,7 @@ const AIEngine = (() => {
     const p = state.players[playerIdx];
     if (p.persona === 'easy') return;
     const combined = [...p.hand, ...p.open].sort(
-      (a, b) => cardStrategicWeight(b, state.rules) - cardStrategicWeight(a, state.rules)
+      (a, b) => cardStrategicWeight(b, state.rules, p) - cardStrategicWeight(a, state.rules, p)
     );
     // As abertas continuam sendo 3; a mão fica com o resto (T cartas no modo Escalada)
     const nOpen = p.open.length;
@@ -65,7 +95,7 @@ const AIEngine = (() => {
 
   // O próximo jogador consegue responder se colocarmos `card` no topo?
   // Retorna true/false quando dá pra saber, ou null quando é desconhecido.
-  function canNextAnswer(state, card, next) {
+  function canNextAnswer(state, card, next, bot = null) {
     const r = state.rules;
     if ((card.val === 10 && r.p10) || (card.val === 15 && r.p2) || (card.isJoker && r.pjoker)) return null;
     const fake = {
@@ -75,6 +105,7 @@ const AIEngine = (() => {
       freePlayAfter2: false,
       freePlayAfterJoker: false
     };
+    if (state.escalada && bot && card.val === 7) fake.limite7 = Mods.limiteDo7(bot); // Sete Afiado
     const { cards, fullyKnown } = knownResponderCards(state, next);
     if (cards.some(c => RulesEngine.isCardPlayable(fake, c, next))) return true;
     return fullyKnown ? false : null;
@@ -124,8 +155,8 @@ const AIEngine = (() => {
 
     if (bot.hand.length === 0 && bot.open.length === 0) {
       if (bot.closed.length > 0) {
-        const randomClosed = bot.closed[Math.floor(Math.random() * bot.closed.length)];
-        return { type: 'PLAY_BLIND', cardId: randomClosed.id };
+        const chosen = escolherFechada(state, bot);
+        return { type: 'PLAY_BLIND', cardId: chosen.id, ...opcoesRecolher(state, bot, true) };
       }
       return null;
     }
@@ -135,7 +166,7 @@ const AIEngine = (() => {
     const validCards = pool.filter(c => RulesEngine.isCardPlayable(state, c));
 
     if (validCards.length === 0) {
-      return { type: 'PICKUP_PILE' };
+      return { type: 'PICKUP_PILE', ...opcoesRecolher(state, bot) };
     }
 
     // Agrupa as jogadas possíveis por valor
@@ -162,10 +193,10 @@ const AIEngine = (() => {
       if (level === 1 && !stalled) {
         score = Math.random() * 10; // Fácil: aleatório
       } else {
-        score = cardStrategicWeight(sample, r);
+        score = cardStrategicWeight(sample, r, bot);
         if (deckEmpty) score -= (allOfRank.length - 1) * 2; // livrar-se de várias de uma vez
 
-        const answer = canNextAnswer(state, sample, next);
+        const answer = canNextAnswer(state, sample, next, bot);
         if (level === 3 || stalled) {
           if (answer === false) score -= 30; // ele não tem resposta conhecida: obriga a recolher
           if (sample.val === 7 && r.p7 && nextTotal <= 4) score -= 8;
@@ -243,15 +274,17 @@ const AIEngine = (() => {
   function determinize(state, botIdx) {
     const s = Core.cloneForSim(state);
     const unknown = [...s.deck];
+    // Fechadas que o próprio bot espiou (modo Escalada) ele conhece: ficam onde estão
+    const conhece = (c, i) => i === botIdx && c.espiada;
     s.players.forEach((p, i) => {
-      unknown.push(...p.closed);
+      unknown.push(...p.closed.filter(c => !conhece(c, i)));
       if (i !== botIdx) unknown.push(...p.hand.filter(c => !c.public));
     });
     shuffleInPlace(unknown);
     let k = 0;
     s.deck = s.deck.map(() => unknown[k++]);
     s.players.forEach((p, i) => {
-      p.closed = p.closed.map(() => unknown[k++]);
+      p.closed = p.closed.map(c => (conhece(c, i) ? c : unknown[k++]));
       if (i !== botIdx) p.hand = p.hand.map(c => (c.public ? c : unknown[k++]));
     });
     return s;
@@ -289,7 +322,7 @@ const AIEngine = (() => {
   function rolloutPolicy(s, idx) {
     const p = s.players[idx];
     if (p.hand.length === 0 && p.open.length === 0) {
-      return p.closed.length ? { type: 'PLAY_BLIND', cardId: p.closed[Math.floor(Math.random() * p.closed.length)].id } : null;
+      return p.closed.length ? { type: 'PLAY_BLIND', cardId: escolherFechada(s, p).id } : null;
     }
     if (Math.random() < 0.15) {
       const opts = candidateActions(s, idx);

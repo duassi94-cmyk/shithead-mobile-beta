@@ -1,5 +1,6 @@
-// Testes do motor no modo Escalada, etapa A1: tamanho da mão (T), estados e cópia
-// para simulação (spec docs/modo-escalada-mvp.md, seções 3.1, 3.2 e 10.3).
+// Testes do motor no modo Escalada: tamanho da mão (T), estados e cópia para simulação
+// (etapa A1) e as 12 melhorias do andar 1 em cada nível (etapa A2).
+// Spec: docs/modo-escalada-mvp.md, seções 3.1, 3.2, 5 e 10.3.
 // Numa aba do jogo (http://localhost:8765/, não a que você usa para jogar):
 //
 //   const s = document.createElement('script'); s.src = 'tests/escalada-motor.js'; document.head.appendChild(s);
@@ -249,18 +250,328 @@ window.EscaladaMotor = (() => {
     }
   }
 
+  /* ==========================================================================
+     A2: as 12 melhorias do andar 1, cada uma em cada nível (spec seção 5)
+     ========================================================================== */
+  const SEM48 = { ...CASA, p48: false }; // sem inverter com 4 iguais: isola a Trinca Fatal
+  const jogar = (S, id, cards) => Core.apply(S, id, { type: 'PLAY_CARDS', handIds: cards.map(c => c.id), openIds: [] });
+  const queimou = (S, antes) => S.discard.length === 0 && (S.burnedCount || 0) > antes;
+  const comMods = (mods, extra = {}) => ({ jogadores: { eu: { mods, ...extra } } });
+
+  function casosA2() {
+    // ♠ Nove Ardente
+    {
+      const S = mesa(comMods({ nove_ardente: 1 }));
+      const eu = P(S, 'eu');
+      eu.hand = cartas(9, 9, 5); S.discard = cartas(5);
+      let b = S.burnedCount || 0;
+      jogar(S, 'eu', [eu.hand[0]]);
+      ok(queimou(S, b), 'Nove Ardente I: o 1º 9 queima');
+      vez(S, 'eu'); S.discard = cartas(5); b = S.burnedCount;
+      jogar(S, 'eu', [eu.hand.find(c => c.val === 9)]);
+      ok(S.discard.length === 2 && S.burnedCount === b, 'Nove Ardente I: o 2º 9 da partida não queima');
+    }
+    {
+      const S = mesa(comMods({ nove_ardente: 2 }));
+      const eu = P(S, 'eu');
+      for (let i = 0; i < 2; i++) {
+        vez(S, 'eu'); eu.hand = cartas(9, 5, 6); S.discard = cartas(4);
+        const b = S.burnedCount || 0;
+        jogar(S, 'eu', [eu.hand[0]]);
+        ok(queimou(S, b) && S.turnIdx !== 0, `Nove Ardente II: o ${i + 1}º 9 queima e a vez passa`);
+      }
+    }
+    {
+      const S = mesa(comMods({ nove_ardente: 3 }));
+      const eu = P(S, 'eu');
+      eu.hand = cartas(9, 5, 6); S.discard = cartas(4);
+      const b = S.burnedCount || 0;
+      jogar(S, 'eu', [eu.hand[0]]);
+      ok(queimou(S, b) && S.turnIdx === 0, 'Nove Ardente III: queima e você joga de novo');
+      const S2 = mesa();
+      P(S2, 'eu').hand = cartas(9, 5, 6); S2.discard = cartas(4);
+      jogar(S2, 'eu', [P(S2, 'eu').hand[0]]);
+      ok(S2.discard.length === 2, 'sem Nove Ardente o 9 não queima');
+    }
+
+    // ♠ Trinca Fatal
+    for (const n of [1, 2, 3]) {
+      const S = mesa({ rules: SEM48, ...comMods({ trinca_fatal: n }) });
+      const eu = P(S, 'eu');
+      eu.hand = [carta(8), carta(8, '♥'), carta(8, '♦'), carta(5)]; S.discard = cartas(4);
+      let b = S.burnedCount || 0;
+      jogar(S, 'eu', eu.hand.filter(c => c.val === 8));
+      ok(queimou(S, b) === (n >= 2), `Trinca Fatal ${'I'.repeat(n)}: 3 iguais ${n >= 2 ? '' : 'não '}queimam`);
+      if (n === 3) ok(S.turnIdx === 0, 'Trinca Fatal III: e você joga de novo');
+      if (n === 1) {
+        vez(S, 'eu'); eu.hand = [carta(8), carta(8, '♥'), carta(8, '♦'), carta(8, '♣'), carta(5)]; S.discard = cartas(4); b = S.burnedCount || 0;
+        jogar(S, 'eu', eu.hand.filter(c => c.val === 8));
+        ok(queimou(S, b), 'Trinca Fatal I: 4 iguais queimam');
+      }
+    }
+
+    // ♠ Ponta de Faca
+    for (const n of [1, 2, 3]) {
+      const S = mesa({ n: 4, ...comMods({ ponta_de_faca: n }) });
+      const eu = P(S, 'eu');
+      eu.hand = cartas(10, 5, 6); S.discard = cartas(4);
+      jogar(S, 'eu', [eu.hand[0]]);
+      const m = ['b1', 'b2', 'b3'].filter(id => Mods.temEstado(P(S, id), 'marcado'));
+      const esperado = n === 1 ? ['b1'] : n === 2 ? ['b1', 'b3'] : ['b1', 'b2', 'b3'];
+      ok(JSON.stringify(m) === JSON.stringify(esperado), `Ponta de Faca ${'I'.repeat(n)}: marca ${esperado.join(', ')}`, m);
+      ok(m.every(id => P(S, id).estados.marcado.por === 'eu' && P(S, id).estados.marcado.queimas === 2), `Ponta de Faca ${'I'.repeat(n)}: a queima que marca não gasta a marca`);
+    }
+
+    // ♥ Coração Quente e Escudo
+    {
+      for (const [n, esc] of [[1, 1], [2, 2], [3, 2]]) {
+        const S = mesa(comMods({ coracao_quente: n }));
+        ok(P(S, 'eu').escudos === esc, `Coração Quente ${'I'.repeat(n)}: começa com ${esc} escudo(s)`, P(S, 'eu').escudos);
+      }
+      const Scap = mesa(comMods({ coracao_quente: 2 }, { escudos: 2 }));
+      ok(P(Scap, 'eu').escudos === 3, 'Escudos: no máximo 3');
+
+      const S = mesa(comMods({ coracao_quente: 1 }));
+      const eu = P(S, 'eu');
+      eu.hand = cartas(3);
+      S.discard = cartas(4, 5, 13);
+      const [c4, c5] = S.discard;
+      const b = S.burnedCount || 0;
+      ok(!Core.apply(S, 'eu', { type: 'PICKUP_PILE', escudoIds: [c4.id, 'xx'] }).ok && S.discard.length === 3, 'Escudo: carta fora do monte recusa a ação sem mexer na mesa');
+      ok(!Core.apply(S, 'eu', { type: 'PICKUP_PILE', escudoIds: [c4.id] }).ok, 'Escudo: precisa escolher 2 cartas');
+      const r = Core.apply(S, 'eu', { type: 'PICKUP_PILE', escudoIds: [c4.id, c5.id] });
+      ok(r.ok && eu.hand.length === 2 && eu.hand.some(c => c.val === 13) && !eu.hand.some(c => c === c4 || c === c5), 'Escudo: as 2 escolhidas são queimadas');
+      ok(S.burnedCount === b + 2 && eu.escudos === 0, 'Escudo: conta 2 queimadas e gasta 1 escudo');
+      vez(S, 'eu'); S.discard = cartas(4, 5, 13);
+      ok(!Core.apply(S, 'eu', { type: 'PICKUP_PILE', escudoIds: [S.discard[0].id, S.discard[1].id] }).ok, 'Escudo: sem escudo, recusa');
+
+      const S3 = mesa(comMods({ coracao_quente: 3 }, { estados: { gelado: { vezes: 1 }, desfalcado: { vezes: 2 } } }));
+      S3.discard = cartas(4, 5, 13);
+      Core.apply(S3, 'eu', { type: 'PICKUP_PILE', escudoIds: [S3.discard[0].id, S3.discard[1].id] });
+      ok(Mods.contarEstados(P(S3, 'eu')) === 0, 'Coração Quente III: gastar escudo tira os seus estados');
+    }
+
+    // ♥ Seguro de Monte
+    for (const n of [1, 2, 3]) {
+      const S = mesa(comMods({ seguro_de_monte: n }));
+      const eu = P(S, 'eu');
+      eu.hand = cartas(3);
+      S.discard = cartas(3, 4, 5, 6, 8);
+      S.discardPlayGroups = S.discard.map(c => ({ playerName: 'x', cards: [{ ...c }] }));
+      const b = S.burnedCount || 0;
+      const r = Core.apply(S, 'eu', { type: 'PICKUP_PILE', seguro: true });
+      ok(r.ok && eu.hand.length === 4 && [5, 6, 8].every(v => eu.hand.some(c => c.val === v)), `Seguro ${'I'.repeat(n)}: leva só a metade de cima (3 de 5)`, eu.hand.map(c => c.val));
+      if (n < 3) ok(S.discard.map(c => c.val).join() === '3,4' && S.discardPlayGroups.length === 2, `Seguro ${'I'.repeat(n)}: a metade de baixo fica no monte`);
+      else ok(S.discard.length === 0 && S.burnedCount === b + 2, 'Seguro III: a metade que fica é queimada');
+      const usosMax = n === 1 ? 1 : 2;
+      let usados = 1;
+      for (let k = 0; k < 3; k++) {
+        vez(S, 'eu'); S.discard = cartas(4, 5, 6, 8);
+        if (Core.apply(S, 'eu', { type: 'PICKUP_PILE', seguro: true }).ok) usados++;
+      }
+      ok(usados === usosMax, `Seguro ${'I'.repeat(n)}: ${usosMax}x por partida`, usados);
+    }
+    {
+      const S = mesa(comMods({ seguro_de_monte: 1 }));
+      S.discard = cartas(9);
+      ok(!Core.apply(S, 'eu', { type: 'PICKUP_PILE', seguro: true }).ok, 'Seguro: monte de 1 carta não divide');
+      const S2 = mesa(comMods({ seguro_de_monte: 1, coracao_quente: 1 }));
+      S2.discard = cartas(3, 4, 5, 6);
+      ok(!Core.apply(S2, 'eu', { type: 'PICKUP_PILE', seguro: true, escudoIds: [S2.discard[0].id, S2.discard[1].id] }).ok, 'Seguro + Escudo: o escudo só escolhe entre as que vai levar');
+      const maoAntes = P(S2, 'eu').hand.length;
+      const b2 = S2.burnedCount || 0;
+      ok(Core.apply(S2, 'eu', { type: 'PICKUP_PILE', seguro: true, escudoIds: [S2.discard[2].id, S2.discard[3].id] }).ok
+        && P(S2, 'eu').hand.length === maoAntes && S2.burnedCount === b2 + 2 && S2.discard.map(c => c.val).join() === '3,4',
+        'Seguro + Escudo: leva as 2 de cima e as queima; as 2 de baixo ficam');
+      const S3 = mesa();
+      S3.discard = cartas(4, 5, 6, 8);
+      ok(Core.apply(S3, 'eu', { type: 'PICKUP_PILE', seguro: true }).ok === false, 'sem a melhoria, pedir Seguro recusa');
+    }
+
+    // ♥ Rede de Segurança
+    const fechadas = (S, vals) => { const eu = P(S, 'eu'); S.deck = []; eu.hand = []; eu.open = []; eu.closed = cartas(...vals); return eu; };
+    for (const n of [1, 2]) {
+      const S = mesa(comMods({ rede_de_seguranca: n }));
+      const eu = fechadas(S, [4, 5, 6, 13]);
+      let salvas = 0;
+      for (let k = 0; k < 3; k++) {
+        vez(S, 'eu'); S.discard = cartas(12);
+        const alvo = eu.closed.find(c => !c.espiada && c.val < 12);
+        if (!alvo) break;
+        const antes = eu.closed.length;
+        const r = Core.apply(S, 'eu', { type: 'PLAY_BLIND', cardId: alvo.id });
+        if (r.ok && eu.closed.length === antes && alvo.espiada && S.turnIdx === 0 && S.discard.length === 1) salvas++;
+        else break;
+      }
+      ok(salvas === n, `Rede ${'I'.repeat(n)}: devolve ${n} carta(s) por partida`, salvas);
+    }
+    {
+      const S = mesa(comMods({ rede_de_seguranca: 2 }));
+      const eu = fechadas(S, [4, 13]);
+      S.discard = cartas(12);
+      Core.apply(S, 'eu', { type: 'PLAY_BLIND', cardId: eu.closed[0].id });
+      ok(eu.closed[0].espiada && S.turnIdx === 0, 'Rede: a carta volta conhecida e a vez continua');
+      const r = Core.apply(S, 'eu', { type: 'PLAY_BLIND', cardId: eu.closed[0].id });
+      ok(r.ok && eu.hand.length === 2 && S.turnIdx !== 0, 'Rede: virar de novo a carta já conhecida recolhe normalmente');
+      const S2 = mesa(comMods({ rede_de_seguranca: 2 }));
+      const eu2 = fechadas(S2, [4]);
+      S2.discard = cartas(12);
+      Core.apply(S2, 'eu', { type: 'PLAY_BLIND', cardId: eu2.closed[0].id });
+      ok(eu2.hand.length === 2, 'Rede: a última fechada não tem outra para escolher, então recolhe');
+      const S3 = mesa(comMods({ rede_de_seguranca: 3 }));
+      ok(P(S3, 'eu').closed.filter(c => c.espiada).length === 1, 'Rede III: espia 1 fechada no começo');
+    }
+
+    // ♦ Bolso Fundo
+    {
+      const S1 = mesa(comMods({ bolso_fundo: 1 }));
+      const eu = P(S1, 'eu');
+      ok(eu.hand.length === 4 && Mods.tamanhoMao(eu) === 3, 'Bolso Fundo I: começa com T+1 (4) e completa até 3');
+      const S2 = mesa(comMods({ bolso_fundo: 2 }));
+      ok(P(S2, 'eu').hand.length === 4 && Mods.tamanhoMao(P(S2, 'eu')) === 4, 'Bolso Fundo II: T 4');
+      const S3 = mesa(comMods({ bolso_fundo: 3 }));
+      ok(P(S3, 'eu').hand.length === 5 && Mods.tamanhoMao(P(S3, 'eu')) === 5, 'Bolso Fundo III: T 5');
+      const S4 = mesa(comMods({ bolso_fundo: 3 }, { T: 5 }));
+      ok(Mods.tamanhoMao(P(S4, 'eu')) === 6, 'Bolso Fundo: T nunca passa de 6');
+    }
+
+    // ♦ Dois na Manga
+    for (const [n, extras] of [[1, [15]], [2, [15, 10]], [3, [15, 15, 10]]]) {
+      const S = mesa(comMods({ dois_na_manga: n }));
+      const eu = P(S, 'eu');
+      const total = S.deck.length + S.players.reduce((a, p) => a + p.hand.length + p.open.length + p.closed.length, 0);
+      ok(eu.hand.length === 3 + extras.length, `Dois na Manga ${'I'.repeat(n)}: ${extras.length} carta(s) extra(s)`, eu.hand.length);
+      const tem = (v, q) => eu.hand.filter(c => c.val === v).length >= q;
+      ok(tem(15, extras.filter(v => v === 15).length) && tem(10, extras.filter(v => v === 10).length), `Dois na Manga ${'I'.repeat(n)}: são 2 e 10`);
+      ok(total === 52 + CASA.jokers, `Dois na Manga ${'I'.repeat(n)}: as cartas vêm do baralho (nenhuma criada)`, total);
+    }
+
+    // ♦ Olho Mágico
+    for (const n of [1, 2, 3]) {
+      const S = mesa(comMods({ olho_magico: n }));
+      ok(P(S, 'eu').closed.filter(c => c.espiada).length === n && P(S, 'b1').closed.every(c => !c.espiada), `Olho Mágico ${'I'.repeat(n)}: espia ${n}`);
+    }
+
+    // ♣ Sete Afiado
+    for (const n of [0, 1, 2, 3]) {
+      const S = mesa(comMods(n ? { sete_afiado: n } : {}));
+      const eu = P(S, 'eu');
+      eu.hand = cartas(7, 5, 6); S.discard = cartas(4);
+      jogar(S, 'eu', [eu.hand[0]]);
+      const lim = 7 - n;
+      const pode = [4, 5, 6, 7].filter(v => RulesEngine.isCardPlayable(S, carta(v)));
+      ok(JSON.stringify(pode) === JSON.stringify([4, 5, 6, 7].filter(v => v <= lim)), `Sete Afiado ${n ? 'I'.repeat(n) : '(sem)'}: depois do 7 vale até ${lim}`, pode);
+      if (n) ok(new RegExp(`igual a ${lim}`).test(RulesEngine.getInvalidMoveReason(S, carta(7))), `Sete Afiado ${'I'.repeat(n)}: o aviso diz o limite`);
+    }
+    {
+      const S = mesa(comMods({ sete_afiado: 3 }));
+      S.discard = cartas(4); vez(S, 'b1');
+      P(S, 'b1').hand = cartas(7, 9, 9);
+      jogar(S, 'b1', [P(S, 'b1').hand[0]]);
+      ok(RulesEngine.isCardPlayable(S, carta(7)), 'Sete Afiado: o 7 de outro jogador continua exigindo 7 ou menos');
+    }
+
+    // ♣ Gelo Fino
+    const geloCom = (n, val) => {
+      const S = mesa(comMods({ gelo_fino: n }));
+      const eu = P(S, 'eu');
+      eu.hand = [carta(val), carta(5), carta(6)]; S.discard = cartas(4);
+      jogar(S, 'eu', [eu.hand[0]]);
+      return Mods.temEstado(P(S, 'b1'), 'gelado');
+    };
+    ok(geloCom(1, 7) && !geloCom(1, 8), 'Gelo Fino I: o 7 gela o próximo, o 8 não');
+    ok(geloCom(2, 7) && geloCom(2, 8) && !geloCom(2, 10), 'Gelo Fino II: 7 e 8 gelam');
+    ok(geloCom(3, 10) && geloCom(3, 15) && geloCom(3, 7) && !geloCom(3, 9), 'Gelo Fino III: qualquer especial gela');
+    {
+      const S = mesa(comMods({ gelo_fino: 1 }));
+      P(S, 'eu').hand = cartas(7, 5, 6); S.discard = cartas(4);
+      jogar(S, 'eu', [P(S, 'eu').hand[0]]);
+      const b1 = P(S, 'b1');
+      b1.hand = [carta(5), carta(5, '♥'), carta(6)];
+      ok(!jogar(S, 'b1', [b1.hand[0], b1.hand[1]]).ok, 'Gelo Fino: o próximo, Gelado, não joga par');
+      jogar(S, 'b1', [b1.hand[0]]);
+      ok(!Mods.temEstado(b1, 'gelado'), 'Gelo Fino: o Gelado acaba depois da vez dele');
+    }
+
+    // ♣ Rasteira
+    for (const n of [1, 2, 3]) {
+      const S = mesa(comMods({ rasteira: n }));
+      const eu = P(S, 'eu');
+      eu.hand = cartas(13, 5, 6); S.discard = cartas(4);
+      jogar(S, 'eu', [eu.hand[0]]);
+      const b1 = P(S, 'b1');
+      b1.hand = cartas(5);
+      Core.apply(S, 'b1', { type: 'PICKUP_PILE' });
+      const st = b1.estados.desfalcado;
+      if (n < 3) ok(st && st.vezes === (n === 1 ? 2 : 3), `Rasteira ${'I'.repeat(n)}: Desfalcado por ${n === 1 ? 2 : 3} vezes depois desta`, st);
+      else {
+        ok(st && st.ateBaralho, 'Rasteira III: Desfalcado até o baralho acabar');
+        S.deck = [];
+        Mods.aoBaralhoAcabar(S);
+        ok(!Mods.temEstado(b1, 'desfalcado'), 'Rasteira III: acaba com o baralho');
+      }
+    }
+    {
+      const S = mesa(comMods({ rasteira: 1 }));
+      P(S, 'eu').hand = cartas(13, 5, 6); S.discard = cartas(4);
+      jogar(S, 'eu', [P(S, 'eu').hand[0]]);
+      P(S, 'b1').hand = cartas(14, 5);
+      jogar(S, 'b1', [P(S, 'b1').hand[0]]);
+      P(S, 'b2').hand = cartas(5);
+      Core.apply(S, 'b2', { type: 'PICKUP_PILE' });
+      ok(!Mods.temEstado(P(S, 'b2'), 'desfalcado'), 'Rasteira: só vale para quem recolhe logo depois da sua jogada');
+      const S2 = mesa(comMods({ rasteira: 1 }));
+      P(S2, 'eu').hand = cartas(15, 5, 6); S2.discard = cartas(4);
+      jogar(S2, 'eu', [P(S2, 'eu').hand[0]]);
+      ok(S2.rasteira === null, 'Rasteira: jogar um 2 (de novo) não arma a Rasteira');
+    }
+
+    // Compatibilidade com as regras (spec 8.5)
+    ok(!Mods.compativel(Mods.porId('sete_afiado'), { ...CASA, p7: false }) && Mods.compativel(Mods.porId('sete_afiado'), CASA), 'Regras: Sete Afiado precisa do 7 ligado');
+    ok(!Mods.compativel(Mods.porId('dois_na_manga'), { ...CASA, p2: false }), 'Regras: Dois na Manga precisa do 2 ligado');
+    ok(Mods.compativel(Mods.porId('nove_ardente'), { ...CASA, p2: false, p7: false, p10: false }), 'Regras: Nove Ardente serve para qualquer regra');
+
+    // IA com as melhorias
+    {
+      const S = mesa({ personas: { b1: 'medium' }, jogadores: { b1: { mods: { seguro_de_monte: 1, coracao_quente: 1 } } } });
+      const b1 = P(S, 'b1');
+      b1.hand = cartas(3); S.discard = cartas(4, 5, 6, 8, 12, 13);
+      vez(S, 'b1');
+      const a = AIEngine.decideTurnAction(S, S.turnIdx);
+      ok(a.type === 'PICKUP_PILE' && a.seguro && a.escudoIds && a.escudoIds.length === 2, 'IA: recolhe com Seguro e Escudo', a);
+      const b = S.burnedCount || 0;
+      ok(Core.apply(S, 'b1', a).ok && S.burnedCount > b, 'IA: o motor aceita o Seguro e o Escudo do bot');
+      const S2 = mesa({ personas: { b1: 'easy' }, jogadores: { b1: {} } });
+      const b2 = P(S2, 'b1');
+      S2.deck = []; b2.hand = []; b2.open = [];
+      b2.closed = [carta(4), carta(13), carta(5)];
+      b2.closed[1].espiada = true; b2.closed[0].espiada = true;
+      S2.discard = cartas(12); vez(S2, 'b1');
+      const c = AIEngine.decideTurnAction(S2, S2.turnIdx);
+      ok(c.type === 'PLAY_BLIND' && c.cardId === b2.closed[1].id, 'IA: vira a fechada espiada que serve');
+      b2.closed[1].espiada = false;
+      b2.closed = [b2.closed[0], b2.closed[2]];
+      const d = AIEngine.decideTurnAction(S2, S2.turnIdx);
+      ok(d.cardId === b2.closed[1].id, 'IA: evita a fechada espiada que não serve');
+    }
+  }
+
   function run() {
     falhas = [];
     passou = 0;
     try { casos(); } catch (e) { falhas.push('erro: ' + (e && e.stack || e)); }
+    try { casosA2(); } catch (e) { falhas.push('erro A2: ' + (e && e.stack || e)); }
     return { ok: falhas.length === 0, passou, falhas };
   }
 
   /* ---- Partidas só de bots com T e estados sorteados --------------------------
      A cada ação: a jogada escolhida pela IA é aceita pelo motor, nenhuma carta some
      ou duplica (baralho + monte + mãos + mesas + queimadas = total) e a partida
-     termina. Estados são aplicados ao acaso durante a partida. */
-  function fuzz({ partidas = 300, maxAcoes = 4000, semente = 12345 } = {}) {
+     termina. Estados são aplicados ao acaso durante a partida, e cada bot recebe
+     melhorias do andar 1 sorteadas, em níveis sorteados (comMelhorias). */
+  const ANDAR1 = ['nove_ardente', 'trinca_fatal', 'ponta_de_faca', 'coracao_quente', 'seguro_de_monte', 'rede_de_seguranca',
+    'bolso_fundo', 'dois_na_manga', 'olho_magico', 'sete_afiado', 'gelo_fino', 'rasteira'];
+  function fuzz({ partidas = 300, maxAcoes = 4000, semente = 12345, comMelhorias = true } = {}) {
     let x = semente >>> 0;
     const rnd = () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
     const hex = () => Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(rnd() * 16)]).join('');
@@ -275,7 +586,9 @@ window.EscaladaMotor = (() => {
       const jogadores = {};
       for (let i = 0; i < n; i++) {
         slots.push({ id: 'b' + i, name: 'B' + i, type: 'bot', persona: PERS[Math.floor(rnd() * 3)] });
-        jogadores['b' + i] = { T: 1 + Math.floor(rnd() * 6) };
+        const mods = {};
+        if (comMelhorias) ANDAR1.forEach(id => { if (rnd() < 0.35) mods[id] = 1 + Math.floor(rnd() * 3); });
+        jogadores['b' + i] = { T: 1 + Math.floor(rnd() * 6), mods };
       }
       const S = Core.deal({ rules, slots, seed: hex(), mode: 'escalada', escalada: { jogadores } }).state;
       S.players.forEach((p, i) => AIEngine.performInitialSwap(S, i));
@@ -313,5 +626,5 @@ window.EscaladaMotor = (() => {
     return res;
   }
 
-  return { run, fuzz, mesa, carta };
+  return { run, fuzz, mesa, carta, ANDAR1 };
 })();
