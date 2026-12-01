@@ -197,6 +197,27 @@ window.EscaladaMotor = (() => {
       ok(eu.hand.length === 1 && !eu.escaped, 'F. a última carta de quem marcou não é queimada');
       ok(!Mods.temEstado(P(S, 'b1'), 'marcado'), 'F. mesmo assim o Marcado sai');
     }
+    {
+      // Só com as cartas da mesa: queima a menor aberta; sem abertas, a menor fechada (teste jogado)
+      const montar = (open, closed) => {
+        const S = mesa({ jogadores: { b1: { estados: { marcado: { por: 'eu', queimas: 2 } } } } });
+        const eu = P(S, 'eu');
+        S.deck = []; eu.hand = []; eu.open = cartas(...open); eu.closed = cartas(...closed);
+        P(S, 'b1').hand = cartas(5); S.discard = cartas(13);
+        vez(S, 'b1');
+        const r = Core.apply(S, 'b1', { type: 'PICKUP_PILE' });
+        return { S, eu, r };
+      };
+      const a = montar([9, 4, 10], [6, 7, 8]);
+      ok(a.eu.open.length === 2 && !a.eu.open.some(c => c.val === 4) && a.eu.closed.length === 3, 'F. sem mão: queima a menor aberta da mesa (o 4)', a.eu.open.map(c => c.val));
+      ok(a.r.events.some(e => e.type === 'estado' && e.acao === 'queimou' && e.card && e.card.val === 4), 'F. sem mão: evento da queima com a carta');
+      const b = montar([15, 10], [3]);
+      ok(b.eu.open.length === 1 && b.eu.open[0].val === 15, 'F. sem mão: guarda o 2 e queima o 10 antes', b.eu.open.map(c => c.val));
+      const c = montar([], [12, 3, 8]);
+      ok(c.eu.closed.length === 2 && !c.eu.closed.some(x => x.val === 3), 'F. só fechadas: queima a menor fechada', c.eu.closed.map(x => x.val));
+      const d = montar([], [12]);
+      ok(d.eu.closed.length === 1 && !d.eu.escaped, 'F. só uma fechada: não queima (escapar fica para uma jogada)');
+    }
 
     // G. Vulnerável (2 estados ou mais)
     {
@@ -681,7 +702,14 @@ window.EscaladaMotor = (() => {
       jogar(S2, 'eu', [eu.hand[0]]);
       P(S2, 'b1').hand = cartas(4);
       Core.apply(S2, 'b1', { type: 'PICKUP_PILE' });
-      ok(eu.closed.length === 1 && !eu.escaped, 'Xeque: sem mão e sem abertas, não queima a fechada (escapar fica para uma jogada)');
+      ok(eu.closed.length === 1 && !eu.escaped, 'Xeque: não queima a última carta (escapar fica para uma jogada)');
+      const S3 = mesa(comMods({ xeque: 2 }));
+      const e3 = P(S3, 'eu');
+      S3.deck = []; e3.hand = cartas(13); e3.open = []; e3.closed = cartas(12, 3, 8); S3.discard = cartas(4);
+      jogar(S3, 'eu', [e3.hand[0]]);
+      P(S3, 'b1').hand = cartas(4);
+      Core.apply(S3, 'b1', { type: 'PICKUP_PILE' });
+      ok(e3.closed.length === 2 && !e3.closed.some(x => x.val === 3), 'Xeque: só com fechadas, queima a menor fechada', e3.closed.map(x => x.val));
     }
 
     // ♥ Revide: depois de recolher, você joga em seguida (1x, 2x, 3x por partida)

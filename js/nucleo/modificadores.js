@@ -387,21 +387,30 @@ function aoBaralhoAcabar(state, E = null) {
   });
 }
 
-/* Alguém recolheu o monte estando Marcado: quem marcou queima a menor carta da
-   própria mão. Na A1 a queima nunca faz quem marcou escapar (só queima se ele
-   continuar com alguma carta): escapar fora de uma jogada fica para quando o
-   motor tiver esse caminho. */
+/* A menor carta de alguém, para um poder queimar (Marcado, Xeque): da mão; com a mão
+   vazia, das abertas da mesa; sem abertas, das fechadas. O 2, o 10 e o Coringa contam
+   como as maiores (ninguém quer perdê-los). Nunca a última carta: escapar fica para
+   uma jogada. Tira a carta do lugar e devolve (ou null). */
+function tirarMenorCarta(state, quem) {
+  const sobra = quem.hand.length + quem.open.length + quem.closed.length + state.deck.length - 1;
+  if (sobra <= 0) return null;
+  const zona = quem.hand.length ? quem.hand : quem.open.length ? quem.open : quem.closed;
+  if (!zona.length) return null;
+  let k = 0;
+  zona.forEach((c, j) => { if (valorBaixo(c) < valorBaixo(zona[k])) k = j; });
+  return zona.splice(k, 1)[0];
+}
+
+/* Alguém recolheu o monte estando Marcado: quem marcou queima a sua menor carta
+   (da mão, ou da mesa quando a mão está vazia; teste jogado, 2026-12-01). */
 function aoRecolher(state, player, E = null) {
   if (!state.escalada || !temEstado(player, 'marcado')) return;
   const porId = player.estados.marcado.por;
   removerEstado(player, 'marcado', E, 'disparou');
   const quem = state.players.find(p => p.id === porId);
-  if (!quem || quem.escaped || quem === player || quem.hand.length === 0) return;
-  const sobra = quem.hand.length - 1 + quem.open.length + quem.closed.length + state.deck.length;
-  if (sobra <= 0) return;
-  let idx = 0;
-  quem.hand.forEach((c, i) => { if (c.val < quem.hand[idx].val) idx = i; });
-  const carta = quem.hand.splice(idx, 1)[0];
+  if (!quem || quem.escaped || quem === player) return;
+  const carta = tirarMenorCarta(state, quem);
+  if (!carta) return;
   state.burnedCount = (state.burnedCount || 0) + 1;
   if (E) E.push({ type: 'estado', playerId: quem.id, estado: 'marcado', acao: 'queimou', alvoId: player.id, card: carta });
 }
@@ -753,12 +762,9 @@ function aoRecolherXeque(state, player, count, E = null) {
   const qtd = n === 3 && count >= 8 ? 2 : 1;
   const queimadas = [];
   for (let i = 0; i < qtd; i++) {
-    const zona = de.hand.length ? de.hand : de.open;
-    const sobra = de.hand.length + de.open.length + de.closed.length + state.deck.length - 1;
-    if (!zona.length || sobra <= 0) break;
-    let k = 0;
-    zona.forEach((c, j) => { if (valorBaixo(c) < valorBaixo(zona[k])) k = j; });
-    queimadas.push(zona.splice(k, 1)[0]);
+    const c = tirarMenorCarta(state, de);
+    if (!c) break;
+    queimadas.push(c);
   }
   if (!queimadas.length) return;
   state.burnedCount = (state.burnedCount || 0) + queimadas.length;
