@@ -3,6 +3,7 @@
 
 import { RulesEngine } from '../nucleo/regras.js';
 import { Core } from '../nucleo/motor.js';
+import { Mods } from '../nucleo/modificadores.js';
 
 /* ==========================================================================
    6. MOTOR DE INTELIGÊNCIA ARTIFICIAL (AIEngine)
@@ -22,8 +23,10 @@ const AIEngine = (() => {
     const combined = [...p.hand, ...p.open].sort(
       (a, b) => cardStrategicWeight(b, state.rules) - cardStrategicWeight(a, state.rules)
     );
-    p.open = combined.slice(0, 3);
-    p.hand = combined.slice(3, 6);
+    // As abertas continuam sendo 3; a mão fica com o resto (T cartas no modo Escalada)
+    const nOpen = p.open.length;
+    p.open = combined.slice(0, nOpen);
+    p.hand = combined.slice(nOpen);
   }
 
   // Quantos turnos sem progresso (por jogador ativo) até a IA entrar em "modo destravar"
@@ -73,7 +76,7 @@ const AIEngine = (() => {
       freePlayAfterJoker: false
     };
     const { cards, fullyKnown } = knownResponderCards(state, next);
-    if (cards.some(c => RulesEngine.isCardPlayable(fake, c))) return true;
+    if (cards.some(c => RulesEngine.isCardPlayable(fake, c, next))) return true;
     return fullyKnown ? false : null;
   }
 
@@ -190,8 +193,9 @@ const AIEngine = (() => {
       if (!best || score < best.score) best = { score, sample, allOfRank, isSpecial };
     });
 
+    const so1 = Mods.so1Carta(bot); // Gelado (modo Escalada): 1 carta por jogada
     const finishing = deckEmpty && best.allOfRank.length === totalCards(bot);
-    const playAll = (level > 1 || stalled) && (!best.isSpecial || finishing);
+    const playAll = !so1 && (level > 1 || stalled) && (!best.isSpecial || finishing);
     let groupToPlay = best.sample.isJoker ? [best.sample] : (playAll ? best.allOfRank : [best.sample]);
 
     // Travado há muito tempo: divide o grupo em tamanho aleatório para os mesmos
@@ -207,7 +211,7 @@ const AIEngine = (() => {
     // Última(s) carta(s) da mão: junta as abertas da mesa de mesmo valor.
     // Especiais (2, 10, Coringa) ficam guardados na mesa — valem mais jogados um a um —
     // exceto quando juntar termina todas as cartas do bot.
-    if (fromHand && deckEmpty && handIds.length === bot.hand.length && !best.sample.isJoker) {
+    if (!so1 && fromHand && deckEmpty && handIds.length === bot.hand.length && !best.sample.isJoker) {
       const sameOpen = bot.open.filter(c => !c.isJoker && c.val === best.sample.val);
       const endsGame = handIds.length + sameOpen.length === totalCards(bot);
       if (!best.isSpecial || endsGame) openIds = sameOpen.map(c => c.id);
@@ -266,12 +270,13 @@ const AIEngine = (() => {
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(c);
     });
+    const so1 = Mods.so1Carta(bot); // Gelado (modo Escalada): só jogadas de 1 carta
     groups.forEach((cards) => {
-      const sizes = new Set([1, cards.length]);
+      const sizes = new Set(so1 ? [1] : [1, cards.length]);
       sizes.forEach(n => {
         const ids = cards.slice(0, n).map(c => c.id);
         let openIds = fromHand ? [] : ids;
-        if (fromHand && state.deck.length === 0 && n === bot.hand.length && !cards[0].isJoker) {
+        if (!so1 && fromHand && state.deck.length === 0 && n === bot.hand.length && !cards[0].isJoker) {
           openIds = bot.open.filter(c => !c.isJoker && c.val === cards[0].val).map(c => c.id);
         }
         out.push({ type: 'PLAY_CARDS', handIds: fromHand ? ids : [], openIds });

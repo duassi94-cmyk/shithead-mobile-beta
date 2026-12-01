@@ -3,6 +3,7 @@
 
 import { AppConfig } from '../config.js';
 import { Rng } from './sorteio.js';
+import { Mods } from './modificadores.js';
 
 /* ==========================================================================
    5. MOTOR DE REGRAS E BARALHO (RulesEngine)
@@ -72,10 +73,13 @@ const RulesEngine = (() => {
     return deck;
   }
 
-  function isCardPlayable(state, card) {
+  // player: quem jogaria a carta (padrão: o jogador da vez). Só importa no modo
+  // Escalada (estados como o Gelado); numa mesa comum o resultado não depende dele.
+  function isCardPlayable(state, card, player = state.players ? state.players[state.turnIdx] : null) {
     const r = state.rules;
     // 1º lance da partida: quem ganhou a saída abre obrigatoriamente com a sua menor carta
     if (state.openingVal != null) return card.val === state.openingVal;
+    if (player && Mods.cartaBloqueadaPorEstado(state, card, player)) return false; // Gelado: sem 2 nem 10
     if (card.isJoker && r.pjoker) return true;
     if (card.val === 10 && r.p10) return true;
     if (card.val === 15 && r.p2) return true;
@@ -99,10 +103,10 @@ const RulesEngine = (() => {
 
   function hasAnyPlayableMove(state, player) {
     if (player.hand.length > 0) {
-      return player.hand.some(c => isCardPlayable(state, c));
+      return player.hand.some(c => isCardPlayable(state, c, player));
     }
     if (player.open.length > 0) {
-      return player.open.some(c => isCardPlayable(state, c));
+      return player.open.some(c => isCardPlayable(state, c, player));
     }
     // Na fase de cartas fechadas, o jogador sempre pode tentar virar uma carta fechada
     return player.closed.length > 0;
@@ -124,10 +128,13 @@ const RulesEngine = (() => {
     return { allowed: true, forcedByNoMove: false };
   }
 
-  function getInvalidMoveReason(state, card) {
+  function getInvalidMoveReason(state, card, player = state.players ? state.players[state.turnIdx] : null) {
     const r = state.rules;
     if (state.openingVal != null && card.val !== state.openingVal) {
       return `Primeiro lance: abra com a sua menor carta (${state.openingLabel || state.openingVal}).`;
+    }
+    if (player && Mods.cartaBloqueadaPorEstado(state, card, player)) {
+      return 'Você está Gelado: nesta vez, nada de 2 nem 10.';
     }
     if (state.constraint7 && r.p7 && card.val > 7) {
       return 'Regra do 7 ativa! Jogue uma carta menor ou igual a 7 (ou especial).';

@@ -31,6 +31,7 @@ const ASSETS = [
   './js/servicos/som.js',
   './js/nucleo/sorteio.js',
   './js/nucleo/regras.js',
+  './js/nucleo/modificadores.js',
   './js/nucleo/motor.js',
   './js/nucleo/historico.js',
   './js/mesa/componentes.js',

@@ -4,6 +4,7 @@
 import { AppConfig } from '../config.js';
 import { Rng } from './sorteio.js';
 import { RulesEngine } from './regras.js';
+import { Mods } from './modificadores.js';
 
 /* ==========================================================================
    MOTOR DE REGRAS PURO (Core)
@@ -29,6 +30,8 @@ import { RulesEngine } from './regras.js';
      botReact {playerId, kind, count}
      gameOver {loserId, fx}     fim da partida
      turnAdvanced {fx}          a vez passou (ou o mesmo jogador joga de novo)
+     estado {playerId, estado, acao}  modo Escalada: estado aplicado, acabou ou disparou
+                                (acao 'queimou': quem marcou queimou a menor carta; alvoId, card)
    ========================================================================== */
 const Core = (() => {
 
@@ -61,8 +64,10 @@ const Core = (() => {
 
   /* ---- Distribuição ------------------------------------------------------
      Mesma semente + mesmas regras + mesmos lugares = mesma partida.
-     A troca inicial dos bots (estratégia) fica fora: é decisão da IA. */
-  function deal({ rules, slots, seed, mode }) {
+     A troca inicial dos bots (estratégia) fica fora: é decisão da IA.
+     escalada (opcional, modo Escalada): { jogadores: { [id do lugar]: { T, mods, estados, escudos } } }.
+     Sem ela, a mesa nasce exatamente como antes (nenhum campo novo). */
+  function deal({ rules, slots, seed, mode, escalada = null }) {
     const rng = Rng.create(seed);
     let deck = RulesEngine.buildDeck(rules, rng);
     const seats = slots.map(s => ({ ...s }));
@@ -77,10 +82,11 @@ const Core = (() => {
       }
     }
     const players = seats.map((slot, idx) => {
+      const cfg = escalada ? ((escalada.jogadores || {})[slot.id] || {}) : null;
       const closed = deck.splice(0, 3);
       const open = deck.splice(0, 3);
-      const hand = deck.splice(0, 3);
-      return {
+      const hand = deck.splice(0, cfg ? Mods.tamanhoMao({ T: cfg.T, estados: cfg.estados }) : 3);
+      const player = {
         id: slot.id,
         seatNumber: idx + 1,
         name: slot.name,
@@ -93,6 +99,8 @@ const Core = (() => {
         readySwap: slot.type === 'bot',
         escaped: false
       };
+      if (cfg) Mods.prepararJogador(player, cfg);
+      return player;
     });
     const state = {
       rules,
@@ -116,6 +124,7 @@ const Core = (() => {
       escapeOrder: [],
       sessionLosses: {}
     };
+    if (escalada) state.escalada = true;
     return { state, seed: rng.seed, lobby };
   }
 
@@ -248,7 +257,7 @@ const Core = (() => {
         discardTopBefore: topLabel(S),
         discardCountBefore: count
       } });
-      collectPile(S, player, count);
+      collectPile(S, player, count, E);
       S.bannerText = `${player.name} recolheu o monte (${count} cartas)!`;
       E.push({ type: 'pickup', playerId, count });
       const fx = { kind: 'PICKUP', actorId: player.id, count, sfxTag: 'PICKUP' };
@@ -277,7 +286,7 @@ const Core = (() => {
           discardTopBefore: topBefore,
           discardCountCollected: count
         } });
-        collectPile(S, player, count);
+        collectPile(S, player, count, E);
         S.bannerText = `${player.name} revelou ${chosen.label}${chosen.suit} inválido e recolheu tudo!`;
         E.push({ type: 'blindFail', playerId, card: chosen });
         E.push({ type: 'pickup', playerId, count });
@@ -298,6 +307,7 @@ const Core = (() => {
       if (allChosen.length === 0) return { ok: false, events: E };
       const firstVal = allChosen[0].val;
       if (!allChosen.every(c => c.val === firstVal)) return { ok: false, events: E };
+      if (allChosen.length > 1 && Mods.so1Carta(player)) return { ok: false, events: E }; // Gelado: 1 carta
       if (!RulesEngine.isCardPlayable(S, allChosen[0])) return { ok: false, events: E };
       if (handChosen.length > 0 && openChosen.length > 0) {
         if (S.deck.length > 0 || handChosen.length !== player.hand.length) return { ok: false, events: E };
@@ -316,7 +326,7 @@ const Core = (() => {
   }
 
   // Recolher o monte inteiro para a mão (todos viram as cartas recolhidas)
-  function collectPile(S, player, count) {
+  function collectPile(S, player, count, E = null) {
     S.discard.forEach(c => { c.public = true; });
     S.lastPickupBy = player.id;
     S.lastPickupCount = count; // monte grande → "organismo vivo" no GOMBRA!
@@ -326,6 +336,7 @@ const Core = (() => {
     S.constraint7 = false;
     S.freePlayAfterJoker = false;
     S.freePlayAfter2 = false;
+    if (S.escalada) Mods.aoRecolher(S, player, E); // Marcado: quem marcou queima a menor carta
   }
 
   function playCards(S, E, player, cardsPlayed, sourceAction, handBefore, openBefore) {
@@ -418,10 +429,12 @@ const Core = (() => {
       S.freePlayAfterJoker = false;
       S.freePlayAfter2 = false;
       sfxTag = 'BURN10';
+      if (S.escalada) Mods.aoQueimar(S, player, E);
     }
 
-    if (!playAgain && S.deck.length > 0 && player.hand.length < 3) {
-      const needed = Math.min(3 - player.hand.length, S.deck.length);
+    const tamanho = Mods.tamanhoMao(player); // 3, salvo no modo Escalada
+    if (!playAgain && S.deck.length > 0 && player.hand.length < tamanho) {
+      const needed = Math.min(tamanho - player.hand.length, S.deck.length);
       player.hand.push(...S.deck.splice(0, needed));
       E.push({ type: 'flight', fx: { kind: 'DRAW', actorId: player.id, count: needed } });
     }
@@ -472,14 +485,15 @@ const Core = (() => {
   }
 
   /* Enquanto houver baralho, a mesa (abertas/fechadas) não pode ser jogada. Se a vez
-     começar com a mão abaixo de 3 cartas, o jogador compra antes de jogar:
-     - vez normal: completa até 3 cartas;
+     começar com a mão abaixo de 3 cartas (T, no modo Escalada), o jogador compra antes de jogar:
+     - vez normal: completa até 3 cartas (T);
      - jogada extra com a mão vazia: compra a quantidade da regra "se zerar a mão". */
   function refillAtTurnStart(S, E, samePlayerAgain) {
     if (S.phase !== 'PLAY' || S.deck.length === 0) return;
     const p = S.players[S.turnIdx];
     if (!p || p.escaped) return;
-    const target = samePlayerAgain ? (p.hand.length === 0 ? Math.min(3, S.rules.draw2 || 1) : 0) : 3;
+    const tamanho = Mods.tamanhoMao(p);
+    const target = samePlayerAgain ? (p.hand.length === 0 ? Math.min(tamanho, S.rules.draw2 || 1) : 0) : tamanho;
     const need = Math.min(target - p.hand.length, S.deck.length);
     if (need <= 0) return;
     p.hand.push(...S.deck.splice(0, need));
@@ -508,8 +522,12 @@ const Core = (() => {
   }
 
   function advance(S, E, samePlayerAgain, fx) {
-    if (!samePlayerAgain) S.turnIdx = RulesEngine.getNextActivePlayerIndex(S, S.turnIdx);
+    if (!samePlayerAgain) {
+      if (S.escalada) Mods.tickEstados(S.players[S.turnIdx], E); // a vez dessa pessoa acabou
+      S.turnIdx = RulesEngine.getNextActivePlayerIndex(S, S.turnIdx);
+    }
     refillAtTurnStart(S, E, samePlayerAgain);
+    if (S.escalada) Mods.aoBaralhoAcabar(S, E);
     updateStall(S);
     E.push({ type: 'turnAdvanced', fx });
   }
@@ -518,10 +536,11 @@ const Core = (() => {
      A IA "imagina" continuações da partida aplicando jogadas numa cópia da mesa.
      A cópia não compartilha nada mutável com a mesa real (nem as cartas: recolher
      o monte marca cartas como públicas). Sem histórico de estagnação: a simulação
-     começa a contar do zero. */
+     começa a contar do zero. No modo Escalada copia também T, mods, estados,
+     escudos e usos (senão a busca do Dr. Chaos joga outra partida). */
   function cloneForSim(S) {
     const cards = (arr) => arr.map(c => ({ ...c }));
-    return {
+    const sim = {
       rules: S.rules,
       deck: cards(S.deck),
       discard: cards(S.discard),
@@ -530,7 +549,8 @@ const Core = (() => {
       players: S.players.map(p => ({
         id: p.id, name: p.name, type: p.type, persona: p.persona, seatNumber: p.seatNumber,
         readySwap: true, escaped: p.escaped,
-        hand: cards(p.hand), open: cards(p.open), closed: cards(p.closed)
+        hand: cards(p.hand), open: cards(p.open), closed: cards(p.closed),
+        ...Mods.copiarCampos(p)
       })),
       phase: S.phase,
       turnIdx: S.turnIdx,
@@ -545,6 +565,8 @@ const Core = (() => {
       stall: null,
       mode: 'sim'
     };
+    if (S.escalada) sim.escalada = true;
+    return sim;
   }
 
   return { deal, rigTutorialDeck, startIfReady, speedWin, apply, cloneForSim };

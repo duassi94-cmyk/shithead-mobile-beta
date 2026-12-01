@@ -19,6 +19,8 @@ continuam funcionando do mesmo jeito.
 | `security-check.js` | Age como um aparelho estranho contra uma sala aberta: versão antiga, mensagem sem entrar, id inválido e excesso de mensagens. |
 | `replay.js` | Reproduz uma partida a partir do log (semente + ações) e confere a distribuição, as impressões digitais da mesa, cada jogada e o final. |
 | `core-diff.js` | Joga partidas pelo fluxo do jogo e repete cada ação direto no motor de regras (`js/nucleo/motor.js`), comparando a mesa inteira e tudo o que acontece em volta (log, sons, animações, reações, fim). Também grava partidas de referência para conferir trocas futuras do motor. |
+| `escalada-motor.js` | Modo Escalada no motor (etapa A1): mesas montadas para o tamanho da mão (T de 1 a 6) e cada estado (Marcado, Gelado, Desfalcado, Sobrecarregado), a cópia para simulação e a IA com Gelado (`EscaladaMotor.run()`), e partidas só de bots com T e estados sorteados, conferindo que nenhuma jogada da IA é recusada e nenhuma carta some ou duplica (`EscaladaMotor.fuzz({ partidas: 300 })`). |
+| `escalada-catalogo.js` | Compara o registro de `js/nucleo/modificadores.js` com as tabelas da spec do Escalada (`await EscaladaCatalogo.run()`). A spec fica em `docs/`, um repositório privado que só existe no computador de quem desenvolve, então este teste roda só no servidor local. |
 
 ## Motor de regras
 
@@ -131,3 +133,20 @@ SimHarness.status();   // n=… done=… stuck=… viol=…
    no id inválido e, no log do host, contadores `rate_limited_REACTION` e `rate_limited_RESYNC`.
 
 Local e beta usam salas separadas das oficiais (prefixo `shithead-mobile-beta-sala-`).
+
+## Escalada
+
+O modo Escalada (só no beta, em construção) muda o motor apenas quando a partida
+nasce com a configuração dele (`Core.deal({ ..., escalada })`). Numa mesa comum
+nada muda: antes de mexer no motor, grave partidas de referência e reproduza depois
+(veja "Motor de regras").
+
+```js
+// numa aba de http://localhost:8765/
+const s = document.createElement('script'); s.src = 'tests/escalada-motor.js'; document.head.appendChild(s);
+EscaladaMotor.run()                     // { ok: true, passou: N, falhas: [] }
+EscaladaMotor.fuzz({ partidas: 300 })   // ok: true = nenhuma recusa, perda, duplicação ou partida sem fim
+
+const c = document.createElement('script'); c.src = 'tests/escalada-catalogo.js'; document.head.appendChild(c);
+await EscaladaCatalogo.run()            // ok: true = registro e spec iguais
+```

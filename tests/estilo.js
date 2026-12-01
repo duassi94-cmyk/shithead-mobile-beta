@@ -220,7 +220,8 @@ const NEW_ICONS = [
   ['medal', 'Pódio', '🥇 🥈 🥉'], ['party', 'Vitória', '🎉'], ['sleep', 'Dormiu', '💤'],
   ['direction', 'Sentido do jogo', '↻'], ['more', 'Mais opções', '⋯'], ['fan', 'Ver leque', 'novo'],
   ['summary', 'Resumo da mão', 'novo'], ['coin', 'Fichas (Escalada)', '🪙'], ['map', 'Mapa do ciclo', 'novo'],
-  ['relic', 'Relíquia', 'novo']
+  ['relic', 'Relíquia', 'novo'], ['target', 'Marcado (Escalada)', '🎯'], ['frost', 'Gelado (Escalada)', '❄️'],
+  ['cut', 'Desfalcado (Escalada)', '✂️'], ['anchor', 'Sobrecarregado (Escalada)', '⚓']
 ];
 async function renderIcons() {
   try {

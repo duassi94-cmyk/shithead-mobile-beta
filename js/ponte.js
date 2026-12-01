@@ -8,7 +8,8 @@
      servicos/            armazenamento (Store, LogDB), avatar, log de partidas,
                           log de conexão (+ captura de erros), som, aparência (Aparencia)
      nucleo/              sorteio (semente, impressão digital), regras, motor (Core),
-                          histórico público de jogadas (PlayHistory)
+                          histórico público de jogadas (PlayHistory), modificadores
+                          do modo Escalada (Mods: T, estados, registro)
      bots/ia.js           IA dos bots
      rede/sanitizar.js    limpeza de tudo que chega da rede, código da sala
      rede/retransmissao.js  servidores TURN (Metered) para as partidas online
@@ -28,6 +29,7 @@ import { SoundEngine } from './servicos/som.js';
 import { Rng, stateDigest } from './nucleo/sorteio.js';
 import { RulesEngine } from './nucleo/regras.js';
 import { Core } from './nucleo/motor.js';
+import { Mods } from './nucleo/modificadores.js';
 import { HISTORY_MAX, historyBefore, addHistory, historyText } from './nucleo/historico.js';
 import { AIEngine } from './bots/ia.js';
 import * as Sanitizar from './rede/sanitizar.js';
@@ -56,7 +58,7 @@ Aparencia.apply();
 
 Object.assign(window, {
   AppConfig, Store, LogDB, AvatarModule, NetLog, LoggerModule, SoundEngine,
-  Rng, stateDigest, RulesEngine, Core, AIEngine,
+  Rng, stateDigest, RulesEngine, Core, AIEngine, Mods,
   Mesa, Aparencia, Retransmissao, Efeitos,
   PlayHistory: { MAX: HISTORY_MAX, before: historyBefore, add: addHistory, text: historyText }
 }, Sanitizar);

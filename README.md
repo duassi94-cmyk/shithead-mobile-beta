@@ -68,7 +68,8 @@ index.html, game.js              tela e fluxo da partida
 style.css, taverna.css            visual clássico e visual Taverna (o padrão; Ajustes → Aparência)
 mesa.css                          disposição da mesa, a mesma nos dois visuais
 vendor/fontes/                    fontes do visual Taverna (OFL)
-js/nucleo/                        regras, motor da partida, sorteio com semente, histórico
+js/nucleo/                        regras, motor da partida, sorteio com semente, histórico,
+                                  modificadores do modo Escalada (em construção, só no beta)
 js/bots/                          inteligência dos bots
 js/rede/                          limpeza de tudo que chega pela rede
 js/mesa/                          desenho da mesa em componentes (Preact + htm) e efeitos de jogada
