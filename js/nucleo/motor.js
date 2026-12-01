@@ -348,6 +348,9 @@ const Core = (() => {
       const openChosen = player.open.filter(c => openIds.includes(c.id));
       const allChosen = [...handChosen, ...openChosen];
       if (allChosen.length === 0) return { ok: false, events: E };
+      // Escalada: carta que não está na mão nem nas abertas (ex.: uma fechada espiada com o
+      // Olho Mágico) não entra em jogada; a fechada só sai virada, sozinha (PLAY_BLIND)
+      if (S.escalada && (handChosen.length !== handIds.length || openChosen.length !== openIds.length)) return { ok: false, events: E };
       const firstVal = allChosen[0].val;
       if (!allChosen.every(c => c.val === firstVal)) return { ok: false, events: E };
       if (allChosen.length > 1 && Mods.so1Carta(player)) return { ok: false, events: E }; // Gelado: 1 carta

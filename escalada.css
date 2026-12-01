@@ -119,6 +119,8 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
 #lbl-rule-flag .ico { width: 13px; height: 13px; vertical-align: -2px; }
 
 /* Fechada que você conhece (Olho Mágico, Rede de Segurança, Caco de Espelho): de frente, mais apagada */
+/* no resumo, a fechada espiada aparece igual: de face, apagada e tracejada */
+#screen-game .mini-slot.espiada { filter: saturate(0.6) brightness(0.85); outline: 1.5px dashed var(--esc-ouro); outline-offset: -2px; }
 #screen-game .playing-card.closed-under.espiada { filter: saturate(0.6) brightness(0.82); outline: 2px dashed var(--esc-ouro); outline-offset: -3px; }
 
 /* Escolha ao pegar o monte (Seguro, Escudo, Herança, Escudo de Monte, Reflexo) */
@@ -164,3 +166,48 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
 .esc-grupo-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 2px; }
 .esc-grupo-cab span { font-size: 13px; font-weight: 800; color: var(--esc-texto); }
 .esc-grupo-cab small { font-size: 12px; color: var(--esc-ouro); white-space: nowrap; }
+
+/* ---- Seus efeitos junto da mão (cabeçalhos do leque e do resumo) -------------------
+   Cada estado: ícone, nome e o que muda agora; tocar explica. Toque de 44 px, pílula de 28. */
+#screen-game .meus-estados {
+  display: flex; align-items: center; gap: 6px; min-width: 0; flex: 0 0 auto; height: 30px;
+  overflow-x: auto; scrollbar-width: none; margin-right: calc(var(--tap) + 6px); /* o botão Resumo/Leque fica à direita */
+}
+/* resumo: a faixa vira a 1ª linha da grade */
+#screen-game .player-zone.com-estados .hand-dock { grid-template-rows: auto auto minmax(0, 1fr); }
+#screen-game .meus-estados::-webkit-scrollbar { display: none; }
+#screen-game .meu-estado {
+  position: relative; flex: 0 0 auto; height: 30px; padding: 0; border: 0; background: none; cursor: pointer;
+  display: inline-flex; align-items: center; color: inherit; font: inherit;
+}
+/* área de toque de 44 px sem ocupar mais altura na faixa */
+#screen-game .meu-estado::after { content: ''; position: absolute; inset: -7px -2px; }
+#screen-game .meu-estado-pill {
+  --cor: var(--esc-ouro); --fundo: rgba(224, 176, 96, 0.18);
+  display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px; border-radius: 14px;
+  border: 1.5px solid var(--cor); background: var(--fundo); /* sem color-mix: iOS 15.4 */
+  color: var(--esc-texto); font-size: 12px; line-height: 1; white-space: nowrap;
+}
+#screen-game .meu-estado-pill .ico { width: 15px; height: 15px; color: var(--cor); flex: 0 0 auto; }
+#screen-game .meu-estado-pill b { font-weight: 800; text-transform: none; letter-spacing: 0; }
+#screen-game .meu-estado-pill i { font-style: normal; font-weight: 800; color: var(--cor); }
+#screen-game .meu-estado-pill small { font-size: 11px; font-weight: 600; color: var(--esc-fraco); text-transform: none; letter-spacing: 0; }
+#screen-game .meu-estado.estado-marcado .meu-estado-pill { --cor: #f87171; --fundo: rgba(248, 113, 113, 0.18); }
+#screen-game .meu-estado.estado-gelado .meu-estado-pill { --cor: #93c5fd; --fundo: rgba(147, 197, 253, 0.18); }
+#screen-game .meu-estado.estado-desfalcado .meu-estado-pill,
+#screen-game .meu-estado.estado-sobrecarregado .meu-estado-pill { --cor: #fbbf24; --fundo: rgba(251, 191, 36, 0.16); }
+#screen-game .meu-estado:focus-visible .meu-estado-pill { outline: 2px solid var(--esc-ouro); outline-offset: 2px; }
+/* acabou de chegar: salta uma vez */
+#screen-game .meu-estado.novo .meu-estado-pill { animation: escEstadoNovo 0.7s cubic-bezier(0.2, 1.5, 0.4, 1); }
+@keyframes escEstadoNovo { 0% { transform: scale(0.5); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
+/* Só com as cartas da mesa: a faixa fica centrada */
+#screen-game .player-zone.table-only .meus-estados { justify-content: center; margin-right: 0; }
+/* vários de uma vez: só ícone e nome, mais justos */
+#screen-game .meus-estados.varios { gap: 4px; }
+#screen-game .meus-estados.varios .meu-estado-pill { padding: 0 7px; gap: 3px; }
+@media (prefers-reduced-motion: reduce) { #screen-game .meu-estado.novo .meu-estado-pill { animation: none; } }
+/* tela estreita com vários: estados só com o ícone (o escudo mantém o número; tocar explica) */
+@media (max-width: 360px) {
+  #screen-game .meus-estados.varios .meu-estado:not(.estado-escudo) .meu-estado-pill b { display: none; }
+  #screen-game .meus-estados.varios .meu-estado:not(.estado-escudo) .meu-estado-pill { padding: 0 8px; }
+}

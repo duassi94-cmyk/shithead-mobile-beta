@@ -443,8 +443,70 @@ window.EscaladaTela = (() => {
     return out;
   }
 
+  /* Seus efeitos junto da mão (pedido do Eduardo, 2026-12-01): nos cabeçalhos do leque e
+     do resumo, cada estado com ícone, nome e o que muda para você agora. Tocar explica.
+     Com 2 ou mais, só ícone e nome (o detalhe fica no toque e na aba Poderes). */
+  const DETALHE_ESTADO = {
+    marcado: () => 'evite recolher',
+    gelado: () => '1 carta, sem 2 e 10',
+    desfalcado: (me) => `mão de ${Mods.tamanhoMao(me)}` + vezesTxt(me, 'desfalcado'),
+    sobrecarregado: (me) => `mão de ${Mods.tamanhoMao(me)}`
+  };
+  // duração em vezes (Desfalcado da Rasteira I); "até o baralho acabar" não mostra número
+  const vezesTxt = (me, id) => { const v = me.estados && me.estados[id] && me.estados[id].vezes; return v && v < 99 ? ` · ${v} ${v === 1 ? 'vez' : 'vezes'}` : ''; };
+  let estadosVistos = '';
+  function desenharMeusEstados(me) {
+    // estados que você está sofrendo + os escudos que tem (pedido do Eduardo); escudos por último
+    const todos = me ? (estadosDoAssento(me) || []) : [];
+    const lista = [...todos.filter(e => e.id !== 'escudo'), ...todos.filter(e => e.id === 'escudo')];
+    const ids = lista.map(e => e.id).join(',');
+    const novos = lista.filter(e => !estadosVistos.split(',').includes(e.id)).map(e => e.id);
+    estadosVistos = ids;
+    const varios = lista.length > 1;
+    const pilula = (e) => {
+      if (e.id === 'escudo') { // escudo: ícone + quantidade; o nome só quando está sozinho
+        const n = e.n || 0;
+        const txt = `${n} ${n === 1 ? 'escudo' : 'escudos'}`;
+        return el('button', { type: 'button', class: 'meu-estado estado-escudo' + (novos.includes(e.id) ? ' novo' : ''),
+          'aria-label': `Você tem ${txt}. ${limpo(Mods.explicacao('escudo'))}`,
+          on: { click: (ev) => { ev.stopPropagation(); showInfoToast(`${maiuscula(txt)}: ${limpo(Mods.explicacao('escudo'))}`); } } },
+          el('span', { class: 'meu-estado-pill' }, icone(e.icone), el('b', {}, varios ? String(n) : maiuscula(txt))));
+      }
+      const d = Mods.porId(e.id);
+      const nome = d ? d.nome : e.id;
+      const det = !varios && DETALHE_ESTADO[e.id] ? DETALHE_ESTADO[e.id](me) : null;
+      const explica = Mods.explicacao(e.id);
+      return el('button', { type: 'button', class: 'meu-estado estado-' + e.id + (novos.includes(e.id) ? ' novo' : ''),
+        'aria-label': `Você está ${nome}. ${limpo(explica)}`,
+        on: { click: (ev) => { ev.stopPropagation(); showInfoToast(`${nome}: ${limpo(explica)}`); } } },
+        el('span', { class: 'meu-estado-pill' }, icone(e.icone), el('b', {}, nome), det ? el('small', {}, det) : null));
+    };
+    // Linha própria no topo do leque e do resumo (na mesma linha das cartas da mesa não cabia)
+    const zona = document.getElementById('player-zone');
+    if (zona) zona.classList.toggle('com-estados', lista.length > 0);
+    [['.hand-layer', 'meus-estados-leque'], ['.hand-dock', 'meus-estados-resumo']].forEach(([sel, id]) => {
+      const camada = document.querySelector('#player-zone ' + sel);
+      if (!camada) return;
+      let box = document.getElementById(id);
+      if (!lista.length) { if (box) box.remove(); return; }
+      if (!box) {
+        box = el('div', { id, class: 'meus-estados', role: 'group', 'aria-label': 'Seus efeitos' });
+        camada.prepend(box);
+      }
+      box.classList.toggle('varios', varios);
+      box.replaceChildren(...lista.map(pilula));
+    });
+  }
+  // Mesa comum: tira a faixa de efeitos que ficou da Escalada
+  function limparMeusEstados() {
+    ['meus-estados-leque', 'meus-estados-resumo'].forEach(id => { const b = document.getElementById(id); if (b) b.remove(); });
+    const zona = document.getElementById('player-zone'); if (zona) zona.classList.remove('com-estados');
+    estadosVistos = '';
+  }
+
   // Depois de cada desenho da mesa: vidas no painel de vez, regra do boss na faixa, seus estados
   function aposDesenhar(G, me) {
+    desenharMeusEstados(me);
     if (!run) carregar();
     // Vidas, partida e os seus estados, escudos e tamanho da mão no lugar do cronômetro
     // (o painel de vez fica sempre à vista; o cabeçalho da sua área some na mesa nova)
@@ -452,7 +514,8 @@ window.EscaladaTela = (() => {
     if (chip && chip.hidden && run) {
       chip.hidden = false;
       chip.classList.add('esc-chip');
-      const pills = me ? (estadosDoAssento(me) || []).map(e => el('span', { class: 'estado-pill estado-' + e.id, title: e.titulo }, icone(e.icone), e.n ? el('b', {}, e.n) : null)) : [];
+      // seus estados e escudos ficam junto da mão (desenharMeusEstados); aqui, vidas e mão
+      const pills = [];
       const T = me ? Mods.tamanhoMao(me) : 3;
       chip.replaceChildren(icone('i-life'), ` ${run.vidas} · P${run.partida}`, ...pills,
         T !== 3 ? el('span', { class: 'esc-t', title: `Você completa a mão até ${T} cartas` }, `Mão ${T}`) : '');
@@ -542,5 +605,5 @@ window.EscaladaTela = (() => {
   }
   iniciar();
 
-  return { render, textoFim, botaoFim, continuar, aoSairDaMesa, estadosDoAssento, aposDesenhar, aoPegarMonte, opcoesCego, opcoesJogada, renderPoderes, limpo };
+  return { render, textoFim, botaoFim, continuar, aoSairDaMesa, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, opcoesCego, opcoesJogada, renderPoderes, limpo };
 })();

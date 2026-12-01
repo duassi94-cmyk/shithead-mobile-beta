@@ -3403,7 +3403,10 @@
       Mesa.miniTable(document.getElementById('dock-table'), [0, 1, 2].map(i => {
         const o = openAt[i];
         if (o) return { kind: 'open', red: !!o.isRed, suit: o.isJoker ? '' : o.suit, label: o.isJoker ? '★' : o.label };
-        return { kind: closedAt[i] ? 'closed' : 'empty' };
+        const c = closedAt[i];
+        // Olho Mágico / Caco de Espelho (Escalada): a fechada que você já viu continua à vista no resumo
+        if (c && c.espiada) return { kind: 'peek', red: !!c.isRed, suit: c.isJoker ? '' : c.suit, label: c.isJoker ? '★' : c.label };
+        return { kind: c ? 'closed' : 'empty' };
       }));
       dock.setAttribute('aria-label', hideHand ? `Mão de quem você assiste: ${n} cartas`
         : `Sua mão resumida: ${n} ${n === 1 ? 'carta' : 'cartas'}` + (groups.length ? ': ' + groups.map(g => `${g.n} × ${g.joker ? 'Coringa' : g.label}`).join(', ') : '') + '. Toque para ver o leque');
@@ -3486,6 +3489,7 @@
       renderClock();
       if (G.escalada && window.EscaladaTela) EscaladaTela.aposDesenhar(G, me, isMyTurn); // vidas, regra do boss, seus estados
       else { // a aba e o item "Poderes" são só da Escalada
+        if (window.EscaladaTela) EscaladaTela.limparMeusEstados(); // e a faixa de efeitos junto da mão
         const tp = document.querySelector('[data-overlay-tab="powers"]');
         if (tp && !tp.hidden) { tp.hidden = true; document.getElementById('btn-powers-game').hidden = true; if (!document.getElementById('overlay-pane-powers').hidden) setOverlayTab('rules'); }
       }

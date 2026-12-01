@@ -137,8 +137,10 @@ function Summary({ groups, back }) {
   </span>`);
 }
 /* Suas cartas da mesa no cabeçalho do resumo: abertas com o valor, fechadas como verso */
+// kind: open (aberta), peek (fechada que você espiou: Olho Mágico), closed, empty
 function MiniTable({ slots }) {
-  return slots.map((x, i) => html`<span key=${i} class=${'mini-slot' + (x.kind === 'open' ? ' open-card' : (x.kind === 'empty' ? ' empty' : '')) + (x.red ? ' red' : '') + (SUIT_CODE[x.suit] ? ' suit-' + SUIT_CODE[x.suit] : '')}>${x.kind === 'open' ? x.label : null}</span>`);
+  const face = (x) => x.kind === 'open' || x.kind === 'peek';
+  return slots.map((x, i) => html`<span key=${i} class=${'mini-slot' + (face(x) ? ' open-card' : (x.kind === 'empty' ? ' empty' : '')) + (x.kind === 'peek' ? ' espiada' : '') + (x.red ? ' red' : '') + (SUIT_CODE[x.suit] ? ' suit-' + SUIT_CODE[x.suit] : '')}>${face(x) ? x.label : null}</span>`);
 }
 
 // Na primeira vez, o container pode ter sobras do desenho antigo: limpa uma vez só

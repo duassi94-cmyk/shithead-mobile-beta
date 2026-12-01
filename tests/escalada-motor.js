@@ -628,6 +628,20 @@ window.EscaladaMotor = (() => {
       ok(S4.players[S4.turnIdx].id === 'b1', 'Eco: só vale para quem tem');
     }
 
+    // Fechada espiada (Olho Mágico) nunca entra em jogada de grupo, mesmo igual a uma aberta
+    {
+      const S = mesa(comMods({ olho_magico: 3 }));
+      const eu = P(S, 'eu');
+      S.deck = []; eu.hand = []; eu.open = cartas(5, 9); eu.closed = cartas(5, 12);
+      eu.closed.forEach(c => { c.espiada = true; });
+      S.discard = cartas(4);
+      const antes = JSON.stringify([eu.open.map(c => c.id), eu.closed.map(c => c.id), S.discard.length]);
+      const r = Core.apply(S, 'eu', { type: 'PLAY_CARDS', handIds: [], openIds: [eu.open[0].id, eu.closed[0].id] });
+      ok(!r.ok && JSON.stringify([eu.open.map(c => c.id), eu.closed.map(c => c.id), S.discard.length]) === antes, 'Espiada: aberta + fechada igual em dupla é recusada e a mesa fica intacta');
+      ok(!Core.apply(S, 'eu', { type: 'PLAY_CARDS', handIds: [eu.closed[0].id], openIds: [] }).ok, 'Espiada: fechada pela mão também é recusada');
+      ok(Core.apply(S, 'eu', { type: 'PLAY_CARDS', handIds: [], openIds: [eu.open[0].id] }).ok && eu.closed.length === 2, 'Espiada: a aberta sozinha vale e a fechada fica no lugar');
+    }
+
     // Eco: a jogada extra é opcional (PASS_TURN)
     {
       const S = mesa(comMods({ eco: 1 }));
