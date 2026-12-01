@@ -40,6 +40,8 @@ function addHistory(S, events, before) {
       add({ k: 'pickup', p: before.pid, n: e.discardCountBefore || 0, ...(before.timer ? { tm: 1 } : {}) });
     } else if (e.action === 'PASS_TURN') {
       add({ k: 'pass', p: before.pid });
+    } else if (e.action === 'ECO_BLIND_MISS') {
+      add({ k: 'ecoMiss', p: before.pid, cards: [e.cardFlipped] });
     } else if (e.action === 'BLIND_FAIL_PICKUP') {
       add({ k: 'blindFail', p: before.pid, cards: [e.cardFlipped], n: e.discardCountCollected || 0 });
     }
@@ -75,6 +77,7 @@ function historyTextBase(e, nameOf) {
     case 'pickup': return `${who} recolheu o monte (${e.n} ${e.n === 1 ? 'carta' : 'cartas'})`;
     case 'blindFail': return `${who} virou ${cardsText(e.cards)} às cegas, não serviu: recolheu ${e.n} ${e.n === 1 ? 'carta' : 'cartas'}`;
     case 'pass': return `${who} passou a vez (Eco)`;
+    case 'ecoMiss': return `${who} virou ${cardsText(e.cards)} às cegas na vez extra, não serviu: foi para a mão (Eco)`;
     case 'out': return `${who} saiu da partida (${e.n}º)`;
     case 'end': return `${who} perdeu a partida`;
     default: return '';

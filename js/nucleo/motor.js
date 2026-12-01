@@ -303,6 +303,16 @@ const Core = (() => {
       const chosen = player.closed.splice(cIdx, 1)[0];
       if (RulesEngine.isCardPlayable(S, chosen)) {
         playCards(S, E, player, [chosen], 'BLIND_SUCCESS', [], []);
+      } else if (S.escalada && S.ecoPendente === player.id && !chosen.espiada) {
+        // Eco: na vez extra (opcional), a fechada desconhecida que não serve vai para a mão
+        // e a vez passa, sem recolher o monte. A espiada (já conhecida) segue a regra normal.
+        chosen.public = true;
+        player.hand.push(chosen);
+        S.freePlayAfter2 = false;
+        E.push({ type: 'turnLog', entry: { player: player.name, persona: player.persona || 'human', action: 'ECO_BLIND_MISS', cardFlipped: label(chosen), discardTopBefore: topLabel(S) } });
+        E.push({ type: 'efeito', playerId, id: 'eco_fechada', nivel: Mods.nivel(player, 'eco') });
+        S.bannerText = `${player.name} virou ${chosen.label}${chosen.isJoker ? '' : chosen.suit}, que não servia: com o Eco, a carta foi para a mão e a vez passou.`;
+        advance(S, E, false, { kind: 'PASS', actorId: player.id });
       } else if (Mods.redeSalva(S, player, chosen)) {
         // Rede de Segurança: a carta volta (agora conhecida) e a pessoa escolhe outra
         player.closed.splice(cIdx, 0, chosen);

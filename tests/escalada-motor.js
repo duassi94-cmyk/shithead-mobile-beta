@@ -642,6 +642,35 @@ window.EscaladaMotor = (() => {
       ok(Core.apply(S, 'eu', { type: 'PLAY_CARDS', handIds: [], openIds: [eu.open[0].id] }).ok && eu.closed.length === 2, 'Espiada: a aberta sozinha vale e a fechada fica no lugar');
     }
 
+    // Eco com cartas fechadas: na vez extra, a fechada desconhecida que não serve vai para a
+    // mão e a vez passa (sem recolher); a espiada e a fora da vez extra seguem a regra normal
+    {
+      const montar = (espiar) => {
+        const S = mesa(comMods({ eco: 1 }));
+        const eu = P(S, 'eu');
+        S.deck = []; eu.hand = []; eu.open = []; eu.closed = cartas(8, 4, 12); S.discard = cartas(5, 8);
+        if (espiar) eu.closed[1].espiada = true;
+        Core.apply(S, 'eu', { type: 'PLAY_BLIND', cardId: eu.closed[0].id }); // 8 sobre 8: Eco
+        return { S, eu };
+      };
+      const a = montar(false);
+      ok(a.S.ecoPendente === 'eu', 'Eco fechada: 8 virado sobre 8 abre a vez extra');
+      const quatro = a.eu.closed.find(c => c.val === 4);
+      const r = Core.apply(a.S, 'eu', { type: 'PLAY_BLIND', cardId: quatro.id });
+      ok(r.ok && a.eu.hand.length === 1 && a.eu.hand[0].val === 4 && a.S.discard.length === 3 && a.S.players[a.S.turnIdx].id === 'b1' && a.eu.closed.length === 1,
+        'Eco fechada: o 4 que não serve vai para a mão, o monte fica e a vez passa', { mao: a.eu.hand.map(c => c.val), monte: a.S.discard.length });
+      ok(/foi para a mão/.test(a.S.bannerText) && r.events.some(e => e.type === 'turnLog' && e.entry.action === 'ECO_BLIND_MISS'), 'Eco fechada: aviso e log');
+      const b = montar(true);
+      const q2 = b.eu.closed.find(c => c.val === 4);
+      Core.apply(b.S, 'eu', { type: 'PLAY_BLIND', cardId: q2.id });
+      ok(b.eu.hand.length === 4 && b.S.discard.length === 0, 'Eco fechada: a espiada que não serve segue a regra normal (recolhe o monte)', b.eu.hand.map(c => c.val));
+      const S3 = mesa(comMods({ eco: 1 }));
+      const e3 = P(S3, 'eu');
+      S3.deck = []; e3.hand = []; e3.open = []; e3.closed = cartas(4, 12); S3.discard = cartas(8);
+      Core.apply(S3, 'eu', { type: 'PLAY_BLIND', cardId: e3.closed[0].id });
+      ok(e3.hand.length === 2 && S3.discard.length === 0, 'Eco fechada: fora da vez extra, a fechada que não serve recolhe o monte normalmente');
+    }
+
     // Eco: a jogada extra é opcional (PASS_TURN)
     {
       const S = mesa(comMods({ eco: 1 }));
