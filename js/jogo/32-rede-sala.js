@@ -253,6 +253,7 @@
         joinRoomCode = '';
         if (hostConn) hostConn.__stale = true;
         setGuestLobbyMode(false);
+        garantirModoLocal(); // não entrou: volta a ser dono da própria mesa
         if (currentView === 'room') showView('home', { replace: true });
       } else if (data.type === 'LOBBY_LOCK') {
         const el = document.getElementById('join-net-status');
@@ -324,7 +325,9 @@
         nlog('room_full');
         setNetStatus('join-net-status', 'A sala está cheia (6 jogadores).', 'error');
         joinRoomCode = '';
+        if (hostConn) hostConn.__stale = true;
         setGuestLobbyMode(false);
+        garantirModoLocal(); // não entrou: volta a ser dono da própria mesa
         if (currentView === 'room') showView('home', { replace: true });
       }
     }

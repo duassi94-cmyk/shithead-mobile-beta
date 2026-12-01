@@ -273,6 +273,33 @@
       renderLobbySlots();
     }
 
+    /* Partida local (bots, tutorial, Escalada) só começa com este aparelho como dono da mesa.
+       Uma tentativa de entrar numa sala que falhou (não encontrada, cheia, trancada, erro de
+       conexão) deixava isHost = false sem conexão nenhuma: a partida local ficava sem dono
+       (bots parados; troca e jogada que não iam a lugar nenhum; "Jogar contra bots" e
+       "Tutorial" sem resposta). Relato do iPhone, 2026-12-01. Aqui volta ao modo local; só
+       recusa (com aviso) se há de fato uma sala online: convidado conectado ao host ou
+       esperando ele voltar. */
+    function garantirModoLocal() {
+      if (isHost) return true;
+      const conectado = !!(hostConn && hostConn.open && !hostConn.__stale);
+      if (conectado || (joinRoomCode && waitingHostReturn())) {
+        showInvalidWarning('Você está numa sala online: saia dela para jogar sozinho.');
+        return false;
+      }
+      nlog('local_mode_restored', { hadConn: !!hostConn });
+      joinRoomCode = '';
+      hostLostAt = 0;
+      clearTimeout(reconnectTimer);
+      if (hostConn) { hostConn.__stale = true; try { hostConn.close(); } catch (e) {} }
+      if (myPeer) { try { myPeer.destroy(); } catch (e) {} }
+      hostConn = null;
+      myPeer = null;
+      resetToLocalLobby();
+      setGuestLobbyMode(false);
+      return true;
+    }
+
     function kickPlayer(pid) {
       nlog('kick', { pid: shortId(pid) });
       clientConns.filter(c => c.__playerId === pid).forEach(c => {

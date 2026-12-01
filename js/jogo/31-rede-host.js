@@ -461,6 +461,7 @@
           }
           joinRoomCode = ''; // a sala não existe (mais): tentar de novo é pelo botão Entrar
           setGuestLobbyMode(false);
+          garantirModoLocal(); // volta a ser dono da própria mesa (senão a partida local fica sem dono)
           if (gaveUp) {
             G = null;
             showLobbyAfterGame();

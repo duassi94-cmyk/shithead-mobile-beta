@@ -271,7 +271,7 @@
     });
 
     document.getElementById('btn-tutorial').addEventListener('click', () => {
-      if (!isHost) return;
+      if (!garantirModoLocal()) return;
       if (clientConns.length > 0) {
         showInvalidWarning('O tutorial é só para você: feche a sala online antes.');
         return;

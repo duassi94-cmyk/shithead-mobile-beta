@@ -144,7 +144,7 @@
 
     // Jogar contra bots: começa na hora, com os lugares e as regras guardados
     document.getElementById('btn-play-bots').addEventListener('click', () => {
-      if (!isHost || inRoom()) return;
+      if (!garantirModoLocal() || inRoom()) return;
       SoundEngine.init();
       while (lobbySlots.length < 3) document.getElementById('btn-add-bot').click();
       startNewMatch(false, 'normal');
