@@ -936,6 +936,20 @@ html[data-hand="left"] #screen-game.active {
   animation: fxFire 1.4s ease-out forwards;
 }
 @keyframes fxFire { 0% { opacity: 0; } 15%, 70% { opacity: 1; } 100% { opacity: 0; } }
+/* Chamas (queima que não é de um 10): 3 labaredas do ícone #i-fire, a do meio maior,
+   tremulando fora de compasso. Só transform e opacity. */
+#screen-game .fx-chamas { display: flex; align-items: flex-end; justify-content: center; gap: 0; padding-bottom: 18%; }
+#screen-game .fx-chama {
+  width: calc(var(--pile-cw) * 0.55); height: calc(var(--pile-cw) * 0.55);
+  fill: #ff8a1f; stroke: #ffd27a; stroke-width: 1.4; stroke-linejoin: round;
+  filter: drop-shadow(0 0 10px rgba(255, 120, 20, 0.9));
+  transform-origin: 50% 100%;
+  animation: fxChama 0.42s ease-in-out infinite alternate;
+}
+#screen-game .fx-chama-1 { width: calc(var(--pile-cw) * 0.9); height: calc(var(--pile-cw) * 0.9); margin: 0 -8%; animation-duration: 0.36s; }
+#screen-game .fx-chama-0 { animation-delay: -0.2s; }
+#screen-game .fx-chama-2 { animation-delay: -0.1s; }
+@keyframes fxChama { 0% { transform: scaleY(0.88) scaleX(1.04) rotate(-3deg); } 100% { transform: scaleY(1.12) scaleX(0.95) rotate(3deg); } }
 @keyframes fxPop {
   0% { opacity: 0; transform: scale(0.4); }
   22% { opacity: 1; transform: scale(1.12); }
@@ -1053,6 +1067,7 @@ html:not([data-panel="off"]) .board-overlay .card-box::before { content: none; }
   #screen-game .player-zone.fx-catch, #screen-game .hud.fx-turn, #screen-game .hud-dir.fx-spin,
   #screen-game .discard-stack.fx-thump, #screen-game .felt.fx-burn .discard-stack { animation: none; }
   #screen-game .fx-pop { animation: fxFade 1.2s linear forwards; }
+  #screen-game .fx-chama { animation: none; } /* chamas paradas: só aparecem e somem */
   .coach-target { animation: none; }
   .lobby-view.active, #screen-game.active { animation: fxFadeIn 0.15s linear; }
   .board-overlay.show .card-box { animation: none; }

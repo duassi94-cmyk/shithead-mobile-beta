@@ -111,16 +111,20 @@
 
     // Carta simplificada: valor grande no canto (o que aparece com as cartas sobrepostas),
     // naipe grande no centro e um selo pequeno nas cartas especiais (2, 7, 10, Coringa)
-    function powerIcon(card) {
+    // dono (opcional): quem tem a carta. No Escalada o ícone segue as regras dessa pessoa:
+    // o 10 do alvo do Coveiro não queima (sem 🔥) e o 9 com Nove Ardente queima (🔥)
+    function powerIcon(card, dono = null) {
       const r = (G && G.rules) || {};
+      const esc = !!(dono && G && G.escalada);
       if (card.isJoker) return r.pjoker === false ? '' : '🔄';
       if (card.val === 15 && r.p2 !== false) return '↺';
-      if (card.val === 10 && r.p10 !== false) return '🔥';
+      if (card.val === 10 && r.p10 !== false) return esc && Mods.dezSemPoder(G, dono) ? '' : '🔥';
+      if (card.val === 9 && esc && Mods.podeUsar(dono, 'nove_ardente')) return '🔥';
       if (card.val === 7 && r.p7 !== false) return '↓';
       return '';
     }
 
-    function createCardDOM(card, isFaceDown = false) {
+    function createCardDOM(card, isFaceDown = false, dono = null) {
       const el = document.createElement('div');
       if (isFaceDown || !card || card.hidden) {
         el.className = 'playing-card card-back';
@@ -128,7 +132,7 @@
       }
       const isFace = !card.isJoker && card.val >= 11 && card.val <= 13;
       el.className = 'playing-card' + (card.isRed ? ' red' : '') + (Mesa.suitCode(card.suit) ? ' suit-' + Mesa.suitCode(card.suit) : '') + (card.isJoker ? ' joker-card' : '') + (isFace ? ' face-card' : '');
-      const icon = powerIcon(card);
+      const icon = powerIcon(card, dono);
       const badge = icon ? `<div class="card-power">${icon}</div>` : '';
       if (card.isJoker) {
         el.innerHTML = `
@@ -221,7 +225,7 @@
         const land = 300 + Math.max(0, n - 1) * 55;
         setTimeout(() => {
           Efeitos.pousar(n, fx.isMe);
-          if (fx.sfxTag === 'BURN10') Efeitos.queimar();
+          if (fx.sfxTag === 'BURN10') { const c0 = (fx.cards || [])[0]; Efeitos.queimar(!!(c0 && !c0.isJoker && c0.val === 10)); }
           else if (fx.sfxTag === 'POWER2') Efeitos.dois();
           else if (fx.sfxTag === 'POWER7') Efeitos.sete();
           else if (fx.sfxTag === 'JOKER') Efeitos.coringa(G ? G.direction : 1);
@@ -2870,7 +2874,7 @@
             isDragging = true;
             SoundEngine.select();
             domEl.classList.add('dragging-source');
-            ghostEl = createCardDOM(card, sourceType === 'closed');
+            ghostEl = createCardDOM(card, sourceType === 'closed', me);
             ghostEl.classList.add('drag-ghost');
 
             let dragCount = 1;
@@ -3362,7 +3366,7 @@
         const key = c.isJoker ? 'J' : c.val;
         const g = groups.find(x => x.key === key);
         if (g) { g.n++; if (!c.isJoker && c.suit !== g.suit) g.mixed = true; }
-        else groups.push({ key, val: c.val, label: c.isJoker ? '★' : c.label, suit: c.isJoker ? '' : c.suit, joker: !!c.isJoker, red: !c.isJoker && c.isRed, n: 1, mixed: false, power: powerIcon(c) });
+        else groups.push({ key, val: c.val, label: c.isJoker ? '★' : c.label, suit: c.isJoker ? '' : c.suit, joker: !!c.isJoker, red: !c.isJoker && c.isRed, n: 1, mixed: false, power: powerIcon(c, me) });
       });
       Mesa.summary(fan, groups, hideHand && n > 0);
       layoutSummary(fan, hideHand && n > 0 ? 1 : groups.length);
@@ -3496,7 +3500,7 @@
         return Mesa.cardSpoken(card) + (sourceType === 'open' ? ', na sua mesa' : '') + (cls.includes('playable') ? ', pode jogar' : '');
       };
       const item = (card, sourceType, cls, n = 0) => ({
-        card, cls, power: powerIcon(card),
+        card, cls, power: powerIcon(card, me),
         a11y: spectator ? null : { label: spokenOf(card, sourceType, cls, n), pressed: sourceType === 'closed' ? null : cls.includes('selected') },
         bind: (el) => bindCard(el, { card, sourceType, me, isMyTurn, off: spectator })
       });

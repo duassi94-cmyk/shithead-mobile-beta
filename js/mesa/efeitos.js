@@ -46,6 +46,19 @@ function aviso(texto, tipo, ms = 1300) {
   setTimeout(() => el.remove(), ms + 100);
 }
 
+// Chamas no meio do feltro (queima que não é de um 10: 9 do Nove Ardente, Trinca Fatal,
+// 4 iguais que queimam, Escudo de Monte). Ícone do sprite (#i-fire), sem texto.
+function chamas(ms = 1400) {
+  const felt = $('center-drop-zone');
+  if (!felt) return;
+  const el = document.createElement('div');
+  el.className = 'fx-pop fx-pop-fire fx-chamas';
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = [0, 1, 2].map(i => `<svg class="fx-chama fx-chama-${i}" viewBox="0 0 24 24"><use href="#i-fire"/></svg>`).join('');
+  felt.appendChild(el);
+  setTimeout(() => el.remove(), ms + 100);
+}
+
 // Tremor leve da mesa (nunca com "reduzir movimento")
 function tremer(forte = false) {
   if (reduced()) return;
@@ -59,10 +72,11 @@ const Efeitos = {
     if (n > 1) aviso('×' + n, 'mult', 900);
     if (minha) vibrar(n > 1 ? 'jogar_varias' : 'jogar');
   },
-  // 10: chama sobe, o monte some em brasa, a mesa treme de leve
-  queimar() {
+  // Queima: o monte some em brasa e a mesa treme de leve. Com um 10, salta "10!";
+  // nas outras queimas (9, Trinca, iguais, Escudo), chamas no lugar do texto
+  queimar(dez = true) {
     pulsar($('center-drop-zone'), 'fx-burn', 1500);
-    aviso('10!', 'fire', 1400);
+    if (dez) aviso('10!', 'fire', 1400); else chamas(1400);
     tremer();
     vibrar('queima_10');
   },
