@@ -43,16 +43,21 @@ window.EscaladaRun = (() => {
       const p = (n) => Escalada.curva(r, n).map(b => b.persona + (b.boss ? ':' + b.boss : '') + (b.nTracos ? '+' + b.nTracos : '')).join(',');
       ok(p(1) === 'easy,easy' && p(3) === 'easy,medium', 'curva 1–4', [p(1), p(3)]);
       ok(p(5) === 'medium:coveiro,easy' && p(10) === 'medium:rainha,medium', 'curva: bosses 5 e 10', [p(5), p(10)]);
-      ok(p(8) === 'medium+1,medium+1' && p(11) === 'medium+2,medium+2,hard+2' && p(16) === 'hard+3,hard+3,hard+3', 'curva: traços a partir da 8 (1, 2 na 11, 3 na 16) e 3 bots a partir da 11', [p(8), p(11), p(16)]);
-      ok(p(15) === 'hard:barao+1,medium,medium' && p(20) === 'hard:espelho+2,hard,hard', 'curva: bosses 15 e 20 (com 1 e 2 traços)', [p(15), p(20)]);
-      ok(p(21) === 'hard+4,hard+4,hard+4' && p(26) === 'hard+5,hard+5,hard+5' && p(41) === 'hard+5,hard+5,hard+5', 'curva: 4 traços da 21, 5 (todos) da 26 em diante', [p(21), p(26), p(41)]);
+      ok(p(8) === 'medium+1,medium+1' && p(11) === 'medium+3,medium+3,hard+3' && p(16) === 'hard+4,hard+4,hard+4', 'curva: traços a partir da 8 (1, 3 na 11, 4 na 16) e 3 bots a partir da 11', [p(8), p(11), p(16)]);
+      ok(p(15) === 'hard:barao+2,medium,medium' && p(20) === 'hard:espelho+3,hard,hard', 'curva: bosses 15 e 20 (com 2 e 3 traços)', [p(15), p(20)]);
+      ok(p(21) === 'hard+5,hard+5,hard+5' && p(26) === 'hard+5,hard+5,hard+5' && p(41) === 'hard+5,hard+5,hard+5', 'curva: 5 traços (todos) da 21 em diante', [p(21), p(26), p(41)]);
       let nunca1x1 = true;
       for (let n = 1; n <= 80; n++) if (Escalada.curva(r, n).length < 2) nunca1x1 = false;
       ok(nunca1x1, 'curva: nunca duelo 1 contra 1 (sempre 2 bots ou mais)');
       let repete = false;
       for (let n = 25; n <= 200; n += 5) if (Escalada.bossDaPartida(r, n) === Escalada.bossDaPartida(r, n - 5)) repete = true;
       ok(!repete, 'curva: da 25 em diante o boss nunca repete o anterior');
-      ok(Escalada.curva(r, 30)[0].nTracos === 4, 'curva: boss da 30 tem 4 traços');
+      ok(Escalada.curva(r, 30)[0].nTracos === 5, 'curva: boss da 30 tem 5 traços');
+      // Nível dos traços: 5 partidas adiantado (I até a 10, II da 11 à 20, III da 21)
+      const nivelTraco = (N) => { const m = Escalada.montarPartida({ ...nova(), partida: N }); const j = m.escalada.jogadores.b1;
+        return j.tracos.map(t => j.mods[Mods.porId(t).melhoria]); };
+      ok(nivelTraco(9).every(n => n === 1) && nivelTraco(11).every(n => n === 2) && nivelTraco(21).every(n => n === 3),
+        'curva: traços no nível I até a 10, II da 11, III da 21', [nivelTraco(9), nivelTraco(11), nivelTraco(21)]);
       const sem7 = nova({ regras: { ...CASA, p7: false } });
       const seq = [5, 10, 15, 20].map(n => Escalada.bossDaPartida(sem7, n));
       ok(!seq.includes('rainha') && new Set(seq).size === 3, 'curva: sem o 7, a Rainha sai e nenhum boss repete entre os 3 que sobram', seq);
@@ -189,15 +194,15 @@ window.EscaladaRun = (() => {
       const copias = (N) => { r.partida = N; const m = Escalada.montarPartida(r); return m.slots.filter(s => s.type === 'bot').map(s => m.escalada.jogadores[s.id].copiadas); };
       ok(copias(9).every(c => c.length === 0), 'cópia: até a partida 10, os bots não copiam');
       const c11 = copias(11);
-      ok(c11.length === 3 && c11.every(c => c.length === 2 && c.every(id => build[id])), 'cópia: da 11, cada bot copia 1/3 das suas melhorias (2 de 6)', c11);
+      ok(c11.length === 3 && c11.every(c => c.length === 4 && c.every(id => build[id])), 'cópia: da 11, cada bot copia 2/3 das suas melhorias (4 de 6)', c11);
       r.partida = 11;
       const m11 = Escalada.montarPartida(r);
       ok(m11.slots.filter(s => s.type === 'bot').every(s => m11.escalada.jogadores[s.id].copiadas.every(id => m11.escalada.jogadores[s.id].mods[id] >= build[id])), 'cópia: no seu nível');
-      ok(copias(15).every(c => c.length === 0), 'cópia: na partida de boss, ninguém copia');
+      ok(copias(15).every(c => c.length === 4), 'cópia: na partida de boss, o boss e os capangas também copiam', copias(15));
       const forte = { ...nova(), build, reliquias: ['catalisador', 'escudo_de_monte', 'reflexo', 'coroa_gelada', 'heranca', 'lapide', 'pa_do_coveiro'] };
-      ok(Escalada.pressao(forte, 15) === 14 && Escalada.curva(forte, 15)[0].nTracos === 1 + 2 && Escalada.curva(forte, 15)[0].nivelExtra === 1,
-        'boss: +1 traço a cada 5 de pressão e traços 1 nível acima com 10', Escalada.curva(forte, 15)[0]);
-      ok(Escalada.curva({ ...nova(), build }, 15)[0].nTracos === 1, 'boss: sem pressão, só os traços da curva');
+      ok(Escalada.pressao(forte, 15) === 14 && Escalada.curva(forte, 15)[0].nTracos === 2 + 3 && Escalada.curva(forte, 15)[0].nivelExtra === 1,
+        'boss: +1 traço a cada 4 de pressão e traços 1 nível acima com 10', Escalada.curva(forte, 15)[0]);
+      ok(Escalada.curva({ ...nova(), build }, 15)[0].nTracos === 2, 'boss: sem pressão, só os traços da curva');
       // Raridade: com 30 de pressão, Comum cai de ~60% para ~30% das ofertas (build vazia: toda melhoria chega no nível sorteado)
       const comum = (rels) => { let c = 0, t = 0; for (let i = 0; i < 1500; i++) Escalada.sortearOferta({ ...nova({ semente: hex() }), partida: 11, reliquias: rels }).opcoes.forEach(o => { t++; if (o.nivel === 1) c++; }); return c / t; };
       const semP = comum([]), comP = comum(Array.from({ length: 20 }, (_, i) => 'r' + i));

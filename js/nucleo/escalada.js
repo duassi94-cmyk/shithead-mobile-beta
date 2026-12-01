@@ -94,18 +94,19 @@ function curva(run, partida) {
     const P = pressao(run, partida);
     const bossP = partida === 5 || partida === 10 ? 'medium' : 'hard';
     const capangas = partida === 5 ? ['easy'] : partida === 10 ? ['medium'] : partida === 15 ? ['medium', 'medium'] : ['hard', 'hard'];
-    // Boss: traços a partir do 15 (1 no 15, 2 no 20, 3 no 25...), mais 1 a cada 5 pontos
+    // Boss: traços a partir do 15 (2 no 15, 3 no 20, 4 no 25...), mais 1 a cada 4 pontos
     // de pressão da sua build; com 10 de pressão, os traços dele sobem 1 nível
-    const nTracosBoss = Math.min(5, (partida >= 15 ? Math.floor((partida - 10) / 5) : 0) + Math.floor(P / 5));
+    // (curva v9, 2026-12-01: o fim da run estava fácil demais)
+    const nTracosBoss = Math.min(5, (partida >= 15 ? Math.floor((partida - 5) / 5) : 0) + Math.floor(P / PRESSAO_POR_TRACO));
     return [{ persona: bossP, nTracos: nTracosBoss, boss: id, nivelExtra: P >= 10 ? 1 : 0 }, ...bots(capangas)];
   }
   if (partida <= 2) return bots(['easy', 'easy']);
   if (partida <= 4) return bots(['easy', 'medium']);
   if (partida <= 7) return bots(['medium', 'medium']);
   if (partida <= 9) return bots(['medium', 'medium'], 1);
-  if (partida <= 14) return bots(['medium', 'medium', 'hard'], 2);
-  if (partida <= 19) return bots(['hard', 'hard', 'hard'], 3);
-  return bots(['hard', 'hard', 'hard'], Math.min(5, 4 + Math.floor((partida - 21) / 5)));
+  if (partida <= 14) return bots(['medium', 'medium', 'hard'], 3);
+  if (partida <= 19) return bots(['hard', 'hard', 'hard'], 4);
+  return bots(['hard', 'hard', 'hard'], 5);
 }
 
 /* ---- Run ---------------------------------------------------------------------- */
@@ -144,13 +145,13 @@ function montarPartida(run, { euId = 'eu', euComoBot = false, personaEu = 'hard'
     const tracos = [];
     const pool = TRACOS_BASICOS.slice();
     for (let t = 0; t < Math.min(b.nTracos, pool.length); t++) tracos.push(pool.splice(rng.int(pool.length), 1)[0]);
-    const mods = Mods.modsDeTracos(tracos, N + (b.nivelExtra ? 10 : 0));
-    // Mesas comuns da 11 em diante: cada bot copia 1/3 das suas melhorias, no seu nível
-    // ("a mesa aprende os seus truques"), para a build não virar bola de neve
+    const mods = Mods.modsDeTracos(tracos, N + ADIANTO_TRACO + (b.nivelExtra ? 10 : 0));
+    // Da partida 11 em diante (boss incluído): cada bot copia 2/3 das suas melhorias, no
+    // seu nível ("a mesa aprende os seus truques"), para a build não virar bola de neve
     const copiadas = [];
-    if (!ehBoss(N) && N >= COPIA_DESDE) {
+    if (N >= COPIA_DESDE) {
       const minhas = Object.keys(run.build).filter(x => run.build[x] > 0);
-      const k = Math.floor(minhas.length / 3);
+      const k = Math.floor(minhas.length / FRACAO_COPIA);
       for (let t = 0; t < k; t++) {
         const x = minhas.splice(rng.int(minhas.length), 1)[0];
         mods[x] = Math.max(mods[x] || 0, run.build[x]);
@@ -247,6 +248,9 @@ const RARIDADE_DO_NIVEL = { 1: 'comum', 2: 'incomum', 3: 'raro' };
    Pressão: só depois do boss 10, o que passar de 10 pontos de poder. Ela deixa o boss
    mais forte (curva) e as ofertas mais raras, aos poucos (balanceamento da A5). */
 const COPIA_DESDE = 11;
+const FRACAO_COPIA = 1.5;    // cada bot copia 2/3 das suas melhorias (1/FRACAO_COPIA), também no boss
+const PRESSAO_POR_TRACO = 4; // o boss ganha +1 traço a cada PRESSAO_POR_TRACO pontos de pressão
+const ADIANTO_TRACO = 5;     // os traços sobem de nível 5 partidas antes (II da 11, III da 21)
 const PODER_LIVRE = 10;
 function poder(run) {
   return Object.values(run.build || {}).reduce((a, n) => a + n, 0) + 2 * (run.reliquias || []).length;

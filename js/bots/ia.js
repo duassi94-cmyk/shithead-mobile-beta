@@ -226,6 +226,11 @@ const AIEngine = (() => {
           score = level >= 2 || stalled ? jokerScore(state, bot, botIdx, 1, fromHand) : 100;
         }
 
+        // Eco (modo Escalada): cobrir o topo com o mesmo valor dá jogada extra
+        const topo = state.discard.length ? state.discard[state.discard.length - 1] : null;
+        if (state.escalada && Mods.nivel(bot, 'eco') && topo && !topo.isJoker && !sample.isJoker
+          && sample.val === topo.val && sample.val !== 15) score -= 6;
+
         // Jogada que termina todas as minhas cartas = ótimo
         if (deckEmpty && allOfRank.length === totalCards(bot)) score -= 200;
       }

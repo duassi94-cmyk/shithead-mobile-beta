@@ -573,7 +573,7 @@ window.EscaladaMotor = (() => {
       ok(S2.rasteira === null, 'Rasteira: jogar um 2 (de novo) não arma a Rasteira');
     }
 
-    // ---- Experimentais (C1): Eco, Xeque e Revide -------------------------------------
+    // ---- C1: Eco, Xeque e Revide (andar 1 desde 2026-12-01) ------------------------------
     // ♦ Eco: mesmo valor da carta do topo → joga de novo (II/III: livre; III: Marca o próximo)
     for (const n of [1, 2, 3]) {
       const S = mesa(comMods({ eco: n }));
@@ -584,6 +584,7 @@ window.EscaladaMotor = (() => {
       ok(RulesEngine.isCardPlayable(S, eu.hand.find(c => c.val === 5)) === (n >= 2), `Eco ${'I'.repeat(n)}: a jogada extra ${n >= 2 ? 'é' : 'não é'} livre`);
       ok(Mods.temEstado(P(S, 'b1'), 'marcado') === (n === 3), `Eco ${'I'.repeat(n)}: ${n === 3 ? '' : 'não '}Marca o próximo`);
       ok(r.events.some(e => e.type === 'efeito' && e.id === 'eco'), `Eco ${'I'.repeat(n)}: evento do efeito`);
+      ok(/Eco: Eu joga de novo/.test(S.bannerText) && /livre/.test(S.bannerText) === (n >= 2), `Eco ${'I'.repeat(n)}: aviso na mesa`, S.bannerText);
     }
     {
       const S = mesa(comMods({ eco: 3 }));
@@ -621,6 +622,7 @@ window.EscaladaMotor = (() => {
       const a = xeque(1, [4, 4, 5, 6]); // monte de 5 com o K
       ok(a.queimadas === 1 && !a.eu.hand.some(c => c.val === 5), 'Xeque I: monte de 5 → queima a menor carta (o 5)', a.eu.hand.map(c => c.val));
       ok(a.r.events.some(e => e.type === 'efeito' && e.id === 'xeque'), 'Xeque: evento do efeito');
+      ok(/Xeque: Eu queimou a menor carta/.test(a.S.bannerText), 'Xeque: aviso na mesa', a.S.bannerText);
       ok(xeque(1, [4]).queimadas === 0, 'Xeque I: monte de 2 não dispara');
       ok(xeque(2, [4]).queimadas === 1, 'Xeque II: qualquer monte → queima 1');
       ok(xeque(3, [4]).queimadas === 1, 'Xeque III: monte pequeno → queima 1');
@@ -658,6 +660,7 @@ window.EscaladaMotor = (() => {
         if (S.players[S.turnIdx].id === 'eu') seguidas++;
       }
       ok(seguidas === n, `Revide ${'I'.repeat(n)}: joga em seguida ${n}x por partida`, seguidas);
+      if (n === 1) { vez(S, 'eu'); const R2 = mesa(comMods({ revide: 1 })); const e2 = P(R2, 'eu'); e2.hand = cartas(4); R2.discard = cartas(14); Core.apply(R2, 'eu', { type: 'PICKUP_PILE' }); ok(/Eu revida e joga em seguida/.test(R2.bannerText), 'Revide: aviso na mesa', R2.bannerText); }
     }
     {
       const S = mesa(comMods({ revide: 1 }));
@@ -924,7 +927,8 @@ window.EscaladaMotor = (() => {
      melhorias do andar 1 sorteadas, em níveis sorteados (comMelhorias), relíquias e
      traços sorteados, e 40% das partidas têm um boss com a regra fixa (comReliquias). */
   const ANDAR1 = ['nove_ardente', 'trinca_fatal', 'ponta_de_faca', 'coracao_quente', 'seguro_de_monte', 'rede_de_seguranca',
-    'bolso_fundo', 'dois_na_manga', 'olho_magico', 'sete_afiado', 'gelo_fino', 'rasteira'];
+    'bolso_fundo', 'dois_na_manga', 'olho_magico', 'sete_afiado', 'gelo_fino', 'rasteira',
+    'eco', 'xeque', 'revide']; // C1: entraram no andar 1 em 2026-12-01
   const RELIQ = ['talisma_espadas', 'talisma_copas', 'talisma_ouros', 'talisma_paus', 'coringa_particular', 'catalisador', 'escudo_de_monte',
     'pa_do_coveiro', 'lapide', 'cetro_de_gelo', 'coroa_gelada', 'bolsa_do_barao', 'heranca', 'caco_de_espelho', 'reflexo'];
   const TRACOS = ['acumulador', 'incendiario', 'trapaceiro', 'teimoso', 'sortudo'];

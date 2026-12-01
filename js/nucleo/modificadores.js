@@ -77,12 +77,14 @@ const MELHORIAS = [
   m('coracao_quente', '♥', 1, 'Coração Quente', ['Começa a partida com 2 🛡️', '3 🛡️', '3 🛡️, e gastar um Escudo também tira seus estados'], 'A2'),
   m('seguro_de_monte', '♥', 1, 'Seguro de Monte', ['2x por partida: ao recolher, leva só a metade de cima', '3x', '4x'], 'A2'),
   m('rede_de_seguranca', '♥', 1, 'Rede de Segurança', ['1x por partida: se a carta fechada não servir, ela volta e você escolhe outra', '2x', '2x, e você espia 1 fechada no começo'], 'A2'),
+  m('revide', '♥', 1, 'Revide', ['1x por partida: depois de recolher o monte, você joga em seguida', '2x por partida', '3x por partida'], 'C1'),
   m('troco', '♥', 2, 'Troco', ['Quando você recolhe o monte, quem jogou a carta de cima recebe 1 carta da sua mão, à sua escolha', '2 cartas', '3 cartas'], 'B1'),
   m('folego_longo', '♥', 2, 'Fôlego Longo', ['Vencer um boss recupera +1 vida extra', 'E escapar em 1º tem 25% de chance de recuperar 1 vida', 'E +1 vida máxima'], 'B1'),
   m('coracao_de_pedra', '♥', 3, 'Coração de Pedra', ['Você **nunca recolhe mais de 5 cartas**: as que passarem disso são queimadas. *Precisa de Seguro de Monte + Troco.*'], 'B1'),
   // ♦ Ouros: mão cheia
   m('bolso_fundo', '♦', 1, 'Bolso Fundo', ['Começa a partida com T+1 cartas na mão', '**Seu T +1**', '**Seu T +2**'], 'A2'),
   m('dois_na_manga', '♦', 1, 'Dois na Manga', ['Começa com um 2 extra na mão', 'Um 2 e um 10 extras', 'Dois 2 e um 10 extras'], 'A2', { p2: true }, 0.3), // peso 0,3: vale +10 a +18 pontos, então fica mais rara (A5)
+  m('eco', '♦', 1, 'Eco', ['Jogar o mesmo valor da carta do topo deixa você jogar de novo', 'E a jogada extra é livre (qualquer carta, como depois do 2)', 'Livre, e o próximo jogador fica 🎯 Marcado'], 'C1'),
   m('olho_magico', '♦', 1, 'Olho Mágico', ['Na preparação, espia 1 carta fechada', 'Espia 2', 'Espia as 3'], 'A2'),
   m('troca_ousada', '♦', 2, 'Troca Ousada', ['Na preparação, troca 1 carta fechada com uma da mão', '2 trocas', '3 trocas'], 'B1'),
   m('avalanche', '♦', 2, 'Avalanche', ['Jogar 2 iguais ou mais deixa o próximo ⚓ Sobrecarregado', 'Sobrecarregado com +2', 'Todos os bots ficam Sobrecarregados'], 'B1'),
@@ -91,6 +93,7 @@ const MELHORIAS = [
   m('sete_afiado', '♣', 1, 'Sete Afiado', ['Seu 7 exige 5 ou menos', '4 ou menos', '3 ou menos'], 'A2', { p7: true }),
   m('gelo_fino', '♣', 1, 'Gelo Fino', ['Seu 7 deixa o próximo ❄️ Gelado', 'Seus 7 e 8 gelam', 'Qualquer especial seu (2, 7, 10, Coringa) gela'], 'A2'),
   m('rasteira', '♣', 1, 'Rasteira', ['Se o próximo jogador recolhe o monte logo depois da sua jogada, fica ✂️ Desfalcado por 3 vezes', 'Desfalcado até o baralho acabar', 'Desfalcado até o baralho acabar e ❄️ Gelado'], 'A2'),
+  m('xeque', '♣', 1, 'Xeque', ['Se o próximo jogador recolhe um monte de 5 cartas ou mais logo depois da sua jogada, você queima sua menor carta', 'Qualquer monte', 'Qualquer monte, e queima 2 se o monte tinha 8 cartas ou mais'], 'C1'),
   m('mao_do_ladrao', '♣', 2, 'Mão do Ladrão', ['1x por partida: troca uma carta da sua mão por uma carta aberta de um bot', '2x', '2x, ou troca às cegas com uma carta da mão do bot'], 'B1'),
   m('interrogatorio', '♣', 2, 'Interrogatório', ['Bots ❄️ ou ✂️ mostram 1 carta da mão para você', '2 cartas', 'A mão inteira'], 'B1'),
   m('inverno', '♣', 3, 'Inverno', ['Todos os bots começam a partida ❄️ Gelados, e o 7 **de qualquer um** obedece ao seu Sete Afiado. *Precisa de Sete Afiado + Gelo Fino.*'], 'B1')
@@ -147,6 +150,18 @@ const AJUDA = {
   rasteira: {
     explica: 'Pune quem não consegue responder à sua jogada: Desfalcado completa a mão com 1 carta a menos (menos opções).',
     niveis: ['Se o próximo jogador recolher o monte logo depois da sua jogada, ele fica Desfalcado por 3 vezes.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, ele fica Desfalcado até o baralho acabar.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, ele fica Desfalcado até o baralho acabar e também Gelado.']
+  },
+  eco: {
+    explica: 'Premia cobrir o topo com o mesmo valor (acontece em cerca de 1 a cada 8 jogadas): você se livra de mais cartas na mesma vez.',
+    niveis: ['Quando você joga o mesmo valor da carta do topo, joga de novo (a carta seguinte precisa servir no monte).', 'Quando você joga o mesmo valor da carta do topo, joga de novo, e essa jogada extra é livre: qualquer carta serve, como depois do 2.', 'Quando você joga o mesmo valor da carta do topo, joga de novo com jogada livre, e o próximo jogador fica Marcado.']
+  },
+  xeque: {
+    explica: 'Premia a carta que o próximo não consegue responder: quando ele recolhe, você se livra de uma carta. O 2, o 10 e o Coringa são guardados, e a sua última carta nunca é queimada.',
+    niveis: ['Se o próximo jogador recolher um monte de 5 cartas ou mais logo depois da sua jogada, você queima a sua menor carta.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, você queima a sua menor carta.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, você queima a sua menor carta, ou as 2 menores se o monte tinha 8 cartas ou mais.']
+  },
+  revide: {
+    explica: 'Depois de recolher, você não espera a volta: joga logo em seguida, com o monte vazio, e pode se livrar do que acabou de pegar.',
+    niveis: ['1 vez por partida: depois de recolher o monte, você joga em seguida.', '2 vezes por partida: depois de recolher o monte, você joga em seguida.', '3 vezes por partida: depois de recolher o monte, você joga em seguida.']
   },
   // Estados e escudo
   marcado: { explica: 'Se recolher o monte enquanto Marcado, quem marcou queima a carta mais baixa da própria mão. Dura até recolher ou até o monte ser queimado 2 vezes.' },
@@ -254,16 +269,9 @@ const BOSSES = [
 
 const REGISTRO = Object.freeze([...ESTADOS, ...MELHORIAS, ...DUOS, ...RELIQUIAS, ...PACTOS, ...TRACOS, ...BOSSES].map(Object.freeze));
 
-/* ---- Experimentais (C1, em teste: fora do sorteio e da spec) -------------------
-   Saíram da análise de 1.678 partidas simuladas (docs/escalada-diario.md, 2026-12-01):
-   - Eco: cobrir o topo com o mesmo valor acontece em 13% das jogadas;
-   - Xeque: as cartas altas (A, K, Q) e o 7 causam a maior parte das recolhidas;
-   - Revide: 2/3 da partida acontece depois do baralho acabar, num vaivém de recolhidas. */
-const EXPERIMENTAIS = Object.freeze([
-  m('eco', '♦', 1, 'Eco', ['Jogar o mesmo valor da carta do topo deixa você jogar de novo', 'E a jogada extra é livre (qualquer carta, como depois do 2)', 'Livre, e o próximo jogador fica 🎯 Marcado'], 'C1'),
-  m('xeque', '♣', 1, 'Xeque', ['Se o próximo jogador recolhe um monte de 5 cartas ou mais logo depois da sua jogada, você queima sua menor carta', 'Qualquer monte', 'Qualquer monte, e queima 2 se o monte tinha 8 cartas ou mais'], 'C1'),
-  m('revide', '♥', 1, 'Revide', ['1x por partida: depois de recolher o monte, você joga em seguida', '2x por partida', '3x por partida'], 'C1')
-].map(x => Object.freeze({ ...x, experimental: true })));
+/* ---- Experimentais: em teste, fora do sorteio e da spec (hoje nenhuma) ------------
+   Eco, Xeque e Revide passaram por aqui (C1) e entraram no andar 1 em 2026-12-01. */
+const EXPERIMENTAIS = Object.freeze([]);
 const POR_ID = new Map([...REGISTRO, ...EXPERIMENTAIS].map(x => [x.id, x]));
 
 /* ==========================================================================
@@ -756,6 +764,14 @@ function aoRecolherXeque(state, player, count, E = null) {
   state.burnedCount = (state.burnedCount || 0) + queimadas.length;
   efeito(E, de, 'xeque', { alvos: [player.id], cards: queimadas });
 }
+// Texto para o banner depois de recolher: o Xeque de quem jogou antes (lido dos eventos)
+function textoAposRecolher(state, player, E) {
+  const xq = (E || []).find(e => e.type === 'efeito' && e.id === 'xeque' && e.alvos && e.alvos[0] === player.id);
+  if (!xq) return '';
+  const de = state.players.find(p => p.id === xq.playerId);
+  const n = xq.cards.length;
+  return ` Xeque: ${de ? de.name : '?'} queimou ${n === 1 ? 'a menor carta' : `as ${n} menores cartas`}.`;
+}
 // "Menor" para queimar: o 2 e o Coringa valem como as maiores (ninguém quer perdê-los)
 const valorBaixo = (c) => (c.isJoker ? 99 : c.val === 15 ? 98 : c.val === 10 ? 97 : c.val);
 // Revide: depois de recolher, a vez continua com você
@@ -851,7 +867,7 @@ const Mods = {
   // A2: efeitos do andar 1
   usos, podeUsar, usar, maoInicial, reservarExtras, aposDistribuir, queimaExtra, limiteDo7, geloFinoAplica,
   aposJogada, cartasDoEscudo, planoRecolher, executarRecolher, aoRecolherRasteira, redeSalva,
-  ecoAplica, aoRecolherXeque, revideAplica, // C1: experimentais
+  ecoAplica, aoRecolherXeque, revideAplica, textoAposRecolher, // C1: Eco, Xeque e Revide
   textoNivel, explicacao, mesaEsfriou, // textos para quem joga; trava contra ciclo sem fim
   // A3: níveis efetivos, traços, bosses e relíquias
   vizinho, nivelEfetivo, nivelDoTraco, modsDeTracos, bossAtivo, ehAlvo, dezSemPoder, limiteDo7Mesa, aoRecolherBoss

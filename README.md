@@ -39,7 +39,7 @@ Uma sequência de partidas contra bots, sozinho, que vai ficando mais difícil. 
 - Você começa com **3 vidas** e perde uma sempre que fica por último. A run acaba quando as vidas acabam.
 - A cada 5 partidas há um **boss** com uma regra própria, mostrada antes da partida. Para vencê-lo, você precisa **escapar antes dele**; se não, perde uma vida e enfrenta o mesmo boss de novo.
 - Depois de cada partida vencida, você escolhe 1 entre 3 **melhorias** (cada naipe tem as suas, com até 3 níveis). Depois de cada boss, recupera 1 vida e escolhe 1 entre 3 **relíquias**.
-- Os bots também ficam mais fortes e, com o tempo, ganham **traços** (efeitos iguais aos das melhorias). Da partida 11 em diante, eles **copiam parte das suas melhorias**, e quanto mais forte a sua build, mais forte o boss e mais raras as recompensas.
+- Os bots também ficam mais fortes e, com o tempo, ganham **traços** (efeitos iguais aos das melhorias). Da partida 11 em diante, eles **copiam 2/3 das suas melhorias** (o boss também), e quanto mais forte a sua build, mais forte o boss e mais raras as recompensas.
 - **Vitória limpa:** escapar em 1º sem que ninguém mais tenha tirado uma carta da própria mesa dá +2 pontos e uma recompensa melhor.
 - As partidas comuns usam 1 baralho e as de boss, 2. Durante a partida, a aba **Poderes** (no menu ⋯) explica cada poder, os escudos, os estados e o que os bots copiaram.
 - O estilo de regras é escolhido ao começar e fica fixo até o fim. O recorde é guardado no aparelho, separado por modo e por estilo.

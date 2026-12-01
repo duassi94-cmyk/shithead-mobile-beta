@@ -272,12 +272,15 @@ const Core = (() => {
       } });
       const got = collectPile(S, player, count, E, plano);
       S.bannerText = `${player.name} recolheu o monte (${got} cartas)!`;
+      if (S.escalada) S.bannerText += Mods.textoAposRecolher(S, player, E);
       E.push({ type: 'pickup', playerId, count: got });
       const fx = { kind: 'PICKUP', actorId: player.id, count: got, sfxTag: 'PICKUP' };
       E.push({ type: 'flight', fx });
       E.push({ type: 'botReact', playerId, kind: 'PICKUP', count: got });
       if (fugasAposRecolher(S, E, player, fx)) return { ok: true, events: E };
-      advance(S, E, S.escalada ? Mods.revideAplica(S, player, E) : false, fx); // Revide (C1)
+      const revide = S.escalada ? Mods.revideAplica(S, player, E) : false; // Revide (C1)
+      if (revide) S.bannerText += ` ${player.name} revida e joga em seguida!`;
+      advance(S, E, revide, fx);
       return { ok: true, events: E };
     }
 
@@ -312,13 +315,16 @@ const Core = (() => {
         } });
         const got = collectPile(S, player, count, E, plano);
         S.bannerText = `${player.name} revelou ${chosen.label}${chosen.suit} inválido e recolheu tudo!`;
+        if (S.escalada) S.bannerText += Mods.textoAposRecolher(S, player, E);
         E.push({ type: 'blindFail', playerId, card: chosen });
         E.push({ type: 'pickup', playerId, count: got });
         const fx = { kind: 'PICKUP', actorId: player.id, count: got, sfxTag: 'PICKUP' };
         E.push({ type: 'flight', fx });
         E.push({ type: 'botReact', playerId, kind: 'PICKUP', count: got });
         if (fugasAposRecolher(S, E, player, fx)) return { ok: true, events: E };
-        advance(S, E, S.escalada ? Mods.revideAplica(S, player, E) : false, fx); // Revide (C1)
+        const revide = S.escalada ? Mods.revideAplica(S, player, E) : false; // Revide (C1)
+        if (revide) S.bannerText += ` ${player.name} revida e joga em seguida!`;
+        advance(S, E, revide, fx);
       }
       return { ok: true, events: E };
     }
@@ -521,7 +527,8 @@ const Core = (() => {
       if (extra.deNovo) playAgain = true;
     }
 
-    if (S.escalada && !burned && !playAgain && Mods.ecoAplica(S, player, sample, topoAntes, E)) playAgain = true;
+    const ecoDisparou = !!S.escalada && !burned && !playAgain && Mods.ecoAplica(S, player, sample, topoAntes, E);
+    if (ecoDisparou) playAgain = true;
     const ecoLivre = !!S.ecoLivre; // Eco II/III: a jogada extra é livre
     if (ecoLivre) delete S.ecoLivre;
 
@@ -579,6 +586,7 @@ const Core = (() => {
     else if (burned) S.bannerText = `${desc} (Monte Queimado!)`;
     else if (reversed) S.bannerText = `${desc} (Ordem Invertida!)`;
     else S.bannerText = desc;
+    if (ecoDisparou && !player.escaped) S.bannerText += ` Eco: ${player.name} joga de novo${ecoLivre ? ' (livre)' : ''}!`;
 
     const activeRemaining = S.players.filter(p => !p.escaped);
     if (activeRemaining.length <= 1) {

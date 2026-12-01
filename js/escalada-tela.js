@@ -232,7 +232,7 @@ window.EscaladaTela = (() => {
       const d = Mods.porId(id);
       const n = Math.min(3, efetivo[id] || r.build[id]);
       // Catalisador: os efeitos "X vezes por partida" ganham +1 uso (Nove Ardente III já é sempre)
-      const usoExtra = r.reliquias.includes('catalisador') && (id === 'seguro_de_monte' || id === 'rede_de_seguranca' || (id === 'nove_ardente' && n < 3));
+      const usoExtra = r.reliquias.includes('catalisador') && (id === 'seguro_de_monte' || id === 'rede_de_seguranca' || id === 'revide' || (id === 'nove_ardente' && n < 3));
       ul.append(itemPoder(`${naipe} ${d.nome} ${ROMANO[n]}` + (n > r.build[id] ? ' (elevada por relíquia)' : ''), Mods.textoNivel(id, n) + (usoExtra ? ' O Catalisador dá +1 uso.' : ''), Mods.explicacao(id), 'rar-' + ['', 'comum', 'incomum', 'raro'][n]));
     }));
     r.reliquias.forEach(id => {
