@@ -253,7 +253,18 @@ const BOSSES = [
 ];
 
 const REGISTRO = Object.freeze([...ESTADOS, ...MELHORIAS, ...DUOS, ...RELIQUIAS, ...PACTOS, ...TRACOS, ...BOSSES].map(Object.freeze));
-const POR_ID = new Map(REGISTRO.map(x => [x.id, x]));
+
+/* ---- Experimentais (C1, em teste: fora do sorteio e da spec) -------------------
+   Saíram da análise de 1.678 partidas simuladas (docs/escalada-diario.md, 2026-12-01):
+   - Eco: cobrir o topo com o mesmo valor acontece em 13% das jogadas;
+   - Xeque: as cartas altas (A, K, Q) e o 7 causam a maior parte das recolhidas;
+   - Revide: 2/3 da partida acontece depois do baralho acabar, num vaivém de recolhidas. */
+const EXPERIMENTAIS = Object.freeze([
+  m('eco', '♦', 1, 'Eco', ['Jogar o mesmo valor da carta do topo deixa você jogar de novo', 'E a jogada extra é livre (qualquer carta, como depois do 2)', 'Livre, e o próximo jogador fica 🎯 Marcado'], 'C1'),
+  m('xeque', '♣', 1, 'Xeque', ['Se o próximo jogador recolhe um monte de 5 cartas ou mais logo depois da sua jogada, você queima sua menor carta', 'Qualquer monte', 'Qualquer monte, e queima 2 se o monte tinha 8 cartas ou mais'], 'C1'),
+  m('revide', '♥', 1, 'Revide', ['1x por partida: depois de recolher o monte, você joga em seguida', '2x por partida', '3x por partida'], 'C1')
+].map(x => Object.freeze({ ...x, experimental: true })));
+const POR_ID = new Map([...REGISTRO, ...EXPERIMENTAIS].map(x => [x.id, x]));
 
 /* ==========================================================================
    Ajudantes puros (o motor chama; nenhum toca em tela, som ou rede)
@@ -418,6 +429,7 @@ const LIMITE_USOS = {
   // nunca sem limite: dois jogadores com Seguro sempre recolheriam metades para sempre
   seguro_de_monte: (n) => n + 1,
   rede_de_seguranca: (n) => (n === 1 ? 1 : 2),
+  revide: (n) => n,
   escudo_de_monte: () => 1,
   coroa_gelada: () => 1,
   reflexo: () => 1
@@ -578,6 +590,8 @@ function aposJogada(state, player, sample, burned, playAgain, E = null) {
   }
   state.rasteira = (!playAgain && prox && prox !== player && nivel(player, 'rasteira'))
     ? { de: player.id, alvo: prox.id } : null;
+  state.xeque = (!playAgain && prox && prox !== player && nivel(player, 'xeque'))
+    ? { de: player.id, alvo: prox.id } : null;
   // Lápide: quando você queima, o próximo compra 1 carta
   if (burned && nivel(player, 'lapide') && prox && prox !== player && state.deck.length > 0) {
     prox.hand.push(state.deck.shift());
@@ -702,6 +716,56 @@ function aoRecolherRasteira(state, player, E = null) {
   efeito(E, de, 'rasteira', { alvos: [player.id] });
 }
 
+/* ---- Experimentais (C1) ------------------------------------------------------------ */
+// Eco: a carta jogada tem o mesmo valor da carta de cima (antes da jogada) → joga de novo
+function ecoAplica(state, player, sample, topoAntes, E = null) {
+  if (!state.escalada || !nivel(player, 'eco') || sample.isJoker || !topoAntes || topoAntes.isJoker) return false;
+  if (sample.val !== topoAntes.val || sample.val === 15) return false; // o 2 já joga de novo
+  if (!podeUsar(player, 'eco')) return false;
+  usar(player, 'eco');
+  const n = nivel(player, 'eco');
+  if (n >= 2) state.ecoLivre = true; // o motor libera a próxima jogada (como depois do 2)
+  if (n === 3) {
+    const prox = state.players[vizinho(state, state.players.indexOf(player), 1)];
+    if (prox && prox !== player && !prox.escaped) aplicarEstado(state, prox, 'marcado', { por: player.id }, E);
+  }
+  efeito(E, player, 'eco');
+  return true;
+}
+// Xeque: quem recolheu logo depois da sua jogada → você queima a(s) menor(es) carta(s)
+// (da mão; sem mão, das abertas). Nunca a última carta: escapar fica para uma jogada.
+function aoRecolherXeque(state, player, count, E = null) {
+  const r = state.xeque;
+  state.xeque = null;
+  if (!r || r.alvo !== player.id) return;
+  const de = state.players.find(p => p.id === r.de);
+  const n = nivel(de, 'xeque');
+  if (!n || de.escaped) return;
+  if (n === 1 && count < 5) return;
+  const qtd = n === 3 && count >= 8 ? 2 : 1;
+  const queimadas = [];
+  for (let i = 0; i < qtd; i++) {
+    const zona = de.hand.length ? de.hand : de.open;
+    const sobra = de.hand.length + de.open.length + de.closed.length + state.deck.length - 1;
+    if (!zona.length || sobra <= 0) break;
+    let k = 0;
+    zona.forEach((c, j) => { if (valorBaixo(c) < valorBaixo(zona[k])) k = j; });
+    queimadas.push(zona.splice(k, 1)[0]);
+  }
+  if (!queimadas.length) return;
+  state.burnedCount = (state.burnedCount || 0) + queimadas.length;
+  efeito(E, de, 'xeque', { alvos: [player.id], cards: queimadas });
+}
+// "Menor" para queimar: o 2 e o Coringa valem como as maiores (ninguém quer perdê-los)
+const valorBaixo = (c) => (c.isJoker ? 99 : c.val === 15 ? 98 : c.val === 10 ? 97 : c.val);
+// Revide: depois de recolher, a vez continua com você
+function revideAplica(state, player, E = null) {
+  if (!state.escalada || !podeUsar(player, 'revide') || player.escaped) return false;
+  usar(player, 'revide');
+  efeito(E, player, 'revide');
+  return true;
+}
+
 /* ---- Carta fechada ---------------------------------------------------------------
    Rede de Segurança: a carta virada não serviu; ela volta (agora conhecida) e a
    pessoa escolhe outra. Só vale para carta que ela ainda não conhecia e quando há
@@ -780,13 +844,14 @@ function aoRecolherBoss(state, player, E = null) {
 
 const Mods = {
   T_PADRAO, T_MIN, T_MAX,
-  REGISTRO, porId: (id) => POR_ID.get(id) || null, compativel,
+  REGISTRO, EXPERIMENTAIS, porId: (id) => POR_ID.get(id) || null, compativel,
   nivel, temEstado, contarEstados, vulneravel, tamanhoMao, so1Carta, cartaBloqueadaPorEstado,
   aplicarEstado, removerEstado, tickEstados, aoQueimar, aoBaralhoAcabar, aoRecolher,
   copiarCampos, prepararJogador,
   // A2: efeitos do andar 1
   usos, podeUsar, usar, maoInicial, reservarExtras, aposDistribuir, queimaExtra, limiteDo7, geloFinoAplica,
   aposJogada, cartasDoEscudo, planoRecolher, executarRecolher, aoRecolherRasteira, redeSalva,
+  ecoAplica, aoRecolherXeque, revideAplica, // C1: experimentais
   textoNivel, explicacao, mesaEsfriou, // textos para quem joga; trava contra ciclo sem fim
   // A3: níveis efetivos, traços, bosses e relíquias
   vizinho, nivelEfetivo, nivelDoTraco, modsDeTracos, bossAtivo, ehAlvo, dezSemPoder, limiteDo7Mesa, aoRecolherBoss

@@ -277,7 +277,7 @@ const Core = (() => {
       E.push({ type: 'flight', fx });
       E.push({ type: 'botReact', playerId, kind: 'PICKUP', count: got });
       if (fugasAposRecolher(S, E, player, fx)) return { ok: true, events: E };
-      advance(S, E, false, fx);
+      advance(S, E, S.escalada ? Mods.revideAplica(S, player, E) : false, fx); // Revide (C1)
       return { ok: true, events: E };
     }
 
@@ -318,7 +318,7 @@ const Core = (() => {
         E.push({ type: 'flight', fx });
         E.push({ type: 'botReact', playerId, kind: 'PICKUP', count: got });
         if (fugasAposRecolher(S, E, player, fx)) return { ok: true, events: E };
-        advance(S, E, false, fx);
+        advance(S, E, S.escalada ? Mods.revideAplica(S, player, E) : false, fx); // Revide (C1)
       }
       return { ok: true, events: E };
     }
@@ -404,6 +404,7 @@ const Core = (() => {
     if (S.escalada) {
       Mods.aoRecolher(S, player, E);         // Marcado: quem marcou queima a menor carta
       Mods.aoRecolherRasteira(S, player, E); // Rasteira: recolheu logo depois → Desfalcado
+      Mods.aoRecolherXeque(S, player, count, E); // Xeque (C1): quem jogou antes queima a menor carta
       Mods.aoRecolherBoss(S, player, E);     // Barão do Monte e Bolsa do Barão
     }
     return got;
@@ -474,6 +475,7 @@ const Core = (() => {
       turnsWithoutProgress: S.stall ? S.stall.sinceProgress : 0
     } });
 
+    const topoAntes = S.discard.length ? S.discard[S.discard.length - 1] : null; // Eco (C1)
     S.discard.push(...cardsPlayed);
     S.discardPlayGroups.push({ playerName: player.name, cards: cardsPlayed.map(c => ({ ...c })) });
     S.constraint7 = false;
@@ -519,6 +521,10 @@ const Core = (() => {
       if (extra.deNovo) playAgain = true;
     }
 
+    if (S.escalada && !burned && !playAgain && Mods.ecoAplica(S, player, sample, topoAntes, E)) playAgain = true;
+    const ecoLivre = !!S.ecoLivre; // Eco II/III: a jogada extra é livre
+    if (ecoLivre) delete S.ecoLivre;
+
     if (sample.val === 7 && r.p7 && !burned) {
       S.constraint7 = true;
       if (S.escalada) {
@@ -545,6 +551,8 @@ const Core = (() => {
       const steps = r.multijoker === 'per_joker' ? countPlayed : 1;
       rotateHands(S, steps);
     }
+
+    if (ecoLivre && !burned) S.freePlayAfter2 = true;
 
     if (burned) {
       S.burnedCount = (S.burnedCount || 0) + S.discard.length;
@@ -698,6 +706,7 @@ const Core = (() => {
       sim.escalada = true;
       if (S.limite7 != null) sim.limite7 = S.limite7;
       sim.rasteira = S.rasteira ? { ...S.rasteira } : null;
+      sim.xeque = S.xeque ? { ...S.xeque } : null;
       if (S.boss) sim.boss = { ...S.boss };
       if (S.seteSem2) sim.seteSem2 = true;
       if (S.pularVez) sim.pularVez = S.pularVez;

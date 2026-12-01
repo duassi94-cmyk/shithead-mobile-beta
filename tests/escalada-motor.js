@@ -573,6 +573,101 @@ window.EscaladaMotor = (() => {
       ok(S2.rasteira === null, 'Rasteira: jogar um 2 (de novo) não arma a Rasteira');
     }
 
+    // ---- Experimentais (C1): Eco, Xeque e Revide -------------------------------------
+    // ♦ Eco: mesmo valor da carta do topo → joga de novo (II/III: livre; III: Marca o próximo)
+    for (const n of [1, 2, 3]) {
+      const S = mesa(comMods({ eco: n }));
+      const eu = P(S, 'eu');
+      eu.hand = cartas(8, 5, 6); S.discard = cartas(8);
+      const r = jogar(S, 'eu', [eu.hand[0]]);
+      ok(r.ok && S.players[S.turnIdx].id === 'eu', `Eco ${'I'.repeat(n)}: cobrir o 8 com 8 joga de novo`);
+      ok(RulesEngine.isCardPlayable(S, eu.hand.find(c => c.val === 5)) === (n >= 2), `Eco ${'I'.repeat(n)}: a jogada extra ${n >= 2 ? 'é' : 'não é'} livre`);
+      ok(Mods.temEstado(P(S, 'b1'), 'marcado') === (n === 3), `Eco ${'I'.repeat(n)}: ${n === 3 ? '' : 'não '}Marca o próximo`);
+      ok(r.events.some(e => e.type === 'efeito' && e.id === 'eco'), `Eco ${'I'.repeat(n)}: evento do efeito`);
+    }
+    {
+      const S = mesa(comMods({ eco: 3 }));
+      const eu = P(S, 'eu');
+      eu.hand = cartas(9, 5, 6); S.discard = cartas(8);
+      jogar(S, 'eu', [eu.hand[0]]);
+      ok(S.players[S.turnIdx].id === 'b1', 'Eco: valor diferente do topo passa a vez');
+      const S2 = mesa(comMods({ eco: 3 }));
+      P(S2, 'eu').hand = cartas(10, 5, 6); S2.discard = cartas(10);
+      const antes = S2.burnedCount || 0;
+      jogar(S2, 'eu', [P(S2, 'eu').hand[0]]);
+      ok(queimou(S2, antes) && S2.players[S2.turnIdx].id === 'b1' && !S2.freePlayAfter2, 'Eco: o 10 sobre 10 só queima (after10 next), sem jogada extra');
+      const S3 = mesa(comMods({ eco: 3 }));
+      P(S3, 'eu').hand = cartas(15, 5, 6); S3.discard = cartas(15);
+      jogar(S3, 'eu', [P(S3, 'eu').hand[0]]);
+      ok(!Mods.temEstado(P(S3, 'b1'), 'marcado'), 'Eco: o 2 sobre 2 não dispara (o 2 já joga de novo)');
+      const S4 = mesa({ jogadores: { b1: { mods: { eco: 3 } } } });
+      P(S4, 'eu').hand = cartas(8, 5, 6); S4.discard = cartas(4);
+      jogar(S4, 'eu', [P(S4, 'eu').hand[0]]);
+      ok(S4.players[S4.turnIdx].id === 'b1', 'Eco: só vale para quem tem');
+    }
+
+    // ♣ Xeque: o próximo recolhe logo depois da sua jogada → você queima a menor carta
+    const xeque = (n, monte, mao = [13, 5, 6]) => {
+      const S = mesa(comMods({ xeque: n }));
+      const eu = P(S, 'eu');
+      eu.hand = cartas(...mao); S.discard = cartas(...monte);
+      jogar(S, 'eu', [eu.hand[0]]);
+      P(S, 'b1').hand = cartas(4);
+      const antes = S.burnedCount || 0;
+      const r = Core.apply(S, 'b1', { type: 'PICKUP_PILE' });
+      return { S, eu, r, queimadas: (S.burnedCount || 0) - antes };
+    };
+    {
+      const a = xeque(1, [4, 4, 5, 6]); // monte de 5 com o K
+      ok(a.queimadas === 1 && !a.eu.hand.some(c => c.val === 5), 'Xeque I: monte de 5 → queima a menor carta (o 5)', a.eu.hand.map(c => c.val));
+      ok(a.r.events.some(e => e.type === 'efeito' && e.id === 'xeque'), 'Xeque: evento do efeito');
+      ok(xeque(1, [4]).queimadas === 0, 'Xeque I: monte de 2 não dispara');
+      ok(xeque(2, [4]).queimadas === 1, 'Xeque II: qualquer monte → queima 1');
+      ok(xeque(3, [4]).queimadas === 1, 'Xeque III: monte pequeno → queima 1');
+      ok(xeque(3, [3, 3, 4, 4, 5, 5, 6]).queimadas === 2, 'Xeque III: monte de 8 → queima 2');
+      const b = xeque(2, [4], [13, 15, 15]); // depois do K compra 1; o Xeque queima essa, não um 2
+      ok(b.eu.hand.length === 2 && b.eu.hand.every(c => c.val === 15), 'Xeque: guarda o 2 e queima a menor', b.eu.hand.map(c => c.val));
+    }
+    {
+      const S = mesa(comMods({ xeque: 2 }));
+      P(S, 'eu').hand = cartas(13, 5, 6); S.discard = cartas(4);
+      jogar(S, 'eu', [P(S, 'eu').hand[0]]);
+      P(S, 'b1').hand = cartas(14, 5);
+      jogar(S, 'b1', [P(S, 'b1').hand[0]]);
+      P(S, 'b2').hand = cartas(5);
+      const antes = S.burnedCount || 0;
+      Core.apply(S, 'b2', { type: 'PICKUP_PILE' });
+      ok((S.burnedCount || 0) === antes, 'Xeque: só vale para quem recolhe logo depois da sua jogada');
+      const S2 = mesa(comMods({ xeque: 3 }));
+      const eu = P(S2, 'eu');
+      S2.deck = []; eu.hand = cartas(13); eu.open = []; eu.closed = cartas(5); S2.discard = cartas(3, 3, 4, 4, 5, 5, 6);
+      jogar(S2, 'eu', [eu.hand[0]]);
+      P(S2, 'b1').hand = cartas(4);
+      Core.apply(S2, 'b1', { type: 'PICKUP_PILE' });
+      ok(eu.closed.length === 1 && !eu.escaped, 'Xeque: sem mão e sem abertas, não queima a fechada (escapar fica para uma jogada)');
+    }
+
+    // ♥ Revide: depois de recolher, você joga em seguida (1x, 2x, 3x por partida)
+    for (const n of [1, 2, 3]) {
+      const S = mesa(comMods({ revide: n }));
+      const eu = P(S, 'eu');
+      let seguidas = 0;
+      for (let i = 0; i < 4; i++) {
+        vez(S, 'eu'); eu.hand = cartas(4, 5); S.discard = cartas(14);
+        Core.apply(S, 'eu', { type: 'PICKUP_PILE' });
+        if (S.players[S.turnIdx].id === 'eu') seguidas++;
+      }
+      ok(seguidas === n, `Revide ${'I'.repeat(n)}: joga em seguida ${n}x por partida`, seguidas);
+    }
+    {
+      const S = mesa(comMods({ revide: 1 }));
+      const eu = P(S, 'eu');
+      S.deck = []; eu.hand = []; eu.open = []; eu.closed = cartas(4, 9); S.discard = cartas(14);
+      Core.apply(S, 'eu', { type: 'PLAY_BLIND', cardId: eu.closed[0].id });
+      ok(S.players[S.turnIdx].id === 'eu' && eu.hand.length === 2, 'Revide: vale também quando a carta fechada não serve');
+      ok(RulesEngine.isCardPlayable(S, eu.hand[0]), 'Revide: com o monte vazio, qualquer carta serve');
+    }
+
     // Compatibilidade com as regras (spec 8.5)
     ok(!Mods.compativel(Mods.porId('sete_afiado'), { ...CASA, p7: false }) && Mods.compativel(Mods.porId('sete_afiado'), CASA), 'Regras: Sete Afiado precisa do 7 ligado');
     ok(!Mods.compativel(Mods.porId('dois_na_manga'), { ...CASA, p2: false }), 'Regras: Dois na Manga precisa do 2 ligado');
@@ -833,7 +928,7 @@ window.EscaladaMotor = (() => {
   const RELIQ = ['talisma_espadas', 'talisma_copas', 'talisma_ouros', 'talisma_paus', 'coringa_particular', 'catalisador', 'escudo_de_monte',
     'pa_do_coveiro', 'lapide', 'cetro_de_gelo', 'coroa_gelada', 'bolsa_do_barao', 'heranca', 'caco_de_espelho', 'reflexo'];
   const TRACOS = ['acumulador', 'incendiario', 'trapaceiro', 'teimoso', 'sortudo'];
-  function fuzz({ partidas = 300, maxAcoes = 4000, semente = 12345, comMelhorias = true, comReliquias = true } = {}) {
+  function fuzz({ partidas = 300, maxAcoes = 4000, semente = 12345, comMelhorias = true, comReliquias = true, comExperimentais = false } = {}) {
     let x = semente >>> 0;
     const rnd = () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
     const hex = () => Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(rnd() * 16)]).join('');
@@ -850,6 +945,7 @@ window.EscaladaMotor = (() => {
         slots.push({ id: 'b' + i, name: 'B' + i, type: 'bot', persona: PERS[Math.floor(rnd() * 3)] });
         const build = {};
         if (comMelhorias) ANDAR1.forEach(id => { if (rnd() < 0.35) build[id] = 1 + Math.floor(rnd() * 3); });
+        if (comExperimentais) Mods.EXPERIMENTAIS.forEach(x => { if (rnd() < 0.5) build[x.id] = 1 + Math.floor(rnd() * 3); });
         const reliquias = comReliquias ? RELIQ.filter(() => rnd() < 0.2) : [];
         const tracos = comReliquias ? Mods.modsDeTracos(TRACOS.filter(() => rnd() < 0.2), 1 + Math.floor(rnd() * 45)) : {};
         jogadores['b' + i] = { T: 1 + Math.floor(rnd() * 6), mods: { ...tracos, ...Mods.nivelEfetivo(build, reliquias) } };
