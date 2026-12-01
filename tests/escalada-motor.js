@@ -607,6 +607,41 @@ window.EscaladaMotor = (() => {
       ok(S4.players[S4.turnIdx].id === 'b1', 'Eco: só vale para quem tem');
     }
 
+    // Eco: a jogada extra é opcional (PASS_TURN)
+    {
+      const S = mesa(comMods({ eco: 1 }));
+      const eu = P(S, 'eu');
+      eu.hand = cartas(14, 5, 6); S.discard = cartas(14); // Ás sobre Ás: nada serve depois
+      jogar(S, 'eu', [eu.hand[0]]);
+      ok(S.ecoPendente === 'eu' && S.players[S.turnIdx].id === 'eu', 'Eco: depois do Ás sobre Ás, a vez extra fica pendente');
+      const naoPode = Core.apply(S, 'b1', { type: 'PASS_TURN' });
+      ok(!naoPode.ok, 'Eco: só quem tem a vez extra pode passar');
+      const r = Core.apply(S, 'eu', { type: 'PASS_TURN' });
+      ok(r.ok && S.players[S.turnIdx].id === 'b1' && !S.ecoPendente && S.discard.length === 2, 'Eco: passar entrega a vez sem recolher o monte');
+      ok(r.events.some(e => e.type === 'turnLog' && e.entry.action === 'PASS_TURN') && /passou a vez/.test(S.bannerText), 'Eco: passar fica no log e no aviso');
+      ok(!Core.apply(S, 'b1', { type: 'PASS_TURN' }).ok, 'Eco: fora da vez extra, passar é recusado');
+      const S2 = mesa(comMods({ eco: 2 }));
+      P(S2, 'eu').hand = cartas(9, 5, 6); S2.discard = cartas(9);
+      jogar(S2, 'eu', [P(S2, 'eu').hand[0]]);
+      Core.apply(S2, 'eu', { type: 'PASS_TURN' });
+      ok(!S2.freePlayAfter2 && !RulesEngine.isCardPlayable(S2, carta(5)), 'Eco II: ao passar, a jogada livre não passa para o próximo');
+      const S3 = mesa(comMods({ eco: 1 }));
+      P(S3, 'eu').hand = cartas(8, 5, 6); S3.discard = cartas(8);
+      jogar(S3, 'eu', [P(S3, 'eu').hand[0]]);
+      jogar(S3, 'eu', [P(S3, 'eu').hand.find(c => c.val >= 8) || P(S3, 'eu').hand[0]]);
+      ok(!S3.ecoPendente || S3.players[S3.turnIdx].id === 'eu', 'Eco: jogar na vez extra encerra a pendência (ou abre outra, se for outro Eco)');
+      const S4 = mesa({ personas: { b1: 'medium' }, jogadores: { b1: { mods: { eco: 1 } } } });
+      vez(S4, 'b1'); P(S4, 'b1').hand = cartas(14, 4, 5); S4.discard = cartas(14);
+      Core.apply(S4, 'b1', AIEngine.decideTurnAction(S4, S4.turnIdx));
+      const a = S4.ecoPendente === 'b1' ? AIEngine.decideTurnAction(S4, S4.turnIdx) : null;
+      ok(a && a.type === 'PASS_TURN', 'Eco: o bot sem carta que sirva passa em vez de recolher', a);
+      const sim = Core.cloneForSim(S4);
+      ok(sim.ecoPendente === 'b1', 'Eco: a cópia para simulação guarda a vez extra');
+      const N = mesa({ jogadores: {} });
+      delete N.escalada;
+      ok(!Core.apply(N, 'eu', { type: 'PASS_TURN' }).ok, 'Mesa comum: passar a vez não existe');
+    }
+
     // ♣ Xeque: o próximo recolhe logo depois da sua jogada → você queima a menor carta
     const xeque = (n, monte, mao = [13, 5, 6]) => {
       const S = mesa(comMods({ xeque: n }));
@@ -761,6 +796,7 @@ window.EscaladaMotor = (() => {
       const b = S.burnedCount || 0;
       const r = Core.apply(S, 'eu', { type: 'PICKUP_PILE', queimarMonte: true });
       ok(r.ok && S.discard.length === 0 && S.burnedCount === b + 3 && eu.hand.length === 1 && S.turnIdx === 1, 'Escudo de Monte: o monte é queimado no lugar de recolher e a vez passa');
+      ok(r.events.some(e => e.type === 'flight' && e.fx && e.fx.burned && e.fx.sfxTag === 'BURN10'), 'Escudo de Monte: manda a animação de queima para a tela');
       vez(S, 'eu'); S.discard = cartas(4, 5);
       ok(!Core.apply(S, 'eu', { type: 'PICKUP_PILE', queimarMonte: true }).ok, 'Escudo de Monte: 1x por partida');
       const S2 = mesa();

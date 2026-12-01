@@ -949,6 +949,11 @@ html[data-hand="left"] #screen-game.active {
 #screen-game .fx-chama-1 { width: calc(var(--pile-cw) * 0.9); height: calc(var(--pile-cw) * 0.9); margin: 0 -8%; animation-duration: 0.36s; }
 #screen-game .fx-chama-0 { animation-delay: -0.2s; }
 #screen-game .fx-chama-2 { animation-delay: -0.1s; }
+/* Labareda pequena sobre a pilha "Fora" (cartas avulsas queimadas por um poder) */
+#screen-game #burned-pile-visual { position: relative; }
+#screen-game .fx-chamas-fora { z-index: 7; padding-bottom: 0; align-items: center; }
+#screen-game .fx-chamas-fora .fx-chama { width: calc(var(--pile-cw) * 0.32); height: calc(var(--pile-cw) * 0.32); }
+#screen-game .fx-chamas-fora .fx-chama-1 { width: calc(var(--pile-cw) * 0.5); height: calc(var(--pile-cw) * 0.5); }
 @keyframes fxChama { 0% { transform: scaleY(0.88) scaleX(1.04) rotate(-3deg); } 100% { transform: scaleY(1.12) scaleX(0.95) rotate(3deg); } }
 @keyframes fxPop {
   0% { opacity: 0; transform: scale(0.4); }

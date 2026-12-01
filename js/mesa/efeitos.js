@@ -59,6 +59,20 @@ function chamas(ms = 1400) {
   setTimeout(() => el.remove(), ms + 100);
 }
 
+// Cartas avulsas queimadas por um poder (Escudo, Herança, Xeque, Marcado, Pá do Coveiro):
+// labareda pequena sobre a pilha "Fora", sem mexer no monte
+function chamaNoFora(ms = 1100) {
+  const fora = $('burned-pile-visual');
+  if (!fora) return;
+  const el = document.createElement('div');
+  el.className = 'fx-pop fx-pop-fire fx-chamas fx-chamas-fora';
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = [0, 1, 2].map(i => `<svg class="fx-chama fx-chama-${i}" viewBox="0 0 24 24"><use href="#i-fire"/></svg>`).join('');
+  fora.appendChild(el);
+  pulsar(fora, 'burn-flash', 650);
+  setTimeout(() => el.remove(), ms + 100);
+}
+
 // Tremor leve da mesa (nunca com "reduzir movimento")
 function tremer(forte = false) {
   if (reduced()) return;
@@ -80,17 +94,23 @@ const Efeitos = {
     tremer();
     vibrar('queima_10');
   },
+  // Cartas avulsas queimadas por um poder (o voo até o "Fora" é do game.js)
+  queimarCartas(minha) {
+    chamaNoFora();
+    if (minha) vibrar('queima_10');
+  },
   // 2: brilho e "de novo!"
   dois() {
     pulsar($('discard-pile-visual'), 'fx-glow', 900);
     aviso('De novo!', 'again', 1100);
     vibrar('poder_2');
   },
-  // 7: o monte fica azul-frio por um instante (a faixa "Só 7 ou menos" já fica na mesa)
-  sete() {
+  // 7: o monte fica azul-frio por um instante (a faixa "Só 7 ou menos" já fica na mesa).
+  // lim: o limite de verdade (Sete Afiado e Rainha do Gelo baixam para 6, 5, 4 ou 3)
+  sete(lim = 7) {
     pulsar($('center-drop-zone'), 'fx-cold', 1400);
     pulsar($('lbl-rule-flag'), 'fx-flag', 700);
-    aviso('7 ou menos', 'cold', 1100);
+    aviso(`${lim} ou menos`, 'cold', 1100);
     vibrar('poder_7');
   },
   // Coringa: as mãos giram pela mesa (os adversários deslizam em roda)

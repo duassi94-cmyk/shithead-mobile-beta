@@ -186,6 +186,7 @@ const AIEngine = (() => {
     const validCards = pool.filter(c => RulesEngine.isCardPlayable(state, c));
 
     if (validCards.length === 0) {
+      if (state.ecoPendente === bot.id) return { type: 'PASS_TURN' }; // Eco: a vez extra é opcional
       return { type: 'PICKUP_PILE', ...opcoesRecolher(state, bot) };
     }
 

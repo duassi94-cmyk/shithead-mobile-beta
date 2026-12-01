@@ -208,6 +208,7 @@ const Core = (() => {
      action: SWAP_CARDS {handId, openId} · READY_SWAP · READY_AUTO (bot assumiu)
              · UNREADY_RETURN (a pessoa voltou ainda na preparação: pode trocar de novo)
              PICKUP_PILE · PLAY_BLIND {cardId} · PLAY_CARDS {handIds, openIds}
+             PASS_TURN (modo Escalada: só na jogada extra do Eco, que é opcional)
      Devolve { ok, events }. Ação inválida para o momento: ok=false, mesa intacta. */
   function apply(S, playerId, action) {
     const E = [];
@@ -252,6 +253,17 @@ const Core = (() => {
     }
 
     if (S.phase !== 'PLAY' || pIdx !== S.turnIdx) return { ok: false, events: E };
+
+    // Eco (Escalada): a jogada extra é opcional. Passar encerra a vez sem recolher; o monte
+    // fica como está para o próximo (a jogada livre do Eco II/III não passa adiante)
+    if (t === 'PASS_TURN') {
+      if (!S.escalada || S.ecoPendente !== player.id) return { ok: false, events: E };
+      E.push({ type: 'turnLog', entry: { player: player.name, persona: player.persona || 'human', action: 'PASS_TURN', discardTopBefore: topLabel(S), discardCountBefore: S.discard.length } });
+      S.freePlayAfter2 = false;
+      S.bannerText = `${player.name} passou a vez.`;
+      advance(S, E, false, { kind: 'PASS', actorId: player.id });
+      return { ok: true, events: E };
+    }
 
     if (t === 'PICKUP_PILE') {
       const check = RulesEngine.canPlayerPickupPile(S, player);
@@ -446,6 +458,7 @@ const Core = (() => {
       Mods.aoQueimar(S, null, E);
       S.bannerText = `${player.name} usou o Escudo de Monte: o monte foi queimado!`;
       fx = { kind: 'PLAY', actorId: player.id, cards: [], sfxTag: 'BURN10', burned: true };
+      E.push({ type: 'flight', fx }); // som, chamas e brasa no "Fora" (antes não aparecia nada)
     } else {
       const plano = Mods.planoRecolher(S, prev, {});
       const got = collectPile(S, prev, count, E, plano);
@@ -586,7 +599,7 @@ const Core = (() => {
     else if (burned) S.bannerText = `${desc} (Monte Queimado!)`;
     else if (reversed) S.bannerText = `${desc} (Ordem Invertida!)`;
     else S.bannerText = desc;
-    if (ecoDisparou && !player.escaped) S.bannerText += ` Eco: ${player.name} joga de novo${ecoLivre ? ' (livre)' : ''}!`;
+    if (ecoDisparou && !player.escaped) S.bannerText += ` · Eco: ${player.name} joga de novo${ecoLivre ? ' (livre)' : ''}!`;
 
     const activeRemaining = S.players.filter(p => !p.escaped);
     if (activeRemaining.length <= 1) {
@@ -604,6 +617,8 @@ const Core = (() => {
     if (player.escaped) playAgain = false;
     if (S.escalada) Mods.aposJogada(S, player, sample, burned, playAgain, E); // Ponta de Faca, Gelo Fino, Rasteira
     advance(S, E, playAgain, fx);
+    // Eco: a vez extra é opcional (PASS_TURN); vale até a próxima ação
+    if (ecoDisparou && S.phase === 'PLAY' && S.players[S.turnIdx] === player) S.ecoPendente = player.id;
   }
 
   function rotateHands(S, steps) {
@@ -659,6 +674,7 @@ const Core = (() => {
   }
 
   function advance(S, E, samePlayerAgain, fx) {
+    if (S.ecoPendente) delete S.ecoPendente; // a vez opcional do Eco acaba com qualquer ação
     if (!samePlayerAgain) {
       if (S.escalada) Mods.tickEstados(S.players[S.turnIdx], E); // a vez dessa pessoa acabou
       S.turnIdx = RulesEngine.getNextActivePlayerIndex(S, S.turnIdx);
@@ -715,6 +731,7 @@ const Core = (() => {
       if (S.limite7 != null) sim.limite7 = S.limite7;
       sim.rasteira = S.rasteira ? { ...S.rasteira } : null;
       sim.xeque = S.xeque ? { ...S.xeque } : null;
+      if (S.ecoPendente) sim.ecoPendente = S.ecoPendente;
       if (S.boss) sim.boss = { ...S.boss };
       if (S.seteSem2) sim.seteSem2 = true;
       if (S.pularVez) sim.pularVez = S.pularVez;

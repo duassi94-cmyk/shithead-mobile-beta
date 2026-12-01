@@ -27,7 +27,7 @@
     let pendingSend = null;
     let hostAway = false;
     const HOST_AWAY_MS = 6000; // o host avisa a cada 2,5 s
-    const TURN_ACTIONS = ['PLAY_CARDS', 'PICKUP_PILE', 'PLAY_BLIND'];
+    const TURN_ACTIONS = ['PLAY_CARDS', 'PICKUP_PILE', 'PLAY_BLIND', 'PASS_TURN'];
     function guestBusyText() {
       if (isHost || !G) return '';
       if (hostAway) return 'O host saiu do jogo por um instante. Aguarde ele voltar...';
@@ -200,6 +200,23 @@
       return area ? area.getBoundingClientRect() : null;
     }
 
+    /* Cartas avulsas queimadas por um poder do Escalada: saem do monte (Escudo, Herança) ou
+       da mão de quem queima (Xeque, Marcado, Pá do Coveiro) e voam até a pilha "Fora", que
+       pega fogo. Da mão de outra pessoa, voam viradas para baixo. */
+    function queimarCartasVisual(playerId, cards, origem) {
+      if (turboMode || (G && G.turbo)) return;
+      const fora = document.getElementById('burned-pile-visual');
+      const de = origem === 'monte' ? document.getElementById('discard-pile-visual') : null;
+      const fromRect = de ? de.getBoundingClientRect() : getSeatRect(playerId);
+      const toRect = fora ? fora.getBoundingClientRect() : null;
+      const visivel = origem === 'monte' || playerId === myPlayerId;
+      cards.slice(0, 6).forEach((c, i) => setTimeout(() => animateCardFlight(fromRect, toRect, c, !visivel, 380), 150 + i * 70));
+      setTimeout(() => {
+        if (origem !== 'monte') SoundEngine.playByTag('BURN10'); // no Escudo e na Herança o som é o de recolher
+        Efeitos.queimarCartas(playerId === myPlayerId);
+      }, 150 + Math.min(6, cards.length) * 70 + 300);
+    }
+
     function triggerFlightVisual(fx) {
       if (!fx) return;
       if (turboMode || (G && G.turbo)) return; // acelerado: sem animações nem sons por jogada
@@ -227,7 +244,7 @@
           Efeitos.pousar(n, fx.isMe);
           if (fx.sfxTag === 'BURN10') { const c0 = (fx.cards || [])[0]; Efeitos.queimar(!!(c0 && !c0.isJoker && c0.val === 10)); }
           else if (fx.sfxTag === 'POWER2') Efeitos.dois();
-          else if (fx.sfxTag === 'POWER7') Efeitos.sete();
+          else if (fx.sfxTag === 'POWER7') Efeitos.sete((G && G.constraint7 && G.limite7) || 7);
           else if (fx.sfxTag === 'JOKER') Efeitos.coringa(G ? G.direction : 1);
           else if (fx.sfxTag === 'REVERSE') Efeitos.inverter();
         }, land);
@@ -1963,7 +1980,7 @@
         const a = data.action;
         if (!a || typeof a !== 'object') return;
         const idList = (v) => (Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 12) : []);
-        const types = ['PLAY_CARDS', 'PICKUP_PILE', 'PLAY_BLIND', 'SWAP_CARDS', 'READY_SWAP', 'SPEED_TAP'];
+        const types = ['PLAY_CARDS', 'PICKUP_PILE', 'PLAY_BLIND', 'PASS_TURN', 'SWAP_CARDS', 'READY_SWAP', 'SPEED_TAP'];
         if (!types.includes(a.type)) return;
         const turnAction = TURN_ACTIONS.includes(a.type);
         const rejectToGuest = () => { if (G) netSend(conn, { type: 'STATE_SYNC', state: stateForNet(conn.__playerId), fx: null, rejected: true }); };
@@ -2177,7 +2194,8 @@
       const p = G.players[G.turnIdx];
       if (!p || p.type !== 'human' || turnClockKey !== `PLAY|${G.turnCounter || 0}|${G.turnIdx}`) return;
       let action = null;
-      if (how === 'pickup' && G.discard.length > 0 && RulesEngine.canPlayerPickupPile(G, p).allowed) action = { type: 'PICKUP_PILE' };
+      if (G.ecoPendente === p.id) action = { type: 'PASS_TURN' }; // Eco: a vez extra é opcional
+      if (!action && how === 'pickup' && G.discard.length > 0 && RulesEngine.canPlayerPickupPile(G, p).allowed) action = { type: 'PICKUP_PILE' };
       if (!action) action = AIEngine.decideTurnAction(G, G.turnIdx);
       if (action) executePlayerAction(p.id, { ...action, byTimer: true });
     }
@@ -2608,7 +2626,7 @@
       if (pIdx === -1) return;
       const t = action.type;
       const plausible = (G.phase === 'SWAP' && (t === 'SWAP_CARDS' || t === 'READY_SWAP')) ||
-        (G.phase === 'PLAY' && pIdx === G.turnIdx && (t === 'PLAY_CARDS' || t === 'PICKUP_PILE' || t === 'PLAY_BLIND'));
+        (G.phase === 'PLAY' && pIdx === G.turnIdx && (t === 'PLAY_CARDS' || t === 'PICKUP_PILE' || t === 'PLAY_BLIND' || t === 'PASS_TURN'));
       if (plausible) recordReplayAction(playerId, action);
       applyPlayerAction(playerId, action);
       if (plausible) recordReplayCheck();
@@ -2682,6 +2700,15 @@
             break;
           case 'flight':
             fly(ev.fx, ev.useFromRect);
+            break;
+          // Escalada: cartas avulsas queimadas por um poder voam até o "Fora" e pegam fogo
+          case 'efeito':
+            // (a Rede de Segurança também manda card, mas a carta volta: não queima)
+            if (Array.isArray(ev.cards) && ev.cards.length) queimarCartasVisual(ev.playerId, ev.cards, ev.id === 'escudo' || ev.id === 'heranca' ? 'monte' : 'mao');
+            else if (ev.id === 'pa_do_coveiro' && ev.card) queimarCartasVisual(ev.playerId, [ev.card], 'mao');
+            break;
+          case 'estado':
+            if (ev.acao === 'queimou' && ev.card) queimarCartasVisual(ev.playerId, [ev.card], 'mao');
             break;
           case 'botReact':
             maybeBotReact(byId(ev.playerId), ev.kind, ev.count);
@@ -3426,7 +3453,7 @@
       // O que dá para jogar agora (linha de baixo do painel na sua vez) e a regra ativa
       // (faixa de cima da mesa, para todos)
       let needTxt = 'Monte livre: qualquer carta', ruleTxt = '', hot = false;
-      if (G.constraint7 && G.rules.p7) { needTxt = 'Jogue 7 ou menos'; ruleTxt = 'Só 7 ou menos'; hot = true; }
+      if (G.constraint7 && G.rules.p7) { const lim = G.limite7 || 7; needTxt = `Jogue ${lim} ou menos`; ruleTxt = `Só ${lim} ou menos`; hot = true; } // limite7: Sete Afiado e Rainha do Gelo (Escalada)
       else if (G.freePlayAfter2) { needTxt = 'Qualquer carta (2 no topo)'; ruleTxt = '2: qualquer carta'; }
       else if (RulesEngine.hasJokerInDiscard(G)) { needTxt = 'Coringa no monte'; ruleTxt = 'Coringa no monte'; hot = true; }
       else if (G.discard.length > 0) {
@@ -3588,11 +3615,14 @@
         }
         const busy = isMyTurn && !!guestBusyText();
         btnPlay.disabled = !isMyTurn || busy;
-        btnPlay.textContent = pendingSend && isMyTurn ? 'Enviando...' : (totalSel > 0 ? `Jogar (${totalSel})` : 'Jogar');
+        // Eco (Escalada): a jogada extra é opcional; sem carta escolhida, o botão passa a vez
+        const podePassar = isMyTurn && G.ecoPendente === me.id && totalSel === 0;
+        btnPlay.dataset.passar = podePassar ? '1' : '';
+        btnPlay.textContent = pendingSend && isMyTurn ? 'Enviando...' : (podePassar ? 'Passar a vez' : totalSel > 0 ? `Jogar (${totalSel})` : 'Jogar');
 
         const pickupStatus = RulesEngine.canPlayerPickupPile(G, me);
         btnPickup.disabled = !isMyTurn || busy || G.discard.length === 0;
-        if (isMyTurn && !RulesEngine.hasAnyPlayableMove(G, me) && G.discard.length > 0) {
+        if (isMyTurn && !podePassar && !RulesEngine.hasAnyPlayableMove(G, me) && G.discard.length > 0) {
           btnPickup.textContent = 'Recolher monte'; // curto: não pode quebrar em 2 linhas no celular
           btnPickup.title = 'Sem jogada válida: recolha o monte';
           btnPickup.classList.add('pulse-btn');
@@ -4780,7 +4810,8 @@
       sendOrExecuteAction({ type: 'READY_SWAP' });
     });
 
-    document.getElementById('btn-play-selected').addEventListener('click', () => {
+    document.getElementById('btn-play-selected').addEventListener('click', (e) => {
+      if (e.currentTarget.dataset.passar === '1' && !selectedHandIds.size && !selectedOpenIds.size) { sendOrExecuteAction({ type: 'PASS_TURN' }); return; }
       attemptLocalPlay(Array.from(selectedHandIds), Array.from(selectedOpenIds));
     });
 

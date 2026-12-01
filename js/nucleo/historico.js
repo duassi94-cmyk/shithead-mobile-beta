@@ -34,9 +34,12 @@ function addHistory(S, events, before) {
       const cards = (e.cardsPlayed || []).slice(0, 8);
       const fromTable = player ? before.open - player.open.length : 0;
       const src = e.action === 'BLIND_SUCCESS' ? 'blind' : (fromTable <= 0 ? 'hand' : (fromTable >= cards.length ? 'table' : 'mixed'));
-      add({ k: 'play', p: before.pid, cards, src, fx, ...(before.timer ? { tm: 1 } : {}) });
+      const lim = fx === 'seven' && S.limite7 && S.limite7 < 7 ? { l: S.limite7 } : {}; // Sete Afiado / Rainha do Gelo
+      add({ k: 'play', p: before.pid, cards, src, fx, ...lim, ...(before.timer ? { tm: 1 } : {}) });
     } else if (e.action === 'PICKUP_PILE' || e.action === 'PICKUP_NO_MOVE_WITH_JOKER') {
       add({ k: 'pickup', p: before.pid, n: e.discardCountBefore || 0, ...(before.timer ? { tm: 1 } : {}) });
+    } else if (e.action === 'PASS_TURN') {
+      add({ k: 'pass', p: before.pid });
     } else if (e.action === 'BLIND_FAIL_PICKUP') {
       add({ k: 'blindFail', p: before.pid, cards: [e.cardFlipped], n: e.discardCountCollected || 0 });
     }
@@ -66,10 +69,12 @@ function historyTextBase(e, nameOf) {
   switch (e.k) {
     case 'play': {
       const from = { table: ' da mesa', mixed: ' da mão e da mesa', blind: ' às cegas' }[e.src] || '';
-      return `${who} jogou ${cardsText(e.cards)}${from}` + (FX_TEXT[e.fx] ? ` — ${FX_TEXT[e.fx]}` : '');
+      const fxt = e.fx === 'seven' && e.l ? `próximo joga ${e.l} ou menos` : FX_TEXT[e.fx];
+      return `${who} jogou ${cardsText(e.cards)}${from}` + (fxt ? ` — ${fxt}` : '');
     }
     case 'pickup': return `${who} recolheu o monte (${e.n} ${e.n === 1 ? 'carta' : 'cartas'})`;
     case 'blindFail': return `${who} virou ${cardsText(e.cards)} às cegas, não serviu: recolheu ${e.n} ${e.n === 1 ? 'carta' : 'cartas'}`;
+    case 'pass': return `${who} passou a vez (Eco)`;
     case 'out': return `${who} saiu da partida (${e.n}º)`;
     case 'end': return `${who} perdeu a partida`;
     default: return '';
