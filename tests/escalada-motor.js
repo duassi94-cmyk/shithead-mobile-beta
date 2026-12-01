@@ -366,13 +366,13 @@ window.EscaladaMotor = (() => {
       const r = Core.apply(S, 'eu', { type: 'PICKUP_PILE', seguro: true });
       ok(r.ok && eu.hand.length === 4 && [5, 6, 8].every(v => eu.hand.some(c => c.val === v)), `Seguro ${'I'.repeat(n)}: leva só a metade de cima (3 de 5)`, eu.hand.map(c => c.val));
       ok(S.discard.map(c => c.val).join() === '3,4' && S.discardPlayGroups.length === 2 && S.burnedCount === b, `Seguro ${'I'.repeat(n)}: a metade de baixo fica no monte`);
-      const usosMax = n === 1 ? 2 : n === 2 ? 3 : 5;
+      const usosMax = n + 1;
       let usados = 1;
       for (let k = 0; k < 4; k++) {
         vez(S, 'eu'); S.discard = cartas(4, 5, 6, 8);
         if (Core.apply(S, 'eu', { type: 'PICKUP_PILE', seguro: true }).ok) usados++;
       }
-      ok(usados === usosMax, `Seguro ${'I'.repeat(n)}: ${n === 3 ? 'sempre' : usosMax + 'x por partida'}`, usados);
+      ok(usados === usosMax, `Seguro ${'I'.repeat(n)}: ${usosMax}x por partida`, usados);
     }
     {
       const S = mesa(comMods({ seguro_de_monte: 1 }));

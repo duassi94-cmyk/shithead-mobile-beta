@@ -57,10 +57,12 @@ const ESTADOS = [
    andar 1 e 2: níveis I/II/III (raridade Comum/Incomum/Raro conforme o nível).
    andar 3: Lendário, sem nível. etapa = onde o efeito é implementado. */
 // precisa: o que a melhoria exige das regras da run (spec 8.5); sem isso, fica fora dos sorteios
-function m(id, naipe, andar, nome, niveis, etapa, precisa = null) {
+// peso: chance relativa de a melhoria ser sorteada dentro do naipe (1 = normal).
+// Um poder forte demais fica mais raro em vez de mais fraco (balanceamento da A5).
+function m(id, naipe, andar, nome, niveis, etapa, precisa = null, peso = 1) {
   return {
     id, familia: andar === 3 ? 'lendario' : 'melhoria', naipe, andar, nome,
-    niveis, raridade: andar === 3 ? 'lendario' : null, etapa, precisa
+    niveis, raridade: andar === 3 ? 'lendario' : null, etapa, precisa, peso
   };
 }
 const MELHORIAS = [
@@ -73,14 +75,14 @@ const MELHORIAS = [
   m('atalho', '♠', 3, 'Atalho', ['Com a **mão vazia e ainda havendo baralho**, você pode jogar suas cartas abertas da mesa antes de comprar. *Precisa de Mão Enxuta + Nove Ardente ou Trinca Fatal.*'], 'B1'),
   // ♥ Copas: aguentar o tranco
   m('coracao_quente', '♥', 1, 'Coração Quente', ['Começa a partida com 2 🛡️', '3 🛡️', '3 🛡️, e gastar um Escudo também tira seus estados'], 'A2'),
-  m('seguro_de_monte', '♥', 1, 'Seguro de Monte', ['2x por partida: ao recolher, leva só a metade de cima', '3x', 'Sempre'], 'A2'),
+  m('seguro_de_monte', '♥', 1, 'Seguro de Monte', ['2x por partida: ao recolher, leva só a metade de cima', '3x', '4x'], 'A2'),
   m('rede_de_seguranca', '♥', 1, 'Rede de Segurança', ['1x por partida: se a carta fechada não servir, ela volta e você escolhe outra', '2x', '2x, e você espia 1 fechada no começo'], 'A2'),
   m('troco', '♥', 2, 'Troco', ['Quando você recolhe o monte, quem jogou a carta de cima recebe 1 carta da sua mão, à sua escolha', '2 cartas', '3 cartas'], 'B1'),
   m('folego_longo', '♥', 2, 'Fôlego Longo', ['Vencer um boss recupera +1 vida extra', 'E escapar em 1º tem 25% de chance de recuperar 1 vida', 'E +1 vida máxima'], 'B1'),
   m('coracao_de_pedra', '♥', 3, 'Coração de Pedra', ['Você **nunca recolhe mais de 5 cartas**: as que passarem disso são queimadas. *Precisa de Seguro de Monte + Troco.*'], 'B1'),
   // ♦ Ouros: mão cheia
   m('bolso_fundo', '♦', 1, 'Bolso Fundo', ['Começa a partida com T+1 cartas na mão', '**Seu T +1**', '**Seu T +2**'], 'A2'),
-  m('dois_na_manga', '♦', 1, 'Dois na Manga', ['Começa com um 2 extra na mão', 'Um 2 e um 10 extras', 'Dois 2 e um 10 extras'], 'A2', { p2: true }),
+  m('dois_na_manga', '♦', 1, 'Dois na Manga', ['Começa com um 2 extra na mão', 'Um 2 e um 10 extras', 'Dois 2 e um 10 extras'], 'A2', { p2: true }, 0.3), // peso 0,3: vale +10 a +18 pontos, então fica mais rara (A5)
   m('olho_magico', '♦', 1, 'Olho Mágico', ['Na preparação, espia 1 carta fechada', 'Espia 2', 'Espia as 3'], 'A2'),
   m('troca_ousada', '♦', 2, 'Troca Ousada', ['Na preparação, troca 1 carta fechada com uma da mão', '2 trocas', '3 trocas'], 'B1'),
   m('avalanche', '♦', 2, 'Avalanche', ['Jogar 2 iguais ou mais deixa o próximo ⚓ Sobrecarregado', 'Sobrecarregado com +2', 'Todos os bots ficam Sobrecarregados'], 'B1'),
@@ -335,7 +337,8 @@ function prepararJogador(player, cfg) {
    ========================================================================== */
 const LIMITE_USOS = {
   nove_ardente: (n) => (n === 3 ? Infinity : n),
-  seguro_de_monte: (n) => (n === 1 ? 2 : n === 2 ? 3 : Infinity),
+  // nunca sem limite: dois jogadores com Seguro sempre recolheriam metades para sempre
+  seguro_de_monte: (n) => n + 1,
   rede_de_seguranca: (n) => (n === 1 ? 1 : 2),
   escudo_de_monte: () => 1,
   coroa_gelada: () => 1,

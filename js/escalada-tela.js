@@ -162,10 +162,14 @@ window.EscaladaTela = (() => {
     const b = id ? Mods.porId(id) : null;
     if (!b) return null;
     const agora = N === run.partida;
+    // Pressão da build (spec 4.2): o boss ganha traços e as ofertas ficam mais raras
+    const P = Escalada.pressao(run, N);
+    const extra = Math.floor(P / 5);
     return el('div', { class: 'card-box esc-boss' + (agora ? ' agora' : '') },
       el('div', { class: 'esc-boss-nome' }, icone('i-crown'), el('b', {}, b.nome), el('small', {}, agora ? 'agora' : `na partida ${N}`)),
       el('p', {}, limpo(b.regra)),
-      el('p', { class: 'esc-nota' }, 'Para vencer, escape antes do boss.'));
+      el('p', { class: 'esc-nota' }, 'Para vencer, escape antes do boss.'),
+      P > 0 ? el('p', { class: 'esc-nota' }, `Sua build está forte (pressão ${P}): ${extra ? `o boss ganha +${extra} ${extra === 1 ? 'traço' : 'traços'}, e ` : ''}as recompensas vêm mais raras.`) : null);
   }
 
   function listaBuild() {
@@ -184,6 +188,11 @@ window.EscaladaTela = (() => {
     if (run.reliquias.length) {
       box.append(el('div', { class: 'esc-naipe' }, icone('i-relic'),
         ...run.reliquias.map(id => { const d = Mods.porId(id); return el('span', { class: 'esc-item rar-' + d.raridade, title: limpo(d.efeito) }, d.nome); })));
+    }
+    // A mesa aprende os seus truques (spec 2): da partida 11, nas partidas comuns
+    const copia = Math.floor(ids.length / 3);
+    if (run.partida >= Escalada.COPIA_DESDE && !Escalada.ehBoss(run.partida) && copia > 0) {
+      box.append(el('p', { class: 'esc-nota' }, `A mesa aprendeu seus truques: nesta partida, cada bot copia ${copia} das suas melhorias.`));
     }
     return box;
   }

@@ -179,6 +179,35 @@ window.EscaladaRun = (() => {
       ok(!coringa, 'relíquias: sem Coringa nas regras, sem Coringa Particular');
     }
 
+    // Contra a bola de neve (A5): a mesa copia a sua build, e a pressão da build
+    // deixa o boss mais forte e as ofertas mais raras
+    {
+      const build = { nove_ardente: 2, gelo_fino: 3, dois_na_manga: 1, bolso_fundo: 2, olho_magico: 1, rede_de_seguranca: 1 };
+      const r = { ...nova(), build, reliquias: ['catalisador'] };
+      ok(Escalada.poder(r) === 12, 'poder: soma dos níveis + 2 por relíquia', Escalada.poder(r));
+      ok(Escalada.pressao(r, 10) === 0 && Escalada.pressao(r, 11) === 2, 'pressão: só depois do boss 10, o que passar de 10 de poder');
+      const copias = (N) => { r.partida = N; const m = Escalada.montarPartida(r); return m.slots.filter(s => s.type === 'bot').map(s => m.escalada.jogadores[s.id].copiadas); };
+      ok(copias(9).every(c => c.length === 0), 'cópia: até a partida 10, os bots não copiam');
+      const c11 = copias(11);
+      ok(c11.length === 3 && c11.every(c => c.length === 2 && c.every(id => build[id])), 'cópia: da 11, cada bot copia 1/3 das suas melhorias (2 de 6)', c11);
+      r.partida = 11;
+      const m11 = Escalada.montarPartida(r);
+      ok(m11.slots.filter(s => s.type === 'bot').every(s => m11.escalada.jogadores[s.id].copiadas.every(id => m11.escalada.jogadores[s.id].mods[id] >= build[id])), 'cópia: no seu nível');
+      ok(copias(15).every(c => c.length === 0), 'cópia: na partida de boss, ninguém copia');
+      const forte = { ...nova(), build, reliquias: ['catalisador', 'escudo_de_monte', 'reflexo', 'coroa_gelada', 'heranca', 'lapide', 'pa_do_coveiro'] };
+      ok(Escalada.pressao(forte, 15) === 14 && Escalada.curva(forte, 15)[0].nTracos === 1 + 2 && Escalada.curva(forte, 15)[0].nivelExtra === 1,
+        'boss: +1 traço a cada 5 de pressão e traços 1 nível acima com 10', Escalada.curva(forte, 15)[0]);
+      ok(Escalada.curva({ ...nova(), build }, 15)[0].nTracos === 1, 'boss: sem pressão, só os traços da curva');
+      // Raridade: com 30 de pressão, Comum cai de ~60% para ~30% das ofertas (build vazia: toda melhoria chega no nível sorteado)
+      const comum = (rels) => { let c = 0, t = 0; for (let i = 0; i < 1500; i++) Escalada.sortearOferta({ ...nova({ semente: hex() }), partida: 11, reliquias: rels }).opcoes.forEach(o => { t++; if (o.nivel === 1) c++; }); return c / t; };
+      const semP = comum([]), comP = comum(Array.from({ length: 20 }, (_, i) => 'r' + i));
+      ok(semP > 0.53 && semP < 0.67 && comP > 0.23 && comP < 0.37, 'pressão: ofertas mais raras (Comum ~60% → ~30%)', [semP, comP]);
+      // Peso: Dois na Manga (0,3) aparece cerca de 30% do que as outras de Ouros
+      let dois = 0, bolso = 0;
+      for (let i = 0; i < 3000; i++) Escalada.sortearOferta(nova({ semente: hex() })).opcoes.forEach(o => { if (o.id === 'dois_na_manga') dois++; if (o.id === 'bolso_fundo') bolso++; });
+      ok(dois / bolso > 0.2 && dois / bolso < 0.42, 'peso: Dois na Manga aparece ~30% do que o Bolso Fundo', dois / bolso);
+    }
+
     // Recorde e modos liberados
     {
       let meta = Escalada.metaVazia();

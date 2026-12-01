@@ -91,11 +91,13 @@ function curva(run, partida) {
   const bots = (personas, nTracos = 0) => personas.map(persona => ({ persona, nTracos }));
   if (ehBoss(partida)) {
     const id = bossDaPartida(run, partida);
+    const P = pressao(run, partida);
     const bossP = partida === 5 || partida === 10 ? 'medium' : 'hard';
     const capangas = partida === 5 ? ['easy'] : partida === 10 ? ['medium'] : partida === 15 ? ['medium', 'medium'] : ['hard', 'hard'];
-    // Boss: traços a partir do 15 (1 no 15, 2 no 20, 3 no 25...): a build cresce, ele também
-    const nTracosBoss = partida >= 15 ? Math.floor((partida - 10) / 5) : 0;
-    return [{ persona: bossP, nTracos: nTracosBoss, boss: id }, ...bots(capangas)];
+    // Boss: traços a partir do 15 (1 no 15, 2 no 20, 3 no 25...), mais 1 a cada 5 pontos
+    // de pressão da sua build; com 10 de pressão, os traços dele sobem 1 nível
+    const nTracosBoss = Math.min(5, (partida >= 15 ? Math.floor((partida - 10) / 5) : 0) + Math.floor(P / 5));
+    return [{ persona: bossP, nTracos: nTracosBoss, boss: id, nivelExtra: P >= 10 ? 1 : 0 }, ...bots(capangas)];
   }
   if (partida <= 2) return bots(['easy', 'easy']);
   if (partida <= 4) return bots(['easy', 'medium']);
@@ -142,7 +144,20 @@ function montarPartida(run, { euId = 'eu', euComoBot = false, personaEu = 'hard'
     const tracos = [];
     const pool = TRACOS_BASICOS.slice();
     for (let t = 0; t < Math.min(b.nTracos, pool.length); t++) tracos.push(pool.splice(rng.int(pool.length), 1)[0]);
-    jogadores[id] = { mods: Mods.modsDeTracos(tracos, N), tracos };
+    const mods = Mods.modsDeTracos(tracos, N + (b.nivelExtra ? 10 : 0));
+    // Mesas comuns da 11 em diante: cada bot copia 1/3 das suas melhorias, no seu nível
+    // ("a mesa aprende os seus truques"), para a build não virar bola de neve
+    const copiadas = [];
+    if (!ehBoss(N) && N >= COPIA_DESDE) {
+      const minhas = Object.keys(run.build).filter(x => run.build[x] > 0);
+      const k = Math.floor(minhas.length / 3);
+      for (let t = 0; t < k; t++) {
+        const x = minhas.splice(rng.int(minhas.length), 1)[0];
+        mods[x] = Math.max(mods[x] || 0, run.build[x]);
+        copiadas.push(x);
+      }
+    }
+    jogadores[id] = { mods, tracos, copiadas };
     if (b.boss) boss = { id: b.boss, bossId: id, alvo: euId };
   });
   return {
@@ -210,8 +225,23 @@ const TABELA_RARIDADE = [
 ];
 const RARIDADE_DO_NIVEL = { 1: 'comum', 2: 'incomum', 3: 'raro' };
 
-function sortearRaridade(rng, partida) {
-  const t = TABELA_RARIDADE[Math.min(3, ciclo(partida) - 1)];
+/* Poder da build: soma dos níveis das melhorias + 2 por relíquia.
+   Pressão: só depois do boss 10, o que passar de 10 pontos de poder. Ela deixa o boss
+   mais forte (curva) e as ofertas mais raras, aos poucos (balanceamento da A5). */
+const COPIA_DESDE = 11;
+const PODER_LIVRE = 10;
+function poder(run) {
+  return Object.values(run.build || {}).reduce((a, n) => a + n, 0) + 2 * (run.reliquias || []).length;
+}
+function pressao(run, partida = run.partida) {
+  return partida > 10 ? Math.max(0, poder(run) - PODER_LIVRE) : 0;
+}
+function sortearRaridade(rng, partida, run = null) {
+  let t = TABELA_RARIDADE[Math.min(3, ciclo(partida) - 1)];
+  if (run) { // cada ponto de pressão tira 1 de Comum (até 30): 60% vai para Incomum, 40% para Raro
+    const b = Math.min(30, pressao(run, partida));
+    t = [t[0] - b, t[1] + b * 0.6, t[2] + b * 0.4];
+  }
   const x = rng.next() * 100;
   return x < t[0] ? 1 : x < t[0] + t[1] ? 2 : 3;
 }
@@ -228,12 +258,24 @@ function elegiveis(run) {
    - uma que você já tem no nível L só aparece como "Evoluir para L+1", se R ≥ L+1;
    - no nível III ela não aparece mais;
    - bônus de 1º lugar: uma das opções sobe um nível (até III). */
+// Peso de cada melhoria (1 = normal; menor = mais rara). Dentro do naipe, a escolha é
+// proporcional ao peso, e o naipe continua com a mesma chance. Se a única do naipe tem
+// peso menor que 1, ela só fica com chance igual ao peso; senão, outro naipe é sorteado.
+// Com todos os pesos 1, nada muda (mesma semente, mesma oferta).
+const pesoDe = (o) => { const x = Mods.porId(o.id); return x && x.peso != null ? x.peso : 1; };
+function sortearComPeso(rng, lista) {
+  const pesos = lista.map(pesoDe);
+  if (pesos.every(p => p === pesos[0])) return lista[rng.int(lista.length)];
+  let alvo = rng.next() * pesos.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < lista.length; i++) { alvo -= pesos[i]; if (alvo < 0) return lista[i]; }
+  return lista[lista.length - 1];
+}
 function sortearOferta(run, { primeiro = false } = {}) {
   const rng = rngDe(run, `oferta:${run.partida}`);
   const todas = elegiveis(run);
   const opcoes = [];
   for (let k = 0; k < 3; k++) {
-    const R = sortearRaridade(rng, run.partida);
+    const R = sortearRaridade(rng, run.partida, run);
     const candidatas = (alvo) => todas.filter(x => !opcoes.some(o => o.id === x.id)).map(x => {
       const L = run.build[x.id] || 0;
       if (L >= 3) return null;
@@ -244,10 +286,16 @@ function sortearOferta(run, { primeiro = false } = {}) {
     let c = [];
     for (let alvo = R; alvo >= 1 && !c.length; alvo--) c = candidatas(alvo);
     if (!c.length) break;
-    const naipes = [...new Set(c.map(o => o.naipe))];
-    const naipe = naipes[rng.int(naipes.length)];
-    const doNaipe = c.filter(o => o.naipe === naipe);
-    opcoes.push(doNaipe[rng.int(doNaipe.length)]);
+    let escolhida = null;
+    for (let t = 0; t < 8 && !escolhida; t++) {
+      const naipes = [...new Set(c.map(o => o.naipe))];
+      const naipe = naipes[rng.int(naipes.length)];
+      const doNaipe = c.filter(o => o.naipe === naipe);
+      const o = sortearComPeso(rng, doNaipe);
+      if (doNaipe.length > 1 || pesoDe(o) >= 1 || rng.next() < pesoDe(o)) escolhida = o;
+    }
+    if (!escolhida) break;
+    opcoes.push(escolhida);
   }
   if (primeiro && opcoes.length) {
     const sobe = opcoes.filter(o => o.nivel < 3);
@@ -353,7 +401,7 @@ function validarRun(x) {
 const clonar = (x) => JSON.parse(JSON.stringify(x));
 
 const Escalada = {
-  VERSAO, VIDAS, MODOS, ORDEM_MODOS, BOSS_ORDEM, TABELA_RARIDADE,
+  VERSAO, VIDAS, MODOS, ORDEM_MODOS, BOSS_ORDEM, TABELA_RARIDADE, COPIA_DESDE, PODER_LIVRE, poder, pressao,
   subSemente, ehBoss, ciclo, curva, bossDaPartida, bossesCompativeis, primeirosBosses,
   novaRun, montarPartida, resultado, sortearOferta, escolherMelhoria, sortearReliquias, escolherReliquia,
   elegiveis, metaVazia, registrarFim, modosLiberados, chaveRun, CHAVE_META, validarRun
