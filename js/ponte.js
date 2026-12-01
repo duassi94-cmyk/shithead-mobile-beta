@@ -9,7 +9,8 @@
                           log de conexão (+ captura de erros), som, aparência (Aparencia)
      nucleo/              sorteio (semente, impressão digital), regras, motor (Core),
                           histórico público de jogadas (PlayHistory), modificadores
-                          do modo Escalada (Mods: T, estados, registro)
+                          do modo Escalada (Mods: T, estados, registro) e a run
+                          do modo Escalada (Escalada: curva, ofertas, vidas)
      bots/ia.js           IA dos bots
      rede/sanitizar.js    limpeza de tudo que chega da rede, código da sala
      rede/retransmissao.js  servidores TURN (Metered) para as partidas online
@@ -30,6 +31,7 @@ import { Rng, stateDigest } from './nucleo/sorteio.js';
 import { RulesEngine } from './nucleo/regras.js';
 import { Core } from './nucleo/motor.js';
 import { Mods } from './nucleo/modificadores.js';
+import { Escalada } from './nucleo/escalada.js';
 import { HISTORY_MAX, historyBefore, addHistory, historyText } from './nucleo/historico.js';
 import { AIEngine } from './bots/ia.js';
 import * as Sanitizar from './rede/sanitizar.js';
@@ -58,7 +60,7 @@ Aparencia.apply();
 
 Object.assign(window, {
   AppConfig, Store, LogDB, AvatarModule, NetLog, LoggerModule, SoundEngine,
-  Rng, stateDigest, RulesEngine, Core, AIEngine, Mods,
+  Rng, stateDigest, RulesEngine, Core, AIEngine, Mods, Escalada,
   Mesa, Aparencia, Retransmissao, Efeitos,
   PlayHistory: { MAX: HISTORY_MAX, before: historyBefore, add: addHistory, text: historyText }
 }, Sanitizar);
@@ -76,4 +78,9 @@ if (!FRAMED) {
   script.src = 'game.js';
   script.async = false;
   document.body.appendChild(script);
+  // Telas do modo Escalada (só no beta): usam as funções do game.js, então vêm depois dele
+  const esc = document.createElement('script');
+  esc.src = 'js/escalada-tela.js';
+  esc.async = false;
+  document.body.appendChild(esc);
 }

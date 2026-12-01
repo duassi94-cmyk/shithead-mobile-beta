@@ -1,0 +1,131 @@
+/* ==========================================================================
+   MODO ESCALADA (só no beta): telas da run e peças da mesa.
+   Vale nos dois visuais: as cores vêm dos tokens da Taverna (--tv-*) com reserva
+   para o visual clássico. Padrões: docs/redesenho-ui.md, seção 6 (alturas fixas,
+   texto de 11 px ou mais, toque de 44 px ou mais, ícones do sprite, nada de emoji).
+   ========================================================================== */
+:root {
+  --esc-comum: var(--tv-rare-common, #c8b391);
+  --esc-incomum: var(--tv-rare-uncommon, #6fbf8e);
+  --esc-raro: var(--tv-rare-rare, #7fb2e5);
+  --esc-epico: var(--tv-rare-epic, #b98ae0);
+  --esc-mitico: var(--tv-rare-mythic, #e8664a);
+  --esc-lendario: var(--tv-rare-legendary, #f0b44c);
+  --esc-texto: var(--tv-cream, #f3ead7);
+  --esc-fraco: var(--tv-cream-dim, #c9bda4);
+  --esc-fundo: var(--tv-surface-2, rgba(255, 255, 255, 0.06));
+  --esc-borda: rgba(255, 255, 255, 0.14);
+  --esc-ouro: var(--tv-brass, #e0b060);
+}
+
+/* ---- Telas ---------------------------------------------------------------- */
+.esc-tela { display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px; color: var(--esc-texto); }
+.esc-titulo { margin: 4px 0 0; font-size: 22px; line-height: 1.15; }
+.esc-intro { margin: 0; font-size: 14px; line-height: 1.4; color: var(--esc-fraco); }
+.esc-sub { margin: 8px 0 0; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--esc-fraco); }
+.esc-nota { margin: 0; font-size: 12px; color: var(--esc-fraco); }
+.esc-comecar { min-height: 52px; font-size: 16px; }
+.esc-rodape { margin-top: 4px; }
+.esc-rodape .btn, .esc-continuar .btn { min-height: 44px; }
+
+.esc-velas { display: inline-flex; gap: 2px; vertical-align: middle; color: var(--esc-ouro); }
+.esc-velas .ico { width: 20px; height: 20px; }
+.esc-velas .ico.apagada { opacity: 0.28; }
+
+.esc-modos, .esc-estilos { display: grid; gap: 8px; }
+.esc-modo, .esc-estilo {
+  display: flex; flex-direction: column; gap: 2px; text-align: left;
+  min-height: 48px; padding: 10px 12px; border-radius: 12px;
+  background: var(--esc-fundo); border: 1px solid var(--esc-borda); color: inherit; font: inherit;
+}
+.esc-modo small, .esc-estilo small { font-size: 12px; color: var(--esc-fraco); }
+.esc-modo.trancado { opacity: 0.55; }
+.esc-modo.ativo { border-color: var(--esc-ouro); }
+.esc-estilo { cursor: pointer; }
+.esc-estilo.sel { border-color: var(--esc-ouro); box-shadow: inset 0 0 0 1px var(--esc-ouro); }
+
+.esc-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.esc-partida { font-weight: 700; }
+.esc-pontos { margin-left: auto; color: var(--esc-fraco); }
+
+.esc-boss { display: flex; flex-direction: column; gap: 4px; }
+.esc-boss p { margin: 0; font-size: 14px; }
+.esc-boss-nome { display: flex; align-items: center; gap: 6px; color: var(--esc-ouro); }
+.esc-boss-nome small { margin-left: auto; font-size: 12px; color: var(--esc-fraco); }
+.esc-boss.agora { border-color: var(--esc-mitico); }
+
+.esc-build { display: flex; flex-direction: column; gap: 6px; }
+.esc-naipe { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.esc-naipe-sym { width: 20px; text-align: center; font-size: 18px; }
+.esc-item {
+  font-size: 12px; padding: 3px 8px; border-radius: 999px;
+  border: 1px solid var(--rar, var(--esc-borda)); color: var(--esc-texto); background: var(--esc-fundo);
+}
+
+/* Cor da raridade em qualquer peça (nunca a única pista: o nome também aparece) */
+.rar-comum { --rar: var(--esc-comum); }
+.rar-incomum { --rar: var(--esc-incomum); }
+.rar-raro { --rar: var(--esc-raro); }
+.rar-epico { --rar: var(--esc-epico); }
+.rar-mitico { --rar: var(--esc-mitico); }
+.rar-lendario { --rar: var(--esc-lendario); }
+
+.esc-ofertas { display: grid; gap: 10px; }
+.esc-oferta {
+  display: flex; flex-direction: column; gap: 4px; text-align: left; cursor: pointer;
+  min-height: 96px; padding: 12px 14px; border-radius: 14px; font: inherit; color: inherit;
+  background: var(--esc-fundo); border: 2px solid var(--rar, var(--esc-borda));
+  animation: esc-entra 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.esc-oferta b { font-size: 17px; }
+.esc-oferta small { font-size: 12px; color: var(--esc-fraco); }
+.esc-oferta-txt { font-size: 14px; line-height: 1.35; }
+.esc-rar { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rar); }
+.esc-oferta:focus-visible { outline: 3px solid var(--esc-ouro); outline-offset: 2px; }
+@keyframes esc-entra { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .esc-oferta { animation: none; } }
+html[data-motion="reduced"] .esc-oferta { animation: none; }
+
+.esc-recorde { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--esc-ouro); font-weight: 700; }
+
+/* ---- Peças na mesa -------------------------------------------------------- */
+/* Estados no assento: presos ao avatar, sem mudar a altura do assento (spec 10.5.2) */
+#screen-game .seat-avatar-wrap { position: relative; }
+#screen-game .seat-estados {
+  position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%);
+  display: flex; gap: 2px; pointer-events: none; z-index: 2;
+}
+.estado-pill {
+  display: inline-flex; align-items: center; gap: 1px; height: 18px; padding: 0 3px;
+  border-radius: 9px; background: rgba(12, 10, 8, 0.86); color: #fff; font-size: 11px; line-height: 1;
+}
+.estado-pill .ico { width: 12px; height: 12px; }
+.estado-pill b { font-size: 11px; font-variant-numeric: tabular-nums; }
+.estado-gelado { color: #9fd8ff; }
+.estado-marcado { color: #ff9c7a; }
+.estado-desfalcado { color: #e6d28a; }
+.estado-sobrecarregado { color: #c6b3ff; }
+.estado-escudo { color: var(--esc-ouro); }
+
+/* Seus estados, escudos e tamanho da mão: no chip de vidas do painel de vez */
+#screen-game .clock-chip.esc-chip .estado-pill { margin-left: 3px; }
+.esc-t { font-size: 11px; padding: 1px 6px; border-radius: 9px; background: rgba(0, 0, 0, 0.35); }
+
+/* Vidas e partida no lugar do cronômetro (painel de vez) */
+#screen-game .clock-chip.esc-chip { display: inline-flex; align-items: center; gap: 2px; color: var(--esc-ouro); font-variant-numeric: tabular-nums; }
+#screen-game .clock-chip.esc-chip .ico { width: 14px; height: 14px; }
+#screen-game .clock-chip.esc-chip::before { content: none; } /* sem o cronômetro do style.css */
+#lbl-rule-flag .ico { width: 13px; height: 13px; vertical-align: -2px; }
+
+/* Fechada que você conhece (Olho Mágico, Rede de Segurança, Caco de Espelho): de frente, mais apagada */
+#screen-game .playing-card.closed-under.espiada { filter: saturate(0.6) brightness(0.82); outline: 2px dashed var(--esc-ouro); outline-offset: -3px; }
+
+/* Escolha ao pegar o monte (Seguro, Escudo, Herança, Escudo de Monte, Reflexo) */
+.esc-escolha {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 60;
+  width: min(360px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 8px;
+  padding: 14px; border-radius: 16px; background: rgba(20, 16, 12, 0.96); color: var(--esc-texto);
+  border: 1px solid var(--esc-borda); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+}
+.esc-escolha .btn { min-height: 44px; }

@@ -2449,7 +2449,8 @@
         rules,
         slots: opts.slots || buildSlotsForMode(currentMode),
         seed: Rng.isSeed(opts.seed) ? opts.seed : Rng.newSeed(),
-        mode: currentMode
+        mode: currentMode,
+        escalada: opts.escalada || null // modo Escalada: T, melhorias, relíquias e boss (js/escalada-tela.js)
       });
       matchStartedAt = Date.now();
       matchActionCount = 0;
@@ -2569,7 +2570,13 @@
         return false;
       }
 
-      sendOrExecuteAction({ type: 'PLAY_CARDS', handIds, openIds, fromRect });
+      if (G.escalada && allChosen.length > 1 && Mods.so1Carta(me)) {
+        showInvalidWarning('Você está Gelado: nesta vez, só 1 carta.');
+        return false;
+      }
+
+      const extra = G.escalada && window.EscaladaTela ? EscaladaTela.opcoesJogada() : {}; // Coroa Gelada armada
+      sendOrExecuteAction({ type: 'PLAY_CARDS', handIds, openIds, fromRect, ...extra });
       return true;
     }
 
@@ -3160,6 +3167,7 @@
           avatar: p.avatar || AvatarModule.getDefaultAvatar(p.type, p.persona),
           score: scoreFor(p),
           handCount: p.hand.length,
+          estados: G.escalada && window.EscaladaTela ? EscaladaTela.estadosDoAssento(p) : null,
           fullName: p.name,
           name: seatName(p),
           status: p.escaped ? '✔ Salvo!' : (p.disconnected && p.type === 'human' ? (turn ? 'caiu · esperando' : 'caiu')
@@ -3423,6 +3431,7 @@
       renderDiscardPileMessy();
       refreshHistoryIfOpen();
       renderClock();
+      if (G.escalada && window.EscaladaTela) EscaladaTela.aposDesenhar(G, me, isMyTurn); // vidas, regra do boss, seus estados
 
       // ⏩ "Acelerar até o fim" (menu ⋯, com um pontinho no ⋯): aparece quando você já escapou (ou na simulação)
       // Código da sala no menu ⋯ (partida online)
@@ -3469,7 +3478,7 @@
       Mesa.table(document.getElementById('my-table-cards'), [0, 1, 2].map(i => {
         const c = me.closed[i], o = me.open[i];
         return {
-          closed: c ? item(c, 'closed', '', i + 1) : null,
+          closed: c ? { ...item(c, 'closed', c.espiada ? 'espiada' : '', i + 1), peek: !!c.espiada } : null, // espiada: Olho Mágico (Escalada)
           open: o ? item(o, 'open', [selectedOpenIds.has(o.id) && 'selected', tablePlayable && RulesEngine.isCardPlayable(G, o) && 'playable'].filter(Boolean).join(' ')) : null
         };
       }));
@@ -3586,7 +3595,7 @@
         document.getElementById('gameover-avatar').src = G.loserAvatar || AvatarModule.getDefaultAvatar('human', null);
         const loserIsMe = G.loserId === myPlayerId;
         document.getElementById('gameover-name').textContent = loserIsMe ? `${G.loserName} (você!)` : G.loserName;
-        document.getElementById('gameover-text').textContent =
+        document.getElementById('gameover-text').textContent = G.mode === 'escalada' && window.EscaladaTela ? EscaladaTela.textoFim(G) :
           G.mode === 'normal'
             ? (G.players.some(p => p.id === G.loserId && p.type === 'human') ? 'Sobrou com cartas por último e leva 💀 no placar.' : 'Sobrou com cartas por último! (bots não entram no placar)')
             : (G.mode === 'tutorial' ? 'Tutorial concluído! Agora você já sabe jogar. 🎉' : 'Simulação encerrada (não conta no placar).');
@@ -3606,6 +3615,7 @@
           `<div class="podium">${podium}</div>` +
           (G.mode === 'normal' ? `<div class="board-title">Placar da sessão</div>${leaderboardHtml(sessionRecords, 'O placar aparece após a primeira partida.', true)}` : '');
         document.getElementById('btn-rematch').style.display = isHost ? 'block' : 'none';
+        if (window.EscaladaTela) EscaladaTela.botaoFim(G); // Escalada: "Continuar" no lugar de "Nova rodada"
         if (!wasActive && loserIsMe) safeVibrate([80, 60, 160]);
       } else {
         overModal.classList.remove('active');
@@ -3783,7 +3793,7 @@
        anterior em vez de fechar o jogo. O perfil (foto e nome) e os avisos de conexão
        são um bloco só, colocado na vista ativa.
        ========================================================================== */
-    const LOBBY_VIEWS = ['home', 'invite', 'room', 'board', 'settings'];
+    const LOBBY_VIEWS = ['home', 'invite', 'room', 'board', 'settings', 'escalada', 'run']; // escalada e run: js/escalada-tela.js
     let currentView = 'home';
     let viewDepth = 0; // quantas vistas o jogo empilhou no histórico (voltar não sai do jogo)
 
@@ -3809,13 +3819,14 @@
       if (statusSlot) statusSlot.appendChild(document.getElementById('join-net-status'));
       document.getElementById('btn-view-back').hidden = name === 'home';
       document.querySelector('#screen-lobby .brand-header').classList.toggle('has-back', name !== 'home');
-      const subs = { invite: 'Convite para uma sala', board: 'Placar', settings: 'Ajustes' };
+      const subs = { invite: 'Convite para uma sala', board: 'Placar', settings: 'Ajustes', escalada: 'Escalada', run: 'Escalada' };
       // (Início e Sala reescrevem o subtítulo com o estado da sala: "● Online")
       setBrandSub(name === 'home' ? HOME_TAGLINE : (name === 'room' ? 'Mesa e regras' : subs[name]));
       if (name === 'home') renderHomeView();
       else if (name === 'room') renderRoomView();
       else if (name === 'board') renderScoreboard();
       else if (name === 'settings') renderSettingsView();
+      else if ((name === 'escalada' || name === 'run') && window.EscaladaTela) EscaladaTela.render(name);
       if (name !== prev) {
         const sp = view.querySelector('.scroll-panel');
         if (sp) sp.scrollTop = 0;
@@ -4672,6 +4683,7 @@
 
     document.getElementById('btn-rematch').addEventListener('click', () => {
       if (!isHost) return;
+      if (currentMode === 'escalada' && window.EscaladaTela) { EscaladaTela.continuar(); return; }
       // Depois do tutorial, a "Nova Rodada" já é uma partida normal
       startNewMatch(true, currentMode === 'tutorial' ? 'normal' : currentMode);
     });
@@ -4744,6 +4756,7 @@
         showInvalidWarning(check.reason);
         return;
       }
+      if (G.escalada && window.EscaladaTela && EscaladaTela.aoPegarMonte(me)) return; // escolhas de relíquia e melhoria
       sendOrExecuteAction({ type: 'PICKUP_PILE' });
     });
 
@@ -4757,10 +4770,12 @@
       turboMode = false;
       coachOpen = false;
       document.getElementById('coach-bubble').classList.remove('show');
+      const daEscalada = !!(G && window.EscaladaTela && EscaladaTela.aoSairDaMesa(G)); // aplica o resultado da run
       if (G && G.phase !== 'GAMEOVER') G.phase = 'ABANDONED'; // para os bots
       saveHostResume(); // partida abandonada: não há o que retomar
       document.getElementById('modal-gameover').classList.remove('active');
       showLobbyAfterGame();
+      if (daEscalada) showView('run', { replace: true });
       refreshLogPanelUI();
     }
 

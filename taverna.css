@@ -76,6 +76,7 @@ html[data-visual="taverna"] {
   --tv-rare-rare: #7fb2e5;
   --tv-rare-epic: #b98ae0;
   --tv-rare-legendary: #f0b44c;
+  --tv-rare-mythic: #e8664a;        /* Mítico (relíquia de boss rara, modo Escalada) */
 
   /* Carta */
   --tv-card-face-1: #fdf6e6;

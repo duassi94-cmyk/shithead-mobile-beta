@@ -29,7 +29,9 @@ function SeqBar({ nodes }) {
 
 /* ---- Assentos dos adversários ----------------------------------------------
    seats: [{ id, left, top, turn, next, escaped, avatar, score, handCount,
-             name, fullName, status, slots: [{ kind: 'open'|'closed'|'empty', red, label }] }] */
+             name, fullName, status, slots: [{ kind: 'open'|'closed'|'empty', red, label }],
+             estados: [{ id, icone, n, titulo }] (modo Escalada) }]
+   As pastilhas de estado ficam presas ao avatar: não mudam a altura do assento. */
 function MiniSlot({ s }) {
   if (s.kind === 'open') return html`<div class=${'mini-slot open-card' + (s.red ? ' red' : '') + (SUIT_CODE[s.suit] ? ' suit-' + SUIT_CODE[s.suit] : '')}>${s.label}</div>`;
   return html`<div class=${s.kind === 'closed' ? 'mini-slot' : 'mini-slot empty'}></div>`;
@@ -48,6 +50,7 @@ function Seat({ s }) {
       <img class="seat-avatar" src=${s.avatar} alt="" />
       <span class="skull-badge">${s.score || null}</span>
       <span class="seat-hand-pill" title="Cartas na mão">${s.handCount}</span>
+      ${s.estados && s.estados.length ? html`<span class="seat-estados">${s.estados.map(e => html`<span key=${e.id} class=${'estado-pill estado-' + e.id} title=${e.titulo}><svg class="ico"><use href=${'#' + e.icone} /></svg>${e.n ? html`<b>${e.n}</b>` : null}</span>`)}</span>` : null}
     </div>
     <div class="seat-name" title=${s.fullName} aria-hidden="true">${s.name}</div>
     <div class="opp-mini-table" aria-hidden="true">${s.slots.map((slot, i) => html`<${MiniSlot} key=${i} s=${slot} />`)}</div>
@@ -109,7 +112,7 @@ function Hand({ hand }) {
 }
 function TableStacks({ table }) {
   return table.map((st, i) => html`<div key=${i} class=${'table-stack' + (!st.closed && !st.open ? ' empty-slot' : '')}>
-    ${st.closed ? cardOf({ ...st.closed, back: true }, 'closed-under') : null}
+    ${st.closed ? cardOf({ ...st.closed, back: !st.closed.peek }, 'closed-under') : null}
     ${st.open ? cardOf(st.open, 'open-over') : null}
   </div>`);
 }

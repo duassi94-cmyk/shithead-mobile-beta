@@ -1,0 +1,400 @@
+'use strict';
+/* ==========================================================================
+   TELAS DO MODO ESCALADA (só no beta e no computador local)
+   Script clássico carregado depois do game.js (js/ponte.js): usa as funções
+   dele (startNewMatch, showView, askDialog, returnToLobbyScreen, regras salvas).
+   A regra da run mora em js/nucleo/escalada.js (pura); aqui só tela e armazenamento.
+   Spec: docs/modo-escalada-mvp.md, seção 10.5. Padrões de interface: docs/redesenho-ui.md, seção 6.
+   ========================================================================== */
+window.EscaladaTela = (() => {
+  const MODO = 'trilha'; // Modo I; Encosta e Cume entram nos marcos B e C
+  const ROMANO = ['', 'I', 'II', 'III'];
+  const NOME_RARIDADE = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', mitico: 'Mítico', lendario: 'Lendário', duo: 'Duo' };
+  const NOME_NAIPE = { '♠': 'Espadas', '♥': 'Copas', '♦': 'Ouros', '♣': 'Paus' };
+  const ICONE_ESTADO = { marcado: 'i-target', gelado: 'i-frost', desfalcado: 'i-cut', sobrecarregado: 'i-anchor' };
+  const disponivel = () => AppConfig.ENV !== 'prod';
+
+  let run = null;
+  let meta = null;
+  let estilo = 'casa';
+  let coroaArmada = false;
+  let rotuloRematch = null;
+
+  /* ---- Armazenamento (uma run por modo; recordes e modos liberados à parte) ---- */
+  function lerJSON(chave) { try { return JSON.parse(Store.get(chave) || 'null'); } catch (e) { return null; } }
+  // A run que acabou fica guardada à parte só até a tela de fim ser vista
+  const chaveFim = () => Escalada.chaveRun(MODO) + '_fim';
+  function carregar() {
+    const r = lerJSON(Escalada.chaveRun(MODO));
+    const f = lerJSON(chaveFim());
+    run = Escalada.validarRun(r) ? r : (Escalada.validarRun(f) && f.fim ? f : null);
+    meta = lerJSON(Escalada.CHAVE_META) || Escalada.metaVazia();
+  }
+  function salvar() {
+    if (run && !run.fim) { Store.set(Escalada.chaveRun(MODO), JSON.stringify(run)); Store.remove(chaveFim()); }
+    else if (run && run.fim) { Store.remove(Escalada.chaveRun(MODO)); Store.set(chaveFim(), JSON.stringify(run)); }
+    else { Store.remove(Escalada.chaveRun(MODO)); Store.remove(chaveFim()); }
+    Store.set(Escalada.CHAVE_META, JSON.stringify(meta));
+  }
+  const emAndamento = () => !!(run && !run.fim);
+
+  /* ---- Textos ---------------------------------------------------------------------
+     Os textos do registro vêm da spec (com ** e emoji de abreviação). Na tela: sem
+     marcação e sem emoji (o padrão da interface: emoji só nas reações). */
+  function limpo(t) {
+    return String(t || '')
+      .replace(/(\d+) 🛡️/g, (m, n) => (n === '1' ? '1 escudo' : `${n} escudos`))
+      .replace(/🛡️/g, 'escudo')
+      .replace(/[🎯❄️✂️⚓⏳]️?/gu, '')
+      .replace(/\*\*?/g, '')
+      .replace(/\s+/g, ' ').replace(/ ([,.:])/g, '$1').trim();
+  }
+  const el = (tag, attrs = {}, ...filhos) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'style') Object.entries(v).forEach(([prop, val]) => e.style.setProperty(prop, String(val))); // CSSOM: a política style-src 'self' bloqueia o atributo style
+      else if (k === 'on') Object.entries(v).forEach(([ev, fn]) => e.addEventListener(ev, fn));
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+    filhos.flat().forEach(f => { if (f != null && f !== false) e.append(f instanceof Node ? f : String(f)); });
+    return e;
+  };
+  const icone = (id, cls = 'ico') => {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('class', cls);
+    s.setAttribute('aria-hidden', 'true');
+    const u = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    u.setAttribute('href', '#' + id);
+    s.append(u);
+    return s;
+  };
+  const botao = (texto, fn, cls = 'btn btn-secondary', ico = null) => el('button', { type: 'button', class: cls, on: { click: fn } }, ico ? icone(ico) : null, texto);
+
+  /* ---- Estilos de regras (os mesmos da mesa: prontos e os seus) ------------------- */
+  function estilos() {
+    const prontos = RULE_PRESETS.map(p => ({ id: p.id, nome: p.name, desc: p.desc, rules: rulesFromOption(p, 1) }));
+    const meus = loadMyRules().map(p => ({ id: p.id, nome: '★ ' + p.name, desc: 'Regra própria', rules: rulesFromOption(p, p.rules && p.rules.decks ? p.rules.decks : 1), mine: true }));
+    return [...prontos, ...meus];
+  }
+  const nomeEstilo = (id) => { const e = estilos().find(x => x.id === id); return e ? e.nome : 'Personalizado'; };
+
+  /* ---- Vidas como velas ------------------------------------------------------------ */
+  function velas(r) {
+    const box = el('span', { class: 'esc-velas', role: 'img', 'aria-label': `${r.vidas} de ${r.vidasMax} vidas` });
+    for (let i = 0; i < r.vidasMax; i++) box.append(icone('i-life', 'ico' + (i < r.vidas ? '' : ' apagada')));
+    return box;
+  }
+
+  /* ---- Tela: início da Escalada ----------------------------------------------------- */
+  function renderInicio() {
+    const box = document.getElementById('esc-inicio');
+    box.textContent = '';
+    box.append(
+      el('h2', { class: 'esc-titulo' }, 'Escalada'),
+      el('p', { class: 'esc-intro' }, 'Partidas seguidas contra bots cada vez mais fortes. Ficar por último custa 1 das 3 vidas. A cada 5 partidas vem um boss, e é preciso escapar antes dele. Cada vitória dá uma melhoria, e cada boss vencido, uma relíquia.')
+    );
+    if (run && run.fim) { run = null; salvar(); }
+    if (emAndamento()) {
+      box.append(el('div', { class: 'card-box esc-continuar' },
+        el('h3', {}, 'Run em andamento'),
+        el('p', {}, velas(run), ` Partida ${run.partida} · ${run.pontos} ${run.pontos === 1 ? 'ponto' : 'pontos'} · ${nomeEstilo(run.estilo)}`),
+        el('div', { class: 'row gap-6' },
+          botao('Continuar', () => showView('run'), 'btn btn-success flex-1', 'i-play'),
+          botao('Abandonar', abandonar, 'btn btn-secondary'))
+      ));
+    }
+    const lib = Escalada.modosLiberados(meta, AppConfig.ENV);
+    const modos = el('div', { class: 'esc-modos', role: 'list' });
+    Escalada.ORDEM_MODOS.forEach((id, i) => {
+      const m = Escalada.MODOS[id];
+      const pronto = id === 'trilha';
+      const rec = Object.entries(meta.recordes).filter(([k]) => k.startsWith(id + '|')).sort((a, b) => b[1].pontos - a[1].pontos)[0];
+      modos.append(el('div', { class: 'esc-modo' + (pronto ? ' ativo' : ' trancado'), role: 'listitem' },
+        el('b', {}, `Modo ${ROMANO[i + 1]} · ${m.nome}`),
+        el('small', {}, pronto
+          ? (rec ? `Recorde: ${rec[1].pontos} pontos, ${rec[1].bossMaisAlto} ${rec[1].bossMaisAlto === 1 ? 'boss' : 'bosses'}` : 'Sem recorde ainda')
+          : (lib.includes(id) ? 'Em construção' : 'Vença o boss 10 no modo anterior'))));
+    });
+    box.append(el('h3', { class: 'esc-sub' }, 'Modo'), modos);
+
+    const lista = el('div', { class: 'esc-estilos', role: 'radiogroup', 'aria-label': 'Estilo de regras' });
+    const todos = estilos();
+    if (!todos.some(e => e.id === estilo)) estilo = 'casa';
+    todos.forEach(e => {
+      lista.append(el('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(e.id === estilo), class: 'esc-estilo' + (e.id === estilo ? ' sel' : ''),
+        on: { click: () => { estilo = e.id; renderInicio(); } }
+      }, el('b', {}, e.nome), el('small', {}, e.desc)));
+    });
+    box.append(el('h3', { class: 'esc-sub' }, 'Estilo de regras'), lista,
+      el('p', { class: 'esc-nota' }, 'O estilo fica fixo até o fim da run. O recorde é separado por estilo.'),
+      botao(emAndamento() ? 'Começar outra run' : 'Começar run', comecar, 'btn btn-success w-full esc-comecar', 'i-play'));
+  }
+
+  async function comecar() {
+    if (emAndamento() && !(await askDialog({ text: 'Começar outra run? A run em andamento será perdida.', ok: 'Começar', danger: true }))) return;
+    const e = estilos().find(x => x.id === estilo) || estilos()[0];
+    run = Escalada.novaRun({ modo: MODO, estilo: e.id, regras: e.rules, nome: (lobbySlots[0] && lobbySlots[0].name) || 'Você', agora: Date.now() });
+    salvar();
+    showView('run');
+  }
+  async function abandonar() {
+    if (!(await askDialog({ text: 'Abandonar a run? O progresso dela será perdido (o recorde continua).', ok: 'Abandonar', danger: true }))) return;
+    meta = Escalada.registrarFim(meta, run);
+    run = null;
+    salvar();
+    showView('escalada', { replace: true });
+  }
+
+  /* ---- Tela: a run --------------------------------------------------------------------- */
+  function cabecalhoRun() {
+    return el('div', { class: 'esc-cab' },
+      velas(run),
+      el('span', { class: 'esc-partida' }, Escalada.ehBoss(run.partida) ? `Partida ${run.partida} · boss` : `Partida ${run.partida}`),
+      el('span', { class: 'esc-pontos' }, `${run.pontos} ${run.pontos === 1 ? 'ponto' : 'pontos'}`));
+  }
+
+  function proximoBoss() {
+    const N = Math.ceil(run.partida / 5) * 5;
+    const id = Escalada.bossDaPartida(run, N);
+    const b = id ? Mods.porId(id) : null;
+    if (!b) return null;
+    const agora = N === run.partida;
+    return el('div', { class: 'card-box esc-boss' + (agora ? ' agora' : '') },
+      el('div', { class: 'esc-boss-nome' }, icone('i-crown'), el('b', {}, b.nome), el('small', {}, agora ? 'agora' : `na partida ${N}`)),
+      el('p', {}, limpo(b.regra)),
+      el('p', { class: 'esc-nota' }, 'Para vencer, escape antes do boss.'));
+  }
+
+  function listaBuild() {
+    const box = el('div', { class: 'esc-build' });
+    const ids = Object.keys(run.build);
+    if (!ids.length && !run.reliquias.length) {
+      box.append(el('p', { class: 'esc-nota' }, 'Nenhuma melhoria ainda. Vença uma partida para escolher a primeira.'));
+      return box;
+    }
+    ['♠', '♥', '♦', '♣'].forEach(naipe => {
+      const doNaipe = ids.filter(id => Mods.porId(id).naipe === naipe);
+      if (!doNaipe.length) return;
+      box.append(el('div', { class: 'esc-naipe' }, el('span', { class: 'esc-naipe-sym', 'aria-label': NOME_NAIPE[naipe] }, naipe),
+        ...doNaipe.map(id => { const d = Mods.porId(id); const n = run.build[id]; return el('span', { class: 'esc-item rar-' + ['', 'comum', 'incomum', 'raro'][n], title: limpo(d.niveis[n - 1]) }, `${d.nome} ${ROMANO[n]}`); })));
+    });
+    if (run.reliquias.length) {
+      box.append(el('div', { class: 'esc-naipe' }, icone('i-relic'),
+        ...run.reliquias.map(id => { const d = Mods.porId(id); return el('span', { class: 'esc-item rar-' + d.raridade, title: limpo(d.efeito) }, d.nome); })));
+    }
+    return box;
+  }
+
+  function cartaOferta(o, i, tipo) {
+    const d = Mods.porId(o.id);
+    const texto = tipo === 'melhoria' ? limpo(d.niveis[o.nivel - 1]) : limpo(d.efeito);
+    const sub = tipo === 'melhoria'
+      ? (o.evoluir ? `Evoluir ${ROMANO[o.evoluir]} → ${ROMANO[o.nivel]}` : `Nova · nível ${ROMANO[o.nivel]}`)
+      : (d.boss ? `Do ${Mods.porId(d.boss).nome}` : 'Geral');
+    const escolher = () => {
+      run = tipo === 'melhoria' ? Escalada.escolherMelhoria(run, i) : Escalada.escolherReliquia(run, i);
+      salvar();
+      render('run');
+    };
+    return el('button', { type: 'button', class: 'esc-oferta rar-' + o.raridade, style: { '--i': i }, on: { click: escolher } },
+      el('span', { class: 'esc-rar' }, NOME_RARIDADE[o.raridade] || ''),
+      el('b', {}, d.naipe ? `${d.naipe} ${d.nome}` : d.nome),
+      el('small', {}, sub + (o.bonusPrimeiro ? ' · bônus de 1º lugar' : '')),
+      el('span', { class: 'esc-oferta-txt' }, texto));
+  }
+
+  function renderRun() {
+    const box = document.getElementById('esc-run');
+    box.textContent = '';
+    if (!run) { showView('escalada', { replace: true }); return; }
+    if (run.fim) { renderFim(box); return; }
+    box.append(cabecalhoRun());
+    if (run.ofertaReliquias) {
+      const o = run.ofertaReliquias;
+      box.append(el('h2', { class: 'esc-titulo' }, `${Mods.porId(o.boss) ? Mods.porId(o.boss).nome : 'O boss'} foi vencido!`),
+        el('p', { class: 'esc-intro' }, 'Escolha 1 relíquia. Elas são mais fortes que as melhorias e valem até o fim da run.'),
+        el('div', { class: 'esc-ofertas' }, ...o.opcoes.map((x, i) => cartaOferta(x, i, 'reliquia'))),
+        botao('Pular', () => { run = Escalada.escolherReliquia(run, null); salvar(); render('run'); }, 'btn btn-secondary w-full'));
+      return;
+    }
+    if (run.oferta) {
+      const o = run.oferta;
+      box.append(el('h2', { class: 'esc-titulo' }, 'Você escapou!'),
+        el('p', { class: 'esc-intro' }, o.opcoes.length ? 'Escolha 1 melhoria.' : 'Todas as melhorias já estão no nível III.'),
+        el('div', { class: 'esc-ofertas' }, ...o.opcoes.map((x, i) => cartaOferta(x, i, 'melhoria'))),
+        botao('Pular', () => { run = Escalada.escolherMelhoria(run, null); salvar(); render('run'); }, 'btn btn-secondary w-full'));
+      return;
+    }
+    const boss = Escalada.ehBoss(run.partida) ? Mods.porId(Escalada.bossDaPartida(run, run.partida)) : null;
+    box.append(
+      proximoBoss() || el('span'),
+      el('h3', { class: 'esc-sub' }, 'Sua build'), listaBuild(),
+      botao(boss ? `Enfrentar ${boss.nome}` : `Jogar partida ${run.partida}`, jogar, 'btn btn-success w-full esc-comecar', 'i-play'),
+      el('div', { class: 'row gap-6 esc-rodape' },
+        botao('Início', () => showView('home'), 'btn btn-secondary flex-1', 'i-back'),
+        botao('Abandonar run', abandonar, 'btn btn-secondary flex-1')));
+  }
+
+  function renderFim(box) {
+    const chave = `${run.modo}|${run.estilo}`;
+    const rec = meta.recordes[chave];
+    const novo = rec && rec.semente === run.semente;
+    box.append(el('h2', { class: 'esc-titulo' }, 'Fim da run'),
+      el('p', { class: 'esc-intro' }, `Você chegou à partida ${run.partida} com ${run.pontos} ${run.pontos === 1 ? 'ponto' : 'pontos'} e venceu ${run.bossesVencidos} ${run.bossesVencidos === 1 ? 'boss' : 'bosses'}.`),
+      novo ? el('p', { class: 'esc-recorde' }, icone('i-trophy'), ' Novo recorde no estilo ' + nomeEstilo(run.estilo) + '!') : null,
+      el('h3', { class: 'esc-sub' }, 'Build final'), listaBuild(),
+      el('div', { class: 'row gap-6 esc-rodape' },
+        botao('Nova run', () => { run = null; salvar(); showView('escalada', { replace: true }); }, 'btn btn-success flex-1', 'i-play'),
+        botao('Início', () => { run = null; salvar(); showView('home'); }, 'btn btn-secondary flex-1')));
+  }
+
+  function render(nome) {
+    carregar();
+    if (nome === 'run') renderRun();
+    else renderInicio();
+  }
+
+  /* ---- Partida ---------------------------------------------------------------------------- */
+  function jogar() {
+    if (!run || run.fim || run.oferta || run.ofertaReliquias) return;
+    coroaArmada = false;
+    const m = Escalada.montarPartida(run, { euId: myPlayerId, avatarEu: lobbySlots[0] && lobbySlots[0].avatar });
+    startNewMatch(false, 'escalada', { rules: m.rules, slots: m.slots, seed: m.seed, escalada: m.escalada });
+  }
+
+  // Texto do fim da partida (antes de aplicar o resultado): o que vai acontecer na run
+  function textoFim(G) {
+    if (!run) return '';
+    const prev = Escalada.resultado(run, { escapeOrder: G.escapeOrder || [], loserId: G.loserId }, myPlayerId);
+    const h = prev.historico[prev.historico.length - 1];
+    if (prev.fim) return 'Sem vidas: a run acabou.';
+    if (G.boss) return h.venceu ? 'Você escapou antes do boss! Recupera 1 vida e escolhe uma relíquia.' : 'O boss escapou antes de você: perdeu 1 vida. Ele espera você de novo.';
+    return h.venceu ? 'Você escapou! Escolha uma melhoria.' : 'Você ficou por último e perdeu 1 vida.';
+  }
+  function botaoFim(G) {
+    const b = document.getElementById('btn-rematch');
+    if (rotuloRematch == null) rotuloRematch = b.innerHTML;
+    if (G.mode === 'escalada') b.textContent = 'Continuar';
+    else if (b.textContent === 'Continuar') b.innerHTML = rotuloRematch;
+  }
+  /* Aplica o resultado da partida à run, uma vez só. Vale para qualquer saída da mesa:
+     "Continuar", voltar ao início e sair no meio (que conta como ficar por último),
+     para que sair não seja um jeito de escapar da perda de vida. */
+  function aplicarResultado(G) {
+    if (!G || G.mode !== 'escalada' || G.escaladaAplicada) return false;
+    carregar();
+    if (!emAndamento()) return false;
+    G.escaladaAplicada = true;
+    const fim = G.phase === 'GAMEOVER'
+      ? { escapeOrder: G.escapeOrder || [], loserId: G.loserId }
+      : { escapeOrder: (G.escapeOrder || []).filter(id => id !== myPlayerId), loserId: myPlayerId };
+    run = Escalada.resultado(run, fim, myPlayerId);
+    if (run.fim) meta = Escalada.registrarFim(meta, run);
+    salvar();
+    return true;
+  }
+  // Saindo da mesa (game.js, returnToLobbyScreen): se era da Escalada, aplica e volta para a run
+  function aoSairDaMesa(G) {
+    if (!G || G.mode !== 'escalada') return false;
+    if (G.phase !== 'GAMEOVER' && G.phase !== 'PLAY' && G.phase !== 'SWAP' && G.phase !== 'SPEED_TIE') return false;
+    return aplicarResultado(G);
+  }
+  // "Continuar" no fim da partida
+  function continuar() {
+    returnToLobbyScreen(); // aplica o resultado (aoSairDaMesa) e volta para o lobby
+    showView('run', { replace: true });
+  }
+
+  /* ---- Peças na mesa ---------------------------------------------------------------------- */
+  function estadosDoAssento(p) {
+    if (!p.estados) return null;
+    const out = Object.keys(p.estados).map(id => {
+      const st = p.estados[id];
+      const d = Mods.porId(id);
+      const n = st.vezes && st.vezes < 99 ? st.vezes : (st.queimas || 0);
+      return { id, icone: ICONE_ESTADO[id], n: n || null, titulo: d ? `${d.nome}: ${limpo(d.efeito)}` : id };
+    });
+    if (p.escudos) out.push({ id: 'escudo', icone: 'i-relic', n: p.escudos, titulo: `${p.escudos} ${p.escudos === 1 ? 'escudo' : 'escudos'}` });
+    return out;
+  }
+
+  // Depois de cada desenho da mesa: vidas no painel de vez, regra do boss na faixa, seus estados
+  function aposDesenhar(G, me) {
+    if (!run) carregar();
+    // Vidas, partida e os seus estados, escudos e tamanho da mão no lugar do cronômetro
+    // (o painel de vez fica sempre à vista; o cabeçalho da sua área some na mesa nova)
+    const chip = document.getElementById('lbl-clock');
+    if (chip && chip.hidden && run) {
+      chip.hidden = false;
+      chip.classList.add('esc-chip');
+      const pills = me ? (estadosDoAssento(me) || []).map(e => el('span', { class: 'estado-pill estado-' + e.id, title: e.titulo }, icone(e.icone), e.n ? el('b', {}, e.n) : null)) : [];
+      const T = me ? Mods.tamanhoMao(me) : 3;
+      chip.replaceChildren(icone('i-life'), ` ${run.vidas} · P${run.partida}`, ...pills,
+        T !== 3 ? el('span', { class: 'esc-t', title: `Você completa a mão até ${T} cartas` }, `Mão ${T}`) : '');
+      const nomes = pills.map(p => p.title).join('; ');
+      chip.setAttribute('aria-label', `${run.vidas} vidas, partida ${run.partida}` + (nomes ? `; ${nomes}` : '') + (T !== 3 ? `; mão de ${T}` : ''));
+    }
+    const flag = document.getElementById('lbl-rule-flag');
+    if (flag && G.boss && flag.hidden && (G.phase === 'PLAY' || G.phase === 'SWAP')) {
+      const b = Mods.porId(G.boss.id);
+      flag.hidden = false;
+      flag.replaceChildren(icone('i-crown'), ` ${b.nome}: ${limpo(b.regra)}`);
+    }
+    const menu = document.getElementById('game-menu');
+    if (menu && me && Mods.nivel(me, 'coroa_gelada') && !document.getElementById('btn-esc-coroa')) {
+      menu.prepend(el('button', { id: 'btn-esc-coroa', class: 'menu-item', type: 'button', on: { click: armarCoroa } }, icone('i-crown'), el('span', {}, 'Coroa Gelada: o próximo perde a vez')));
+    }
+    const bc = document.getElementById('btn-esc-coroa');
+    if (bc) bc.hidden = !me || !Mods.podeUsar(me, 'coroa_gelada');
+  }
+  function armarCoroa() {
+    coroaArmada = !coroaArmada;
+    showInvalidWarning(coroaArmada ? 'Coroa Gelada pronta: vale na sua próxima jogada.' : 'Coroa Gelada guardada.');
+    document.getElementById('game-menu').hidden = true;
+  }
+  function opcoesJogada() {
+    if (!coroaArmada) return {};
+    coroaArmada = false;
+    return { coroa: true };
+  }
+
+  /* Pegar o monte com relíquias e melhorias que mudam o recolher: uma escolha rápida.
+     Escudo e Herança queimam as cartas mais baixas (as mais difíceis de largar). */
+  function aoPegarMonte(me) {
+    const ops = [];
+    const n = G.discard.length;
+    const piores = (k, fora = []) => G.discard.filter(c => !fora.includes(c.id)).slice().sort((a, b) => a.val - b.val).slice(0, k).map(c => c.id);
+    if (Mods.podeUsar(me, 'escudo_de_monte')) ops.push({ txt: 'Escudo de Monte: queimar o monte', acao: { queimarMonte: true } });
+    if (Mods.podeUsar(me, 'reflexo')) ops.push({ txt: 'Reflexo: o anterior recolhe', acao: { reflexo: true } });
+    if (Mods.podeUsar(me, 'seguro_de_monte') && n >= 2) ops.push({ txt: `Seguro: levar só ${Math.ceil(n / 2)} de cima`, acao: { seguro: true } });
+    if ((me.escudos || 0) > 0 && n >= 2) ops.push({ txt: 'Escudo: queimar as 2 mais baixas', acao: { escudoIds: piores(2) } });
+    if (Mods.nivel(me, 'heranca') && n >= 2) ops.push({ txt: `Herança: queimar as ${Math.min(3, n)} mais baixas`, acao: { herancaIds: piores(3) } });
+    if (!ops.length) return false;
+    abrirEscolha('Pegar o monte', [...ops, { txt: 'Recolher tudo', acao: {} }], (acao) => sendOrExecuteAction({ type: 'PICKUP_PILE', ...acao }));
+    return true;
+  }
+  function abrirEscolha(titulo, ops, fn) {
+    let box = document.getElementById('esc-escolha');
+    if (box) box.remove();
+    box = el('div', { id: 'esc-escolha', class: 'esc-escolha', role: 'dialog', 'aria-label': titulo },
+      el('b', {}, titulo),
+      ...ops.map(o => botao(o.txt, () => { box.remove(); fn(o.acao); }, 'btn btn-secondary w-full')),
+      botao('Cancelar', () => box.remove(), 'btn btn-link w-full'));
+    document.getElementById('screen-game').append(box);
+    box.querySelector('button').focus();
+  }
+
+  /* ---- Início ----------------------------------------------------------------------------- */
+  function iniciar() {
+    const b = document.getElementById('btn-escalada');
+    if (!b || !disponivel()) return;
+    b.hidden = false;
+    b.addEventListener('click', () => { SoundEngine.init(); showView('escalada'); });
+  }
+  iniciar();
+
+  return { render, textoFim, botaoFim, continuar, aoSairDaMesa, estadosDoAssento, aposDesenhar, aoPegarMonte, opcoesJogada, limpo };
+})();
