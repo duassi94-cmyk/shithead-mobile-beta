@@ -152,4 +152,19 @@ EscaladaMotor.fuzz({ partidas: 300 })   // ok: true = nenhuma recusa, perda, dup
 
 const c = document.createElement('script'); c.src = 'tests/escalada-catalogo.js'; document.head.appendChild(c);
 await EscaladaCatalogo.run()            // ok: true = registro e spec iguais
+
+const r = document.createElement('script'); r.src = 'tests/escalada-run.js'; document.head.appendChild(r);
+EscaladaRun.run()                       // regras da run e sorteio de 10.000 ofertas
+EscaladaRun.simular({ runs: 20 })       // runs inteiras só de bots ("você" é o bot construtor, Difícil)
+EscaladaRun.balanco({ n: 200 })         // [{ id: 'nove_ardente:2', venceu, primeiro, delta }, ...]
+// balanco: delta = pontos percentuais de "não ser o último" a mais que a linha base,
+// com as mesmas sementes. Alvos na seção 12 da spec (I de +2 a +5, II de +4 a +8, III de +6 a +12).
 ```
+
+Uma run começa sempre igual a partir da semente: `Escalada.novaRun({ modo: 'trilha',
+estilo: 'casa', regras, semente })`, e cada partida, oferta e sorteio de boss usa uma
+sub-semente dela. A semente da run em andamento fica no `localStorage` (`escalada_run_v1_trilha`), e a da melhor run, no recorde (`escalada_meta_v1`).
+
+As rodadas longas de balanceamento ficam mais rápidas no Node, com vários processos
+em paralelo (cada um importa `js/nucleo/*.js` com `globalThis.window` definido). O
+resultado de cada rodada vai para o diário (`docs/escalada-diario.md`).

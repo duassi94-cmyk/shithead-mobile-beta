@@ -65,15 +65,15 @@ function m(id, naipe, andar, nome, niveis, etapa, precisa = null) {
 }
 const MELHORIAS = [
   // ♠ Espadas: queimar e correr
-  m('nove_ardente', '♠', 1, 'Nove Ardente', ['Seu 9 queima o monte, 1x por partida', 'Seus 9 sempre queimam', 'Seus 9 queimam e você joga de novo'], 'A2'),
-  m('trinca_fatal', '♠', 1, 'Trinca Fatal', ['4 iguais de uma vez queimam', '3 iguais de uma vez queimam', '3 iguais queimam e você joga de novo'], 'A2'),
+  m('nove_ardente', '♠', 1, 'Nove Ardente', ['Seu 9 queima o monte e você joga de novo, 1x por partida', '2x por partida', 'Sempre'], 'A2'),
+  m('trinca_fatal', '♠', 1, 'Trinca Fatal', ['4 iguais de uma vez queimam e você joga de novo', '3 iguais de uma vez queimam e você joga de novo', '3 iguais queimam, você joga de novo e o próximo jogador fica 🎯 Marcado'], 'A2'),
   m('ponta_de_faca', '♠', 1, 'Ponta de Faca', ['Quando você queima o monte, o próximo jogador fica 🎯 Marcado', 'Marca o próximo e o anterior', 'Marca todos os bots'], 'A2'),
   m('mao_enxuta', '♠', 2, 'Mão Enxuta', ['**Seu T −1.** Quando sua mão esvazia com uma jogada, o monte queima (1x por partida)', '2x por partida', 'Sempre'], 'B1'),
   m('cinzas', '♠', 2, 'Cinzas', ['Quando o monte é queimado, **por qualquer um**, você queima 1 carta sua de valor até 5', 'Até 8', 'Qualquer valor'], 'B1'),
   m('atalho', '♠', 3, 'Atalho', ['Com a **mão vazia e ainda havendo baralho**, você pode jogar suas cartas abertas da mesa antes de comprar. *Precisa de Mão Enxuta + Nove Ardente ou Trinca Fatal.*'], 'B1'),
   // ♥ Copas: aguentar o tranco
-  m('coracao_quente', '♥', 1, 'Coração Quente', ['Começa a partida com 1 🛡️', '2 🛡️', '2 🛡️, e gastar um Escudo também tira seus estados'], 'A2'),
-  m('seguro_de_monte', '♥', 1, 'Seguro de Monte', ['1x por partida: ao recolher, leva só a metade de cima', '2x', '2x, e a metade que fica é queimada'], 'A2'),
+  m('coracao_quente', '♥', 1, 'Coração Quente', ['Começa a partida com 2 🛡️', '3 🛡️', '3 🛡️, e gastar um Escudo também tira seus estados'], 'A2'),
+  m('seguro_de_monte', '♥', 1, 'Seguro de Monte', ['2x por partida: ao recolher, leva só a metade de cima', '3x', 'Sempre'], 'A2'),
   m('rede_de_seguranca', '♥', 1, 'Rede de Segurança', ['1x por partida: se a carta fechada não servir, ela volta e você escolhe outra', '2x', '2x, e você espia 1 fechada no começo'], 'A2'),
   m('troco', '♥', 2, 'Troco', ['Quando você recolhe o monte, quem jogou a carta de cima recebe 1 carta da sua mão, à sua escolha', '2 cartas', '3 cartas'], 'B1'),
   m('folego_longo', '♥', 2, 'Fôlego Longo', ['Vencer um boss recupera +1 vida extra', 'E escapar em 1º tem 25% de chance de recuperar 1 vida', 'E +1 vida máxima'], 'B1'),
@@ -86,9 +86,9 @@ const MELHORIAS = [
   m('avalanche', '♦', 2, 'Avalanche', ['Jogar 2 iguais ou mais deixa o próximo ⚓ Sobrecarregado', 'Sobrecarregado com +2', 'Todos os bots ficam Sobrecarregados'], 'B1'),
   m('fortuna', '♦', 3, 'Fortuna', ['Com **5 cartas ou mais na mão** no início da sua vez, você pode fazer **duas jogadas seguidas**: a segunda de outro valor, igual ou maior que a primeira. *Precisa de Bolso Fundo nível II ou mais + Avalanche.*'], 'B1'),
   // ♣ Paus: atrapalhar a mesa
-  m('sete_afiado', '♣', 1, 'Sete Afiado', ['Seu 7 exige 6 ou menos', '5 ou menos', '4 ou menos'], 'A2', { p7: true }),
+  m('sete_afiado', '♣', 1, 'Sete Afiado', ['Seu 7 exige 5 ou menos', '4 ou menos', '3 ou menos'], 'A2', { p7: true }),
   m('gelo_fino', '♣', 1, 'Gelo Fino', ['Seu 7 deixa o próximo ❄️ Gelado', 'Seus 7 e 8 gelam', 'Qualquer especial seu (2, 7, 10, Coringa) gela'], 'A2'),
-  m('rasteira', '♣', 1, 'Rasteira', ['Se o próximo jogador recolhe o monte logo depois da sua jogada, fica ✂️ Desfalcado', 'Desfalcado por 3 vezes', 'Desfalcado até o baralho acabar'], 'A2'),
+  m('rasteira', '♣', 1, 'Rasteira', ['Se o próximo jogador recolhe o monte logo depois da sua jogada, fica ✂️ Desfalcado por 3 vezes', 'Desfalcado até o baralho acabar', 'Desfalcado até o baralho acabar e ❄️ Gelado'], 'A2'),
   m('mao_do_ladrao', '♣', 2, 'Mão do Ladrão', ['1x por partida: troca uma carta da sua mão por uma carta aberta de um bot', '2x', '2x, ou troca às cegas com uma carta da mão do bot'], 'B1'),
   m('interrogatorio', '♣', 2, 'Interrogatório', ['Bots ❄️ ou ✂️ mostram 1 carta da mão para você', '2 cartas', 'A mão inteira'], 'B1'),
   m('inverno', '♣', 3, 'Inverno', ['Todos os bots começam a partida ❄️ Gelados, e o 7 **de qualquer um** obedece ao seu Sete Afiado. *Precisa de Sete Afiado + Gelo Fino.*'], 'B1')
@@ -334,8 +334,8 @@ function prepararJogador(player, cfg) {
    "1x por partida" e "2x" contam em player.usedOnce.
    ========================================================================== */
 const LIMITE_USOS = {
-  nove_ardente: (n) => (n === 1 ? 1 : Infinity),
-  seguro_de_monte: (n) => (n === 1 ? 1 : 2),
+  nove_ardente: (n) => (n === 3 ? Infinity : n),
+  seguro_de_monte: (n) => (n === 1 ? 2 : n === 2 ? 3 : Infinity),
   rede_de_seguranca: (n) => (n === 1 ? 1 : 2),
   escudo_de_monte: () => 1,
   coroa_gelada: () => 1,
@@ -405,7 +405,7 @@ function aposDistribuir(state) {
       p.open = [];
     }
     const cq = nivel(p, 'coracao_quente');
-    if (cq) p.escudos = Math.min(3, (p.escudos || 0) + (cq === 1 ? 1 : 2));
+    if (cq) p.escudos = Math.min(3, (p.escudos || 0) + (cq === 1 ? 2 : 3));
     const espiar = nivel(p, 'caco_de_espelho') ? p.closed.length // Caco de Espelho: vê todas
       : Math.min(p.closed.length, nivel(p, 'olho_magico') + (nivel(p, 'rede_de_seguranca') === 3 ? 1 : 0));
     for (let i = 0; i < espiar; i++) p.closed[i].espiada = true;
@@ -421,9 +421,9 @@ function queimaExtra(state, player, sample, count, E = null) {
   let deNovo = false;
   if (sample.val === 9 && podeUsar(player, 'nove_ardente')) {
     const n = nivel(player, 'nove_ardente');
-    if (n === 1) usar(player, 'nove_ardente');
+    if (n < 3) usar(player, 'nove_ardente');
     queima = true;
-    if (n === 3) deNovo = true;
+    deNovo = true;
     efeito(E, player, 'nove_ardente');
   }
   // Pá do Coveiro: o 10 queima e você joga de novo; se a regra já dá jogar de novo,
@@ -442,15 +442,20 @@ function queimaExtra(state, player, sample, count, E = null) {
   const tf = nivel(player, 'trinca_fatal');
   if (tf && count >= (tf === 1 ? 4 : 3)) {
     queima = true;
-    if (tf === 3) deNovo = true;
+    deNovo = true;
     efeito(E, player, 'trinca_fatal');
+    if (tf === 3) { // Trinca Fatal III: o próximo jogador fica Marcado
+      const prox = state.players[vizinho(state, state.players.indexOf(player), 1)];
+      if (prox && prox !== player && !prox.escaped) aplicarEstado(state, prox, 'marcado', { por: player.id }, E);
+    }
   }
   return queima ? { queima, deNovo } : null;
 }
 
 // Sete Afiado: o 7 de quem tem exige 6, 5 ou 4 ou menos
 function limiteDo7(player) {
-  return 7 - nivel(player, 'sete_afiado');
+  const n = nivel(player, 'sete_afiado');
+  return n ? 6 - n : 7;
 }
 
 // Gelo Fino: esta carta deixa o próximo Gelado?
@@ -548,7 +553,6 @@ function planoRecolher(state, player, action = {}, tolerante = false) {
   }
   return {
     ok: true, seguro, levar, ficar, escudo, heranca,
-    queimarFicar: seguro && nivel(player, 'seguro_de_monte') === 3,
     levados: levar.length - escudo.length - heranca.length
   };
 }
@@ -586,10 +590,9 @@ function executarRecolher(state, player, plano, E = null) {
   }
   if (plano.seguro) {
     usar(player, 'seguro_de_monte');
-    efeito(E, player, 'seguro_de_monte', { ficaram: plano.ficar.length, queimadas: plano.queimarFicar });
+    efeito(E, player, 'seguro_de_monte', { ficaram: plano.ficar.length });
   }
-  if (plano.queimarFicar || !plano.ficar.length) {
-    state.burnedCount = (state.burnedCount || 0) + (plano.queimarFicar ? plano.ficar.length : 0);
+  if (!plano.ficar.length) {
     state.discard = [];
     state.discardPlayGroups = [];
   } else {
@@ -608,8 +611,9 @@ function aoRecolherRasteira(state, player, E = null) {
   const de = state.players.find(p => p.id === r.de);
   const n = nivel(de, 'rasteira');
   if (!n) return;
-  const opc = n === 3 ? { vezes: 999, ateBaralho: true } : { vezes: (n === 1 ? 2 : 3) + 1 };
+  const opc = n >= 2 ? { vezes: 999, ateBaralho: true } : { vezes: 3 + 1 };
   aplicarEstado(state, player, 'desfalcado', opc, E);
+  if (n === 3) aplicarEstado(state, player, 'gelado', { vezes: 1 + 1 }, E); // Rasteira III: e Gelado
   efeito(E, de, 'rasteira', { alvos: [player.id] });
 }
 
@@ -651,7 +655,7 @@ function nivelEfetivo(build = {}, reliquias = []) {
 
 // Traços de um bot → mods. Nível I até a partida 20, II até a 35, III depois (spec 8.2 ⚖️)
 function nivelDoTraco(partida) {
-  return partida <= 20 ? 1 : partida <= 35 ? 2 : 3;
+  return partida <= 15 ? 1 : partida <= 25 ? 2 : 3;
 }
 function modsDeTracos(tracos = [], partida = 1) {
   const mods = {};

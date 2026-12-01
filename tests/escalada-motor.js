@@ -266,7 +266,7 @@ window.EscaladaMotor = (() => {
       eu.hand = cartas(9, 9, 5); S.discard = cartas(5);
       let b = S.burnedCount || 0;
       jogar(S, 'eu', [eu.hand[0]]);
-      ok(queimou(S, b), 'Nove Ardente I: o 1º 9 queima');
+      ok(queimou(S, b) && S.turnIdx === 0, 'Nove Ardente I: o 1º 9 queima e você joga de novo');
       vez(S, 'eu'); S.discard = cartas(5); b = S.burnedCount;
       jogar(S, 'eu', [eu.hand.find(c => c.val === 9)]);
       ok(S.discard.length === 2 && S.burnedCount === b, 'Nove Ardente I: o 2º 9 da partida não queima');
@@ -274,11 +274,12 @@ window.EscaladaMotor = (() => {
     {
       const S = mesa(comMods({ nove_ardente: 2 }));
       const eu = P(S, 'eu');
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < 3; i++) {
         vez(S, 'eu'); eu.hand = cartas(9, 5, 6); S.discard = cartas(4);
         const b = S.burnedCount || 0;
         jogar(S, 'eu', [eu.hand[0]]);
-        ok(queimou(S, b) && S.turnIdx !== 0, `Nove Ardente II: o ${i + 1}º 9 queima e a vez passa`);
+        if (i < 2) ok(queimou(S, b) && S.turnIdx === 0, `Nove Ardente II: o ${i + 1}º 9 queima e você joga de novo`);
+        else ok(S.discard.length === 2 && S.turnIdx !== 0, 'Nove Ardente II: o 3º 9 da partida não queima');
       }
     }
     {
@@ -288,6 +289,7 @@ window.EscaladaMotor = (() => {
       const b = S.burnedCount || 0;
       jogar(S, 'eu', [eu.hand[0]]);
       ok(queimou(S, b) && S.turnIdx === 0, 'Nove Ardente III: queima e você joga de novo');
+      for (let i = 0; i < 3; i++) { vez(S, 'eu'); eu.hand = cartas(9, 5); S.discard = cartas(4); const b2 = S.burnedCount; jogar(S, 'eu', [eu.hand[0]]); ok(queimou(S, b2), `Nove Ardente III: o ${i + 2}º 9 também queima`); }
       const S2 = mesa();
       P(S2, 'eu').hand = cartas(9, 5, 6); S2.discard = cartas(4);
       jogar(S2, 'eu', [P(S2, 'eu').hand[0]]);
@@ -302,11 +304,12 @@ window.EscaladaMotor = (() => {
       let b = S.burnedCount || 0;
       jogar(S, 'eu', eu.hand.filter(c => c.val === 8));
       ok(queimou(S, b) === (n >= 2), `Trinca Fatal ${'I'.repeat(n)}: 3 iguais ${n >= 2 ? '' : 'não '}queimam`);
-      if (n === 3) ok(S.turnIdx === 0, 'Trinca Fatal III: e você joga de novo');
+      if (n >= 2) ok(S.turnIdx === 0, `Trinca Fatal ${'I'.repeat(n)}: e você joga de novo`);
+      ok(Mods.temEstado(P(S, 'b1'), 'marcado') === (n === 3), `Trinca Fatal ${'I'.repeat(n)}: o próximo ${n === 3 ? '' : 'não '}fica Marcado`);
       if (n === 1) {
         vez(S, 'eu'); eu.hand = [carta(8), carta(8, '♥'), carta(8, '♦'), carta(8, '♣'), carta(5)]; S.discard = cartas(4); b = S.burnedCount || 0;
         jogar(S, 'eu', eu.hand.filter(c => c.val === 8));
-        ok(queimou(S, b), 'Trinca Fatal I: 4 iguais queimam');
+        ok(queimou(S, b) && S.turnIdx === 0, 'Trinca Fatal I: 4 iguais queimam e você joga de novo');
       }
     }
 
@@ -324,7 +327,7 @@ window.EscaladaMotor = (() => {
 
     // ♥ Coração Quente e Escudo
     {
-      for (const [n, esc] of [[1, 1], [2, 2], [3, 2]]) {
+      for (const [n, esc] of [[1, 2], [2, 3], [3, 3]]) {
         const S = mesa(comMods({ coracao_quente: n }));
         ok(P(S, 'eu').escudos === esc, `Coração Quente ${'I'.repeat(n)}: começa com ${esc} escudo(s)`, P(S, 'eu').escudos);
       }
@@ -333,6 +336,7 @@ window.EscaladaMotor = (() => {
 
       const S = mesa(comMods({ coracao_quente: 1 }));
       const eu = P(S, 'eu');
+      eu.escudos = 1;
       eu.hand = cartas(3);
       S.discard = cartas(4, 5, 13);
       const [c4, c5] = S.discard;
@@ -361,15 +365,14 @@ window.EscaladaMotor = (() => {
       const b = S.burnedCount || 0;
       const r = Core.apply(S, 'eu', { type: 'PICKUP_PILE', seguro: true });
       ok(r.ok && eu.hand.length === 4 && [5, 6, 8].every(v => eu.hand.some(c => c.val === v)), `Seguro ${'I'.repeat(n)}: leva só a metade de cima (3 de 5)`, eu.hand.map(c => c.val));
-      if (n < 3) ok(S.discard.map(c => c.val).join() === '3,4' && S.discardPlayGroups.length === 2, `Seguro ${'I'.repeat(n)}: a metade de baixo fica no monte`);
-      else ok(S.discard.length === 0 && S.burnedCount === b + 2, 'Seguro III: a metade que fica é queimada');
-      const usosMax = n === 1 ? 1 : 2;
+      ok(S.discard.map(c => c.val).join() === '3,4' && S.discardPlayGroups.length === 2 && S.burnedCount === b, `Seguro ${'I'.repeat(n)}: a metade de baixo fica no monte`);
+      const usosMax = n === 1 ? 2 : n === 2 ? 3 : 5;
       let usados = 1;
-      for (let k = 0; k < 3; k++) {
+      for (let k = 0; k < 4; k++) {
         vez(S, 'eu'); S.discard = cartas(4, 5, 6, 8);
         if (Core.apply(S, 'eu', { type: 'PICKUP_PILE', seguro: true }).ok) usados++;
       }
-      ok(usados === usosMax, `Seguro ${'I'.repeat(n)}: ${usosMax}x por partida`, usados);
+      ok(usados === usosMax, `Seguro ${'I'.repeat(n)}: ${n === 3 ? 'sempre' : usosMax + 'x por partida'}`, usados);
     }
     {
       const S = mesa(comMods({ seguro_de_monte: 1 }));
@@ -458,7 +461,7 @@ window.EscaladaMotor = (() => {
       const eu = P(S, 'eu');
       eu.hand = cartas(7, 5, 6); S.discard = cartas(4);
       jogar(S, 'eu', [eu.hand[0]]);
-      const lim = 7 - n;
+      const lim = n ? 6 - n : 7;
       const pode = [4, 5, 6, 7].filter(v => RulesEngine.isCardPlayable(S, carta(v)));
       ok(JSON.stringify(pode) === JSON.stringify([4, 5, 6, 7].filter(v => v <= lim)), `Sete Afiado ${n ? 'I'.repeat(n) : '(sem)'}: depois do 7 vale até ${lim}`, pode);
       if (n) ok(new RegExp(`igual a ${lim}`).test(RulesEngine.getInvalidMoveReason(S, carta(7))), `Sete Afiado ${'I'.repeat(n)}: o aviso diz o limite`);
@@ -503,12 +506,13 @@ window.EscaladaMotor = (() => {
       b1.hand = cartas(5);
       Core.apply(S, 'b1', { type: 'PICKUP_PILE' });
       const st = b1.estados.desfalcado;
-      if (n < 3) ok(st && st.vezes === (n === 1 ? 2 : 3), `Rasteira ${'I'.repeat(n)}: Desfalcado por ${n === 1 ? 2 : 3} vezes depois desta`, st);
+      if (n === 1) ok(st && st.vezes === 3, 'Rasteira I: Desfalcado por 3 vezes depois desta', st);
       else {
-        ok(st && st.ateBaralho, 'Rasteira III: Desfalcado até o baralho acabar');
+        ok(st && st.ateBaralho, `Rasteira ${'I'.repeat(n)}: Desfalcado até o baralho acabar`);
+        ok(Mods.temEstado(b1, 'gelado') === (n === 3), `Rasteira ${'I'.repeat(n)}: ${n === 3 ? '' : 'não '}deixa Gelado`);
         S.deck = [];
         Mods.aoBaralhoAcabar(S);
-        ok(!Mods.temEstado(b1, 'desfalcado'), 'Rasteira III: acaba com o baralho');
+        ok(!Mods.temEstado(b1, 'desfalcado'), `Rasteira ${'I'.repeat(n)}: acaba com o baralho`);
       }
     }
     {
@@ -585,7 +589,7 @@ window.EscaladaMotor = (() => {
     {
       const a = Mods.modsDeTracos(['acumulador', 'teimoso', 'inexistente'], 10);
       ok(a.bolso_fundo === 1 && a.seguro_de_monte === 1 && Object.keys(a).length === 2, 'Traços: viram as melhorias equivalentes', a);
-      ok(Mods.modsDeTracos(['incendiario'], 25).nove_ardente === 2 && Mods.modsDeTracos(['incendiario'], 40).nove_ardente === 3, 'Traços: nível II até a 35, III depois');
+      ok(Mods.modsDeTracos(['incendiario'], 15).nove_ardente === 1 && Mods.modsDeTracos(['incendiario'], 16).nove_ardente === 2 && Mods.modsDeTracos(['incendiario'], 26).nove_ardente === 3, 'Traços: nível I até a 15, II até a 25, III depois');
       ok(['acumulador', 'incendiario', 'trapaceiro', 'teimoso', 'sortudo'].every(id => Mods.porId(id).etapa === 'A3'), 'Traços: os 5 básicos são do Modo I');
     }
     // Catalisador: +1 uso
@@ -726,7 +730,7 @@ window.EscaladaMotor = (() => {
       const S2 = mesaBoss('rainha', { jogadores: { eu: { mods: { sete_afiado: 3 } } } });
       P(S2, 'eu').hand = cartas(7, 9); S2.discard = cartas(4);
       jogar(S2, 'eu', [P(S2, 'eu').hand[0]]);
-      ok(!RulesEngine.isCardPlayable(S2, carta(5)) && RulesEngine.isCardPlayable(S2, carta(4)), 'Rainha do Gelo + Sete Afiado III: vale o menor (4)');
+      ok(!RulesEngine.isCardPlayable(S2, carta(4)) && RulesEngine.isCardPlayable(S2, carta(3)), 'Rainha do Gelo + Sete Afiado III: vale o menor (3)');
     }
     {
       const S = mesaBoss('barao');

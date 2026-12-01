@@ -93,16 +93,17 @@ function curva(run, partida) {
     const id = bossDaPartida(run, partida);
     const bossP = partida === 5 || partida === 10 ? 'medium' : 'hard';
     const capangas = partida === 5 ? ['easy'] : partida === 10 ? ['medium'] : partida === 15 ? ['medium', 'medium'] : ['hard', 'hard'];
-    const nTracosBoss = partida >= 25 ? Math.floor((partida - 20) / 5) : 0;
+    // Boss: traços a partir do 15 (1 no 15, 2 no 20, 3 no 25...): a build cresce, ele também
+    const nTracosBoss = partida >= 15 ? Math.floor((partida - 10) / 5) : 0;
     return [{ persona: bossP, nTracos: nTracosBoss, boss: id }, ...bots(capangas)];
   }
   if (partida <= 2) return bots(['easy', 'easy']);
   if (partida <= 4) return bots(['easy', 'medium']);
   if (partida <= 7) return bots(['medium', 'medium']);
   if (partida <= 9) return bots(['medium', 'medium'], 1);
-  if (partida <= 14) return bots(['medium', 'medium', 'hard'], 1);
-  if (partida <= 19) return bots(['hard', 'hard', 'hard'], 1);
-  return bots(['hard', 'hard', 'hard'], Math.max(1, Math.floor((partida - 11) / 5)));
+  if (partida <= 14) return bots(['medium', 'medium', 'hard'], 2);
+  if (partida <= 19) return bots(['hard', 'hard', 'hard'], 3);
+  return bots(['hard', 'hard', 'hard'], Math.min(5, 4 + Math.floor((partida - 21) / 5)));
 }
 
 /* ---- Run ---------------------------------------------------------------------- */

@@ -5,6 +5,7 @@
 //   const s = document.createElement('script'); s.src = 'tests/escalada-run.js'; document.head.appendChild(s);
 //   EscaladaRun.run()                    -> { ok, passou, falhas, sorteio }   (regras da run e 10.000 ofertas)
 //   EscaladaRun.simular({ runs: 20 })    -> runs inteiras jogadas só por bots ("você" é o bot construtor)
+//   EscaladaRun.balanco({ n: 200 })      -> efeito de cada melhoria e nível na taxa de não ser o último
 //
 // Usa só Escalada, Core, AIEngine e Mods (publicados em window por js/ponte.js).
 window.EscaladaRun = (() => {
@@ -42,16 +43,16 @@ window.EscaladaRun = (() => {
       const p = (n) => Escalada.curva(r, n).map(b => b.persona + (b.boss ? ':' + b.boss : '') + (b.nTracos ? '+' + b.nTracos : '')).join(',');
       ok(p(1) === 'easy,easy' && p(3) === 'easy,medium', 'curva 1–4', [p(1), p(3)]);
       ok(p(5) === 'medium:coveiro,easy' && p(10) === 'medium:rainha,medium', 'curva: bosses 5 e 10', [p(5), p(10)]);
-      ok(p(8) === 'medium+1,medium+1' && p(11) === 'medium+1,medium+1,hard+1', 'curva: traços a partir da 8 e 3 bots a partir da 11', [p(8), p(11)]);
-      ok(p(15) === 'hard:barao,medium,medium' && p(20) === 'hard:espelho,hard,hard', 'curva: bosses 15 e 20', [p(15), p(20)]);
-      ok(p(21) === 'hard+2,hard+2,hard+2' && p(26) === 'hard+3,hard+3,hard+3', 'curva: traços floor((N−11)/5) depois da 20', [p(21), p(26)]);
+      ok(p(8) === 'medium+1,medium+1' && p(11) === 'medium+2,medium+2,hard+2' && p(16) === 'hard+3,hard+3,hard+3', 'curva: traços a partir da 8 (1, 2 na 11, 3 na 16) e 3 bots a partir da 11', [p(8), p(11), p(16)]);
+      ok(p(15) === 'hard:barao+1,medium,medium' && p(20) === 'hard:espelho+2,hard,hard', 'curva: bosses 15 e 20 (com 1 e 2 traços)', [p(15), p(20)]);
+      ok(p(21) === 'hard+4,hard+4,hard+4' && p(26) === 'hard+5,hard+5,hard+5' && p(41) === 'hard+5,hard+5,hard+5', 'curva: 4 traços da 21, 5 (todos) da 26 em diante', [p(21), p(26), p(41)]);
       let nunca1x1 = true;
       for (let n = 1; n <= 80; n++) if (Escalada.curva(r, n).length < 2) nunca1x1 = false;
       ok(nunca1x1, 'curva: nunca duelo 1 contra 1 (sempre 2 bots ou mais)');
       let repete = false;
       for (let n = 25; n <= 200; n += 5) if (Escalada.bossDaPartida(r, n) === Escalada.bossDaPartida(r, n - 5)) repete = true;
       ok(!repete, 'curva: da 25 em diante o boss nunca repete o anterior');
-      ok(Escalada.curva(r, 30)[0].nTracos === 2, 'curva: boss da 30 tem 2 traços');
+      ok(Escalada.curva(r, 30)[0].nTracos === 4, 'curva: boss da 30 tem 4 traços');
       const sem7 = nova({ regras: { ...CASA, p7: false } });
       const seq = [5, 10, 15, 20].map(n => Escalada.bossDaPartida(sem7, n));
       ok(!seq.includes('rainha') && new Set(seq).size === 3, 'curva: sem o 7, a Rainha sai e nenhum boss repete entre os 3 que sobram', seq);
@@ -248,5 +249,38 @@ window.EscaladaRun = (() => {
     return res;
   }
 
-  return { run, simular };
+  /* ---- Balanceamento (spec, seção 12) ----------------------------------------------
+     Taxa de "não ser o último" de "você" (bot do nível `persona`) na partida `partida`
+     da curva, sem nada e com cada melhoria do andar 1 em cada nível (ou cada relíquia,
+     com `familia: 'reliquia'`). As mesmas `n` sementes valem para todas as condições,
+     então a diferença para a linha "base" mede o efeito do item, não a sorte. */
+  function balanco({ partida = 7, persona = 'medium', n = 200, familia = 'melhoria', ids = null } = {}) {
+    const conds = [{ id: 'base', build: {}, rel: [] }];
+    Mods.REGISTRO.filter(x => x.familia === familia && (familia !== 'melhoria' || x.andar === 1)
+      && Mods.compativel(x, CASA) && (!ids || ids.includes(x.id))).forEach(x => {
+      if (familia === 'melhoria') [1, 2, 3].forEach(L => conds.push({ id: x.id + ':' + L, build: { [x.id]: L }, rel: [] }));
+      else conds.push({ id: x.id, build: {}, rel: [x.id] });
+    });
+    const sementes = [];
+    x = 9001;
+    for (let k = 0; k < n; k++) sementes.push(hex());
+    const linhas = conds.map(c => {
+      let n2 = 0, venceu = 0, primeiro = 0;
+      sementes.forEach(sem => {
+        const r = nova({ semente: sem });
+        r.partida = partida; r.build = c.build; r.reliquias = c.rel;
+        const p = jogarPartida(Escalada.montarPartida(r, { euComoBot: true, personaEu: persona }), 4000);
+        if (p.erro || !p.fim) return;
+        n2++;
+        if (p.S.loserId !== 'eu') venceu++;
+        if (p.S.escapeOrder[0] === 'eu') primeiro++;
+      });
+      return { id: c.id, n: n2, venceu: +(100 * venceu / n2).toFixed(1), primeiro: +(100 * primeiro / n2).toFixed(1) };
+    });
+    const base = linhas[0];
+    linhas.forEach(l => { l.delta = +(l.venceu - base.venceu).toFixed(1); });
+    return linhas;
+  }
+
+  return { run, simular, balanco };
 })();
