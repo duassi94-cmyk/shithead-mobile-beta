@@ -1,0 +1,121 @@
+// Módulo ES (sem etapa de build): importa só com caminho relativo, sem import map,
+// para funcionar no Safari do iOS 15.4+. Veja js/ponte.js.
+
+/* Modo Escalada · TEXTOS para quem joga: explicação de cada poder (AJUDA), o texto completo de
+   cada nível, o que muda ao evoluir (MUDA) e o aviso do Xeque. Só texto: nada aqui muda regra.
+   Onde mexer: qualquer frase que aparece na oferta, na aba Poderes ou nos avisos da mesa. */
+import { POR_ID } from './catalogo.js';
+
+/* ---- Textos para quem joga (teste jogado, 2026-12-01: "explicar melhor os poderes") ----
+   explica: para que serve, em uma frase. niveis: o texto completo de cada nível, sem
+   abreviação ("2x", "Sempre") e sem a sigla T. O registro acima continua igual à spec. */
+const AJUDA = {
+  nove_ardente: {
+    explica: 'Transforma o 9 numa carta que limpa a mesa: o monte é queimado e você joga de novo.',
+    niveis: ['1 vez por partida, jogar um 9 queima o monte e você joga de novo.', '2 vezes por partida, jogar um 9 queima o monte e você joga de novo.', 'Todo 9 que você joga queima o monte e você joga de novo.']
+  },
+  trinca_fatal: {
+    explica: 'Jogar várias cartas iguais de uma vez vira uma queima: o monte some e você joga de novo.',
+    niveis: ['Jogar 4 cartas iguais de uma vez queima o monte e você joga de novo.', 'Jogar 3 ou mais cartas iguais de uma vez queima o monte e você joga de novo.', 'Jogar 3 ou mais cartas iguais de uma vez queima o monte, você joga de novo e o próximo jogador fica Marcado.']
+  },
+  ponta_de_faca: {
+    explica: 'Cada queima sua deixa adversários Marcados: se um Marcado recolher o monte, você queima a carta mais baixa da sua mão.',
+    niveis: ['Quando você queima o monte, o próximo jogador fica Marcado.', 'Quando você queima o monte, o próximo e o anterior ficam Marcados.', 'Quando você queima o monte, todos os adversários ficam Marcados.']
+  },
+  coracao_quente: {
+    explica: 'Escudos protegem quando você recolhe o monte: gastando 1, todas as cartas dos 2 menores valores recolhidos são queimadas (por exemplo, todos os 3 e todos os 4).',
+    niveis: ['Você começa cada partida com 2 escudos.', 'Você começa cada partida com 3 escudos (o máximo).', 'Você começa com 3 escudos, e gastar um escudo também tira os seus estados (Gelado, Marcado, Desfalcado e Sobrecarregado).']
+  },
+  seguro_de_monte: {
+    explica: 'Ao recolher o monte, você pode levar só a metade de cima. A metade de baixo fica na mesa para o próximo jogador.',
+    niveis: ['2 vezes por partida, ao recolher o monte, você leva só a metade de cima.', '3 vezes por partida, ao recolher o monte, você leva só a metade de cima.', '4 vezes por partida, ao recolher o monte, você leva só a metade de cima.']
+  },
+  rede_de_seguranca: {
+    explica: 'Protege a jogada às cegas: se a carta fechada que você virou não servir, ela volta para a mesa (agora você sabe qual é) e você escolhe outra.',
+    niveis: ['1 vez por partida, a carta fechada que não serve volta e você escolhe outra.', '2 vezes por partida, a carta fechada que não serve volta e você escolhe outra.', '2 vezes por partida, a carta fechada que não serve volta e você escolhe outra; e você já começa vendo 1 das suas fechadas.']
+  },
+  bolso_fundo: {
+    explica: 'Mais cartas na mão: mais opções de jogada e mais chance de ter a carta certa na hora.',
+    niveis: ['Você começa a partida com 1 carta a mais na mão.', 'Enquanto houver baralho, você completa a mão até 4 cartas, em vez de 3.', 'Enquanto houver baralho, você completa a mão até 5 cartas, em vez de 3.']
+  },
+  dois_na_manga: {
+    explica: 'Cartas especiais garantidas desde o começo: o 2 vai em cima de qualquer carta, e o 10 queima o monte. É um poder raro: aparece menos nas ofertas.',
+    niveis: ['Você começa cada partida com um 2 a mais na mão.', 'Você começa cada partida com um 2 e um 10 a mais na mão.', 'Você começa cada partida com dois 2 e um 10 a mais na mão.']
+  },
+  olho_magico: {
+    explica: 'Você conhece cartas fechadas antes de virar: elas ficam de frente, com a borda tracejada.',
+    niveis: ['Você vê 1 das suas cartas fechadas.', 'Você vê 2 das suas cartas fechadas.', 'Você vê as 3 cartas fechadas.']
+  },
+  sete_afiado: {
+    explica: 'Seu 7 fica mais difícil de responder: o próximo precisa de uma carta ainda mais baixa (o 2 continua servindo).',
+    niveis: ['Depois do seu 7, o próximo só pode jogar 5 ou menos (em vez de 7 ou menos).', 'Depois do seu 7, o próximo só pode jogar 4 ou menos.', 'Depois do seu 7, o próximo só pode jogar 3 ou menos.']
+  },
+  gelo_fino: {
+    explica: 'Deixa o próximo jogador Gelado: na vez seguinte dele, ele só pode jogar 1 carta e não pode usar 2 nem 10.',
+    niveis: ['Seu 7 deixa o próximo jogador Gelado.', 'Seus 7 e 8 deixam o próximo jogador Gelado.', 'Seus 7 e 8 e qualquer outra carta especial sua (2, 10 ou Coringa) deixam o próximo jogador Gelado.']
+  },
+  rasteira: {
+    explica: 'Pune quem não consegue responder à sua jogada: Desfalcado completa a mão com 1 carta a menos (menos opções).',
+    niveis: ['Se o próximo jogador recolher o monte logo depois da sua jogada, ele fica Desfalcado por 3 vezes.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, ele fica Desfalcado até o baralho acabar.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, ele fica Desfalcado até o baralho acabar e também Gelado.']
+  },
+  eco: {
+    explica: 'Premia cobrir o topo com o mesmo valor (acontece em cerca de 1 a cada 8 jogadas): você se livra de mais cartas na mesma vez. A jogada extra é opcional: sem carta escolhida, o botão Jogar vira Passar a vez. Jogando as fechadas, se a fechada virada na jogada extra não servir, ela vai para a sua mão e a vez passa, sem recolher o monte (se você já conhecia a carta, vale a regra normal).',
+    niveis: ['Quando você joga o mesmo valor da carta do topo, joga de novo (a carta seguinte precisa servir no monte).', 'Quando você joga o mesmo valor da carta do topo, joga de novo, e essa jogada extra é livre: qualquer carta serve, como depois do 2.', 'Quando você joga o mesmo valor da carta do topo, joga de novo com jogada livre, e o próximo jogador fica Marcado.']
+  },
+  xeque: {
+    explica: 'Premia a carta que o próximo não consegue responder: quando ele recolhe, você se livra de uma carta. O 2, o 10 e o Coringa são guardados, e a sua última carta nunca é queimada.',
+    niveis: ['Se o próximo jogador recolher um monte de 5 cartas ou mais logo depois da sua jogada, você queima a sua menor carta.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, você queima a sua menor carta.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, você queima a sua menor carta, ou as 2 menores se o monte tinha 8 cartas ou mais.']
+  },
+  revide: {
+    explica: 'Depois de recolher, você não espera a volta: joga logo em seguida, com o monte vazio, e pode se livrar do que acabou de pegar.',
+    niveis: ['1 vez por partida: depois de recolher o monte, você joga em seguida.', '2 vezes por partida: depois de recolher o monte, você joga em seguida.', '3 vezes por partida: depois de recolher o monte, você joga em seguida.']
+  },
+  // Estados e escudo
+  marcado: { explica: 'Se recolher o monte enquanto Marcado, quem marcou queima a carta mais baixa da própria mão. Dura até recolher ou até o monte ser queimado 2 vezes.' },
+  gelado: { explica: 'Na próxima vez, só pode jogar 1 carta (sem grupos de iguais) e não pode usar 2 nem 10.' },
+  desfalcado: { explica: 'Completa a mão com 1 carta a menos enquanto durar.' },
+  sobrecarregado: { explica: 'Completa a mão com 1 carta a mais: mais cartas para se livrar. Dura até queimar o monte ou o baralho acabar.' },
+  escudo: { explica: 'Ao recolher o monte, gaste 1 escudo para queimar todas as cartas dos 2 menores valores recolhidos (por exemplo, todos os 3 e todos os 4). Máximo de 3.' }
+};
+/* O que muda ao evoluir uma melhoria (oferta "Evoluir"), por salto de nível: '12' (I → II),
+   '23' (II → III) e '13' (I → III, quando a oferta vem rara). Pedido do Eduardo: deixar claro
+   o que está sendo adicionado. */
+const MUDA = {
+  nove_ardente: { 12: '+1 uso: 2 vezes por partida', 23: 'Sem limite: todo 9 queima', 13: 'Sem limite: todo 9 queima' },
+  trinca_fatal: { 12: 'Basta 3 iguais de uma vez (antes, 4)', 23: 'E o próximo jogador fica Marcado', 13: 'Basta 3 iguais (antes, 4), e o próximo fica Marcado' },
+  ponta_de_faca: { 12: 'Marca também o jogador anterior', 23: 'Marca todos os adversários', 13: 'Marca todos os adversários' },
+  coracao_quente: { 12: '+1 escudo: começa com 3', 23: 'Gastar um escudo também tira os seus estados', 13: '+1 escudo (começa com 3), e gastar um tira os seus estados' },
+  seguro_de_monte: { 12: '+1 uso: 3 vezes por partida', 23: '+1 uso: 4 vezes por partida', 13: '+2 usos: 4 vezes por partida' },
+  rede_de_seguranca: { 12: '+1 uso: 2 vezes por partida', 23: 'E você já começa vendo 1 das suas fechadas', 13: '+1 uso (2 por partida), e começa vendo 1 fechada' },
+  revide: { 12: '+1 uso: 2 vezes por partida', 23: '+1 uso: 3 vezes por partida', 13: '+2 usos: 3 vezes por partida' },
+  bolso_fundo: { 12: 'Vale a partida toda: mão de 4 enquanto houver baralho', 23: 'Mão de 5 enquanto houver baralho', 13: 'Vale a partida toda: mão de 5 enquanto houver baralho' },
+  dois_na_manga: { 12: '+ um 10 extra', 23: '+ outro 2 extra', 13: '+ outro 2 e um 10 extras' },
+  olho_magico: { 12: 'Vê +1 fechada (2 no total)', 23: 'Vê as 3 fechadas', 13: 'Vê as 3 fechadas' },
+  eco: { 12: 'A jogada extra fica livre: qualquer carta serve', 23: 'E o próximo jogador fica Marcado', 13: 'Jogada extra livre, e o próximo fica Marcado' },
+  sete_afiado: { 12: 'O próximo só pode jogar 4 ou menos (antes, 5)', 23: 'O próximo só pode jogar 3 ou menos (antes, 4)', 13: 'O próximo só pode jogar 3 ou menos (antes, 5)' },
+  gelo_fino: { 12: 'Seu 8 também gela', 23: 'Também gelam o 2, o 10 e o Coringa', 13: 'Também gelam o 8, o 2, o 10 e o Coringa' },
+  rasteira: { 12: 'Desfalcado até o baralho acabar (antes, 3 vezes)', 23: 'E também fica Gelado', 13: 'Desfalcado até o baralho acabar e também Gelado' },
+  xeque: { 12: 'Vale com qualquer monte (antes, só com 5 ou mais)', 23: 'Queima 2 cartas se o monte tinha 8 ou mais', 13: 'Vale com qualquer monte, e queima 2 se tinha 8 ou mais' }
+};
+const textoMuda = (id, de, para) => (MUDA[id] && MUDA[id][`${de}${para}`]) || '';
+
+// Texto completo do nível n (1 a 3) de uma melhoria; para os outros itens, o efeito do registro
+function textoNivel(id, n) {
+  const a = AJUDA[id];
+  if (a && a.niveis && a.niveis[n - 1]) return a.niveis[n - 1];
+  const x = POR_ID.get(id);
+  return x ? (x.niveis ? x.niveis[Math.max(0, n - 1)] : x.efeito || '') : '';
+}
+const explicacao = (id) => (AJUDA[id] && AJUDA[id].explica) || '';
+
+
+// Texto para o banner depois de recolher: o Xeque de quem jogou antes (lido dos eventos)
+function textoAposRecolher(state, player, E) {
+  const xq = (E || []).find(e => e.type === 'efeito' && e.id === 'xeque' && e.alvos && e.alvos[0] === player.id);
+  if (!xq) return '';
+  const de = state.players.find(p => p.id === xq.playerId);
+  const n = xq.cards.length;
+  return ` Xeque: ${de ? de.name : '?'} queimou ${n === 1 ? 'a menor carta' : `as ${n} menores cartas`}.`;
+}
+
+export { AJUDA, MUDA, textoMuda, textoNivel, explicacao, textoAposRecolher };

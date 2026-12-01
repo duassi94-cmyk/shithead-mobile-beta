@@ -31,7 +31,7 @@ import { Rng, stateDigest } from './nucleo/sorteio.js';
 import { RulesEngine } from './nucleo/regras.js';
 import { Core } from './nucleo/motor.js';
 import { Mods } from './nucleo/modificadores.js';
-import { Escalada } from './nucleo/escalada.js';
+import { Escalada } from './nucleo/escalada/run.js';
 import { HISTORY_MAX, historyBefore, addHistory, historyText } from './nucleo/historico.js';
 import { AIEngine } from './bots/ia.js';
 import * as Sanitizar from './rede/sanitizar.js';

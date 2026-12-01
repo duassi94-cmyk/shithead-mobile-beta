@@ -3,7 +3,7 @@
    TELAS DO MODO ESCALADA (só no beta e no computador local)
    Script clássico carregado depois do game.js (js/ponte.js): usa as funções
    dele (startNewMatch, showView, askDialog, returnToLobbyScreen, regras salvas).
-   A regra da run mora em js/nucleo/escalada.js (pura); aqui só tela e armazenamento.
+   A regra da run mora em js/nucleo/escalada/run.js (pura); aqui só tela e armazenamento.
    Spec: docs/modo-escalada-mvp.md, seção 10.5. Padrões de interface: docs/redesenho-ui.md, seção 6.
    ========================================================================== */
 window.EscaladaTela = (() => {

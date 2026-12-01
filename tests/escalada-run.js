@@ -1,4 +1,4 @@
-// Testes da run do modo Escalada (etapa A4): js/nucleo/escalada.js.
+// Testes da run do modo Escalada (etapa A4): js/nucleo/escalada/run.js.
 // Spec: docs/modo-escalada-mvp.md, seções 0, 1, 2, 4.2, 4.3 e 8.1.
 // Numa aba do jogo (http://localhost:8765/, não a que você usa para jogar):
 //
@@ -9,7 +9,7 @@
 //
 // Usa só Escalada, Core, AIEngine e Mods (publicados em window por js/ponte.js).
 window.EscaladaRun = (() => {
-  if (typeof Escalada === 'undefined') throw new Error('js/nucleo/escalada.js não carregado');
+  if (typeof Escalada === 'undefined') throw new Error('js/nucleo/escalada/run.js não carregado');
 
   const CASA = {
     decks: 1, jokers: 1, p2: true, draw2: 1, p7: true, p10: true, after10: 'next', pjoker: true,

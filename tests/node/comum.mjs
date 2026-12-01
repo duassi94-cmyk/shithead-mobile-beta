@@ -15,7 +15,7 @@ export async function carregarNucleo() {
   const { RulesEngine } = await mod('js/nucleo/regras.js');
   const { AIEngine } = await mod('js/bots/ia.js');
   const { Mods } = await mod('js/nucleo/modificadores.js');
-  const { Escalada } = await mod('js/nucleo/escalada.js');
+  const { Escalada } = await mod('js/nucleo/escalada/run.js');
   const { stateDigest } = await mod('js/nucleo/sorteio.js');
   Object.assign(globalThis, { Core, RulesEngine, AIEngine, Mods, Escalada, stateDigest });
   return { Core, RulesEngine, AIEngine, Mods, Escalada, stateDigest };

@@ -1,8 +1,8 @@
 // Módulo ES (sem etapa de build): importa só com caminho relativo, sem import map,
 // para funcionar no Safari do iOS 15.4+. Veja js/ponte.js.
 
-import { Rng } from './sorteio.js';
-import { Mods } from './modificadores.js';
+import { Rng } from '../sorteio.js';
+import { Mods } from '../modificadores.js';
 
 /* ==========================================================================
    A RUN DO MODO ESCALADA (pura, sem tela)
