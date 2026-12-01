@@ -9,6 +9,22 @@ Desde a build 2026-11-10.8 o motor, a IA e os serviços são módulos ES em `js/
 `window` (`Core`, `AIEngine`, `LoggerModule`, `SoundEngine`...), então as ferramentas
 continuam funcionando do mesmo jeito.
 
+<!-- indice -->
+**Sumário:**
+
+- [Testes em Node (tests/node/)](#testes-em-node-testsnode)
+- [Testes no navegador](#testes-no-navegador)
+- [Motor de regras](#motor-de-regras)
+- [Replay](#replay)
+- [Onde o log fica](#onde-o-log-fica)
+- [Retomada do host](#retomada-do-host)
+- [Cronômetro](#cronômetro)
+- [Quedas e host fora do app](#quedas-e-host-fora-do-app)
+- [Simulação](#simulação)
+- [Segurança](#segurança)
+- [Escalada](#escalada)
+<!-- /indice -->
+
 ## Testes em Node (`tests/node/`)
 
 Rodam no terminal, sem navegador e sem instalar nada (Node 18+): `sh tests/node/tudo.sh` roda todos em

@@ -9,6 +9,18 @@ Jogo de cartas **Shithead** para celular e computador: jogue contra bots ou com 
 
 As duas versões usam salas separadas: quem está no beta só joga com quem também está no beta. A versão oficial pode estar algumas atualizações atrás do beta.
 
+<!-- indice -->
+**Sumário:**
+
+- [Como jogar](#como-jogar)
+  - [Modo Escalada (só no beta)](#modo-escalada-só-no-beta)
+- [Recursos](#recursos)
+- [Instalar no celular](#instalar-no-celular)
+- [Privacidade](#privacidade)
+- [Para quem desenvolve](#para-quem-desenvolve)
+- [Licenças](#licenças)
+<!-- /indice -->
+
 ## Como jogar
 
 O objetivo é **não ser o último com cartas**. Quem sobra com cartas perde a rodada e leva 💀 no placar.
