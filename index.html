@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#1d130b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="application-name" content="Shithead!" />
@@ -18,10 +18,15 @@
   <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="style.css" />
+  <!-- Disposição da mesa (fase 1), a mesma nos dois visuais -->
+  <link rel="stylesheet" href="mesa.css" />
   <!-- Visual novo (Taverna, padrão). Vale só com data-visual="taverna" na raiz; o atributo já
        vem aqui para a primeira pintura e o js/servicos/aparencia.js troca se o aparelho
        escolheu o "Visual clássico" (Ajustes → Aparência). -->
   <link rel="stylesheet" href="taverna.css" />
+  <!-- Fontes do visual Taverna (o padrão): baixam junto com o CSS, sem piscar a letra do sistema -->
+  <link rel="preload" href="vendor/fontes/big-shoulders-display-900.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="vendor/fontes/barlow-600.woff2" as="font" type="font/woff2" crossorigin />
   <script src="vendor/peerjs.min.js"></script>
   <script src="vendor/qrcode.min.js"></script>
   <!-- O game.js é carregado pela ponte dos módulos (js/ponte.js); já começa a baixar aqui -->
@@ -304,7 +309,7 @@
               </select>
             </div>
             <div class="row">
-              <label for="chk-p2">Poder do 2 (Joga sobre tudo + Joga novamente livre):</label>
+              <label for="chk-p2" class="rule-power" data-card="2">Poder do 2: joga sobre qualquer carta e joga de novo</label>
               <input type="checkbox" id="chk-p2" checked />
             </div>
             <div class="row row-select">
@@ -315,11 +320,11 @@
               </select>
             </div>
             <div class="row">
-              <label for="chk-p7">Poder do 7 (Próximo joga menor ou igual a 7):</label>
+              <label for="chk-p7" class="rule-power" data-card="7">Poder do 7: o próximo só joga 7 ou menos</label>
               <input type="checkbox" id="chk-p7" checked />
             </div>
             <div class="row">
-              <label for="chk-p10">Poder do 10 (Queima o monte a qualquer momento):</label>
+              <label for="chk-p10" class="rule-power" data-card="10">Poder do 10: queima o monte, a qualquer momento</label>
               <input type="checkbox" id="chk-p10" checked />
             </div>
             <div class="row row-select">
@@ -330,7 +335,7 @@
               </select>
             </div>
             <div class="row">
-              <label for="chk-pjoker">Poder do Coringa (Passa a mão no sentido atual):</label>
+              <label for="chk-pjoker" class="rule-power" data-card="★">Poder do Coringa: as mãos giram no sentido do jogo</label>
               <input type="checkbox" id="chk-pjoker" checked />
             </div>
             <div class="row row-select">
@@ -341,7 +346,7 @@
               </select>
             </div>
             <div class="row">
-              <label for="chk-p48">Cartas iguais invertem a ordem (4 com 1 baralho):</label>
+              <label for="chk-p48" class="rule-power" data-card="4×">Cartas iguais invertem o sentido (4 com 1 baralho)</label>
               <input type="checkbox" id="chk-p48" checked />
             </div>
             <div class="row row-select">
@@ -525,14 +530,20 @@
 
     <!-- TELA 2: MESA DE JOGO -->
     <div id="screen-game" class="screen">
-      <div class="top-bar">
-        <div id="lbl-direction" class="dir-chip" title="Sentido do jogo">↻ Horário</div>
+      <!-- Mesa (fase 1 do redesenho, docs/redesenho-ui.md). Blocos de altura fixa, de cima
+           para baixo: painel de vez, fileira de adversários, mesa (só o espaço que sobra),
+           sua área (leque na sua vez, resumo fora dela) e os botões. Reações numa coluna
+           ao lado da mesa e da mão. Posições em mesa.css; cores em style.css / taverna.css. -->
+      <div class="top-bar hud">
+        <div id="lbl-direction" class="hud-dir" role="img" aria-label="Sentido horário" title="Sentido do jogo">↻</div>
+        <div class="hud-main">
+          <div id="lbl-turn-who" class="hud-who">Preparação</div>
+          <div id="lbl-Constraint" class="hud-need">Monte livre</div>
+        </div>
         <div id="lbl-clock" class="clock-chip" role="timer" hidden></div>
         <div id="lbl-host-away" class="host-away" role="status" hidden><span class="host-away-dot" aria-hidden="true"></span>O host saiu do jogo por um instante. Aguardando ele voltar…</div>
-        <div id="lbl-Constraint" class="rule-chip">Monte Livre</div>
         <div class="top-actions">
-          <button id="btn-game-menu" class="top-btn top-menu-btn" type="button" aria-label="Mais opções" aria-expanded="false" aria-controls="game-menu" title="Mais opções"><span aria-hidden="true">⋯</span></button>
-          <button id="btn-leave" class="top-btn" type="button">Sair</button>
+          <button id="btn-game-menu" class="top-btn top-menu-btn" type="button" aria-label="Mais opções" aria-expanded="false" aria-controls="game-menu" title="Mais opções"><svg class="ico" aria-hidden="true"><use href="#i-more"/></svg></button>
         </div>
         <!-- Menu ⋯ da mesa: o que não precisa ficar à vista durante a jogada -->
         <div id="game-menu" class="game-menu" hidden>
@@ -544,19 +555,20 @@
           <button id="btn-play-side" class="menu-item" type="button"><svg class="ico"><use href="#i-play"/></svg><span>Jogar à direita</span></button>
           <button id="btn-hand-side" class="menu-item" type="button"><svg class="ico"><use href="#i-hand"/></svg><span>Mão à esquerda</span></button>
           <button id="btn-mute-game" class="menu-item" type="button"><svg class="ico"><use href="#i-sound"/></svg><span>Som</span></button>
+          <button id="btn-leave" class="menu-item menu-leave" type="button"><svg class="ico"><use href="#i-exit"/></svg><span>Sair da mesa</span></button>
         </div>
       </div>
 
-      <!-- Corpo do jogo: área principal à esquerda + coluna de reações à direita
-           (as reações ficam visíveis mesmo com a mão ampliada) -->
+      <!-- Adversários: uma fileira só, sempre com a mesma altura (2 a 6 jogadores) -->
+      <div id="opponents-area" class="opp-row" role="list" aria-label="Adversários"></div>
+
       <div class="game-body">
       <div class="game-main">
-      <!-- Barra de Sequência de Turnos -->
-      <div id="turn-sequence-bar" class="turn-sequence-bar"></div>
-
-      <!-- Mesa redonda: adversários em arco ao redor do feltro -->
+      <!-- Mesa: só o espaço que sobra. Faixas reservadas: regra ativa em cima, montes no meio,
+           narração da jogada embaixo. Nada fica por cima dos montes. -->
       <div class="table-area" id="table-area">
         <div class="felt" id="center-drop-zone">
+          <div class="felt-rule"><div id="lbl-rule-flag" class="rule-flag" hidden></div></div>
           <div class="piles-row">
             <div class="pile-box">
               <div class="deck-stack" id="draw-pile-visual" aria-hidden="true">
@@ -570,17 +582,11 @@
             </div>
             <div class="pile-box">
               <div class="burned-stack" id="burned-pile-visual" aria-hidden="true"></div>
-              <span class="pile-label">🔥 Fora <b id="lbl-burned-badge">0</b></span>
+              <span class="pile-label">Fora <b id="lbl-burned-badge">0</b></span>
             </div>
           </div>
-          <div id="status-banner" class="status-banner" role="status" aria-live="polite">Preparação</div>
-          <!-- Suas cartas da mesa ficam no feltro, na faixa logo acima da sua área.
-               Quando a mão ampliada abre por cima dessa faixa, elas passam para dentro dela. -->
-          <div class="my-table-slot" id="my-table-slot">
-            <div class="my-table-row" id="my-table-cards"></div>
-          </div>
+          <div class="felt-toast"><div id="status-banner" class="status-banner" role="status" aria-live="polite">Preparação</div></div>
         </div>
-        <div id="opponents-area" class="seats-layer"></div>
         <div id="reaction-layer" class="reaction-layer"></div>
         <div id="coach-bubble" class="coach-bubble">
           <div class="coach-head">🎓 Tutorial</div>
@@ -589,50 +595,37 @@
         </div>
       </div>
 
-      <!-- Zona do Jogador Local -->
+      <!-- Sua área: altura fixa. Leque na sua vez, resumo (agrupado por valor) fora dela;
+           "Resumo / Ver leque" troca entre os dois no mesmo espaço. -->
       <div class="player-zone" id="player-zone">
-        <!-- Cabeçalho com nome: só aparece para quem está assistindo -->
         <div class="player-zone-header">
           <div class="me-id">
+            <img id="img-game-my-avatar" class="avatar-sm" alt="" />
             <strong id="lbl-my-name-game">Você</strong>
-          </div>
-          <span class="my-hand-badge" id="lbl-my-hand-count">🃏 3</span>
-        </div>
-        <!-- Linha compacta: seu avatar + miniatura da mão (toque para ampliar) -->
-        <div class="zone-row">
-          <div class="me-mini">
-            <img id="img-game-my-avatar" class="avatar-sm" alt="Você" />
             <span id="lbl-my-score" class="skull-badge"></span>
           </div>
-          <button type="button" class="hand-dock" id="hand-dock" title="Abrir a mão">
-            <span class="dock-fan" id="dock-fan"></span>
-            <span class="dock-label" id="dock-label">Mão</span>
-          </button>
+          <span class="my-hand-badge" id="lbl-my-hand-count">3 na mão</span>
         </div>
-        <!-- Mão ampliada: camada sobre a mesa (abre na sua vez ou ao tocar na mão);
-             com o celular deitado fica sempre aberta numa coluna ao lado da mesa -->
+        <!-- Leque -->
         <div class="hand-layer" id="hand-layer">
           <div class="hand-layer-head">
-            <span id="lbl-hand-layer">Sua mão</span>
+            <span id="lbl-hand-layer" class="dock-title">Suas da mesa</span>
+            <div class="layer-table-slot" id="layer-table-slot"><div class="my-table-slot" id="my-table-slot"><div class="my-table-row" id="my-table-cards"></div></div></div>
             <button type="button" class="btn btn-secondary btn-xs" id="btn-select-same" hidden></button>
-            <button type="button" class="btn btn-secondary btn-xs" id="btn-hand-close">▾ Recolher</button>
           </div>
-          <div class="hand-layer-body">
-            <div class="layer-table-slot" id="layer-table-slot"></div>
-            <div class="my-hand-scroll" id="my-hand-cards"></div>
-          </div>
+          <div class="my-hand-scroll hand-fan" id="my-hand-cards"></div>
         </div>
-        <div class="action-bar">
-          <button id="btn-ready-swap" class="btn btn-success">Pronto! Iniciar Jogo</button>
-          <button id="btn-play-selected" class="btn start-hidden">Jogar Carta</button>
-          <button id="btn-pickup-pile" class="btn btn-danger start-hidden">Pegar Monte</button>
-          <button id="btn-turbo-big" class="btn turbo-big start-hidden"><svg class="ico" aria-hidden="true"><use href="#i-fast"/></svg> Só restam bots — acelerar até o fim</button>
-        </div>
+        <!-- Resumo: todas as cartas agrupadas por valor com ×N (toque abre o leque) -->
+        <button type="button" class="hand-dock" id="hand-dock" title="Ver o leque">
+          <span class="dock-head"><span class="dock-label" id="dock-label">Sua mão</span><span class="dock-table" id="dock-table"></span></span>
+          <span class="dock-fan" id="dock-fan"></span>
+        </button>
+        <button type="button" class="view-toggle" id="btn-hand-close" aria-controls="player-zone"><span class="vt-txt">Resumo</span></button>
+      </div>
       </div>
 
-      </div>
-      <!-- Reações rápidas: coluna na lateral (direita; esquerda com "mão à esquerda";
-           celular deitado: duas colunas) -->
+      <!-- Reações: coluna fixa ao lado da mesa e da mão (troca de lado com "mão à esquerda");
+           GOMBRA! e DORMIU?? só acendem quando valem -->
       <div class="reaction-bar" id="reaction-bar" role="group" aria-label="Reações">
         <button class="react-btn" data-emoji="👍" aria-label="Reagir: joinha">👍</button>
         <button class="react-btn" data-emoji="😂" aria-label="Reagir: risada">😂</button>
@@ -643,7 +636,13 @@
         <button class="react-btn gombra-btn" data-emoji="GOMBRA" disabled>GOMBRA!<span class="gcount"></span></button>
         <button class="react-btn dormiu-btn" data-emoji="DORMIU" disabled>DORMIU??</button>
       </div>
+      </div>
 
+      <div class="action-bar">
+        <button id="btn-ready-swap" class="btn btn-success">Pronto, começar</button>
+        <button id="btn-play-selected" class="btn start-hidden">Jogar</button>
+        <button id="btn-pickup-pile" class="btn btn-danger start-hidden">Pegar monte</button>
+        <button id="btn-turbo-big" class="btn turbo-big start-hidden"><svg class="ico" aria-hidden="true"><use href="#i-fast"/></svg> Só restam bots: acelerar</button>
       </div>
 
       <!-- Placar, jogadas e regras desta mesa: janela aberta pelo menu ⋯; em telas largas

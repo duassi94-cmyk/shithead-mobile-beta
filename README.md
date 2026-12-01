@@ -33,11 +33,11 @@ Há estilos prontos (**Da casa**, **Clássico**, **Caótico**), com 1 ou 2 baral
 ## Recursos
 
 - **Contra bots:** três níveis (Tio Barnabé, Madame Lola e Dr. Chaos), partida na hora.
-- **Com amigos:** crie uma sala e mande o link ou o QR Code. A sala pode ser trancada, e quem cai da conexão volta para o mesmo lugar. Nas regras da sala, o host escolhe se um bot joga pela pessoa enquanto isso ou se a mesa espera até 3 minutos ela voltar.
+- **Com amigos:** crie uma sala e mande o link ou o QR Code. A sala pode ser trancada, e quem cai da conexão volta para o mesmo lugar. Nas regras da sala, o host escolhe se um bot joga pela pessoa enquanto isso ou se a mesa espera até 3 minutos ela voltar. Se o host sair do app por um instante, a mesa dos convidados avisa e espera ele voltar, sem perder a jogada de ninguém.
 - **Cronômetro opcional:** 15, 30 ou 60 s por jogada; no fim do tempo, o bot joga pela pessoa, ela recolhe o monte ou é só um aviso.
-- **Na mesa:** histórico das jogadas, regras da mesa, placar da sessão, reações (GOMBRA!, DORMIU??) e "+ iguais" para selecionar cartas de mesmo valor.
-- **Do seu jeito:** 4 cores nos naipes, verso das cartas, cor da mesa, mão à esquerda (para canhotos), lado do botão Jogar e ritmo dos bots (calmo, normal ou rápido).
-- **Em qualquer tela:** celular em pé ou deitado, tablet e computador (com painel lateral).
+- **Na mesa:** painel com de quem é a vez e o que dá para jogar; sua mão em leque na sua vez e resumida por valor fora dela; histórico das jogadas, regras da mesa, placar da sessão, reações (GOMBRA!, DORMIU??) e "+ iguais" para selecionar cartas de mesmo valor.
+- **Do seu jeito:** visual Taverna ou clássico, 4 cores nos naipes, verso das cartas, cor da mesa, mão à esquerda (para canhotos), lado do botão Jogar e ritmo dos bots (calmo, normal ou rápido).
+- **Em qualquer tela:** celular em pé ou deitado, tablet e computador (com painel lateral, do lado oposto à mão).
 - **Acessível:** botões de pelo menos 44 px, textos de pelo menos 11 px, leitores de tela e teclado (Tab, Espaço, Enter).
 - **Funciona sem internet** contra bots, depois de aberto uma vez.
 
@@ -64,12 +64,15 @@ O código mais recente fica no [repositório do beta](https://github.com/duassi9
 Site estático, **sem etapa de build**: os arquivos do repositório são os que o navegador carrega. Funciona no iOS 15.4+ e em navegadores atuais.
 
 ```
-index.html, style.css, game.js   tela e fluxo da partida
+index.html, game.js              tela e fluxo da partida
+style.css, taverna.css            visual clássico e visual Taverna (o padrão; Ajustes → Aparência)
+mesa.css                          disposição da mesa, a mesma nos dois visuais
+vendor/fontes/                    fontes do visual Taverna (OFL)
 js/nucleo/                        regras, motor da partida, sorteio com semente, histórico
 js/bots/                          inteligência dos bots
 js/rede/                          limpeza de tudo que chega pela rede
-js/mesa/                          desenho da mesa em componentes (Preact + htm)
-js/servicos/                      armazenamento, log, som, avatar, aparência
+js/mesa/                          desenho da mesa em componentes (Preact + htm) e efeitos de jogada
+js/servicos/                      armazenamento, log, som, avatar, aparência, mapa de som e vibração
 vendor/                           bibliotecas copiadas (PeerJS, QRCode, Preact + htm) e licenças
 tests/                            ferramentas de teste no navegador (veja tests/README.md)
 sw.js, manifest.json, icons/      modo offline e instalação
@@ -89,4 +92,4 @@ Depois abra http://localhost:8765/. Uma cópia rodando no computador usa salas s
 
 ## Licenças
 
-As bibliotecas de terceiros e suas licenças estão em [`vendor/LICENSES.md`](https://github.com/duassi94-cmyk/shithead-mobile-beta/blob/main/vendor/LICENSES.md): PeerJS, QRCode.js e Preact (MIT) e htm (Apache 2.0).
+As bibliotecas de terceiros e suas licenças estão em [`vendor/LICENSES.md`](https://github.com/duassi94-cmyk/shithead-mobile-beta/blob/main/vendor/LICENSES.md): PeerJS, QRCode.js e Preact (MIT), htm (Apache 2.0) e as fontes Big Shoulders Display e Barlow (SIL Open Font License 1.1).

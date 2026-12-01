@@ -41,7 +41,9 @@ function Seat({ s }) {
   const closed = s.slots.filter(x => x.kind !== 'empty').length;
   const label = `${s.fullName}: ${s.handCount} na mão` + (opens ? `; mesa: ${opens}` : '') +
     `; ${closed} ${closed === 1 ? 'carta' : 'cartas'} na mesa` + (s.status ? `; ${s.status}` : '') + (s.score ? `; ${s.score}` : '');
-  return html`<div class=${cls} data-seat-id=${s.id} style=${{ left: s.left + '%', top: s.top + '%' }} role="group" aria-label=${label}>
+  // Fileira de adversários (mesa nova): a posição vem do CSS; left/top só no arco antigo
+  const pos = s.left == null ? null : { left: s.left + '%', top: s.top + '%' };
+  return html`<div class=${cls} data-seat-id=${s.id} style=${pos} role="listitem" aria-label=${label}>
     <div class="seat-avatar-wrap" aria-hidden="true">
       <img class="seat-avatar" src=${s.avatar} alt="" />
       <span class="skull-badge">${s.score || null}</span>
@@ -101,7 +103,7 @@ function Pile({ items, tags = [] }) {
    hand: [{ card, back, cls, power, bind }] (já ordenada) — entre dois espaçadores
    table: 3 pilhas [{ closed: item|null, open: item|null }] (item = como na mão) */
 const cardOf = (it, extra) => html`<${Card} key=${it.card.id} id=${it.card.id} card=${it.card} back=${it.back}
-  power=${it.power} cls=${(extra || '') + (it.cls ? ' ' + it.cls : '')} bind=${it.bind} a11y=${it.a11y} />`;
+  power=${it.power} cls=${(extra || '') + (it.cls ? ' ' + it.cls : '')} style=${it.style || null} bind=${it.bind} a11y=${it.a11y} />`;
 function Hand({ hand }) {
   return [html`<div key="s1" class="hand-spacer"></div>`, ...hand.map(it => cardOf(it, '')), html`<div key="s2" class="hand-spacer"></div>`];
 }
@@ -120,6 +122,22 @@ function DockFan({ rows }) {
     : html`<span key=${g.key} class=${'dock-card' + (g.joker ? ' joker' : '')}>${g.label}${g.n > 1 ? html`<i>×${g.n}</i>` : null}</span>`)}</span>`);
 }
 
+/* ---- Resumo da mão (fora da sua vez) ------------------------------------------
+   groups: [{ key, label, suit, red, joker, n, mixed }] na ordem da mão; back: mão escondida.
+   Um grupo com naipes misturados mostra só o valor; com 2 ou mais, a pilha ganha "×N". */
+function Summary({ groups, back }) {
+  // A mesma carta do leque (componente Card), só no tamanho que couber (--card-w do .sum-grp)
+  if (back) return html`<span class="sum-grp"><${Card} back=${true} /></span>`;
+  return groups.map(g => html`<span key=${g.key} class=${'sum-grp' + (g.n > 1 ? ' stack' : '')}>
+    <${Card} card=${{ label: g.joker ? '★' : g.label, suit: g.mixed ? '' : g.suit, val: g.val, isRed: g.red && !g.mixed, isJoker: g.joker }}
+      power=${g.power || ''} cls=${g.mixed ? 'sum-mixed' : ''} />${g.n > 1 ? html`<em>×${g.n}</em>` : null}
+  </span>`);
+}
+/* Suas cartas da mesa no cabeçalho do resumo: abertas com o valor, fechadas como verso */
+function MiniTable({ slots }) {
+  return slots.map((x, i) => html`<span key=${i} class=${'mini-slot' + (x.kind === 'open' ? ' open-card' : (x.kind === 'empty' ? ' empty' : '')) + (x.red ? ' red' : '') + (SUIT_CODE[x.suit] ? ' suit-' + SUIT_CODE[x.suit] : '')}>${x.kind === 'open' ? x.label : null}</span>`);
+}
+
 // Na primeira vez, o container pode ter sobras do desenho antigo: limpa uma vez só
 function mount(el, vnode) {
   if (!el.__preact) { el.textContent = ''; el.__preact = true; }
@@ -134,7 +152,9 @@ const Mesa = {
   pile: (el, items, tags) => mount(el, html`<${Pile} items=${items} tags=${tags} />`),
   hand: (el, hand) => mount(el, html`<${Hand} hand=${hand} />`),
   table: (el, table) => mount(el, html`<${TableStacks} table=${table} />`),
-  dock: (el, rows) => mount(el, html`<${DockFan} rows=${rows} />`)
+  dock: (el, rows) => mount(el, html`<${DockFan} rows=${rows} />`),
+  summary: (el, groups, back = false) => mount(el, html`<${Summary} groups=${groups} back=${back} />`),
+  miniTable: (el, slots) => mount(el, html`<${MiniTable} slots=${slots} />`)
 };
 
 export { Mesa, cardSpoken };

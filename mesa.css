@@ -1,0 +1,1047 @@
+/* ==========================================================================
+   MESA NOVA (fase 1 do redesenho, docs/redesenho-ui.md) — disposição
+   A mesma nos dois visuais: aqui só posição e tamanho. As cores vêm do style.css
+   (clássico) e do taverna.css (Taverna).
+
+   De cima para baixo, cada bloco com altura fixa durante a partida:
+     painel de vez · fileira de adversários · mesa (o que sobra) · sua área · botões
+   As reações ficam numa coluna ao lado da mesa e da sua área. Nada fica por cima
+   do feltro: a regra ativa e a narração têm faixas reservadas dentro dele.
+
+   Tamanhos por altura de tela (celular grande, médio, pequeno), celular deitado,
+   tablet em pé e computador com painel lateral.
+   ========================================================================== */
+
+#screen-game {
+  /* medidas dos blocos (celular grande, a partir de 760 px de altura) */
+  --g: 10px;            /* espaço entre blocos */
+  --hud-h: 56px;
+  --hud-who-fs: 18px;   /* de quem é a vez */
+  --hud-need-fs: 13px;  /* o que dá para jogar (até 2 linhas) */
+  --opp-h: 136px;
+  --dock-h: 212px;
+  --act-h: 54px;
+  --react-w: var(--tap);
+  --hand-cw: 72px;      /* cartas da mão */
+  --pile-cw: 92px;      /* carta do monte */
+  --deck-cw: 56px;      /* baralho de compra */
+  --av: 44px;           /* avatar dos adversários */
+  --mini-w: 26px;       /* cartas da mesa dos adversários */
+  --rule-h: 34px;
+  --toast-h: 48px;
+  background: radial-gradient(ellipse at 50% 40%, var(--slate-800) 0%, #0b1120 75%);
+  position: relative;
+  padding: max(8px, env(safe-area-inset-top, 0px)) 12px max(8px, env(safe-area-inset-bottom, 0px));
+}
+#screen-game.active {
+  display: grid;
+  gap: var(--g);
+  grid-template-columns: minmax(0, 1fr) var(--react-w);
+  grid-template-rows: var(--hud-h) var(--opp-h) minmax(0, 1fr) var(--dock-h) var(--act-h);
+  grid-template-areas:
+    "hud hud"
+    "opps opps"
+    "table react"
+    "dock react"
+    "actions actions";
+}
+/* Os contêineres antigos só agrupam no HTML; quem se posiciona são os blocos */
+#screen-game .game-body,
+#screen-game .game-main { display: contents; }
+
+/* ---------- Painel de vez ------------------------------------------------- */
+#screen-game .hud {
+  grid-area: hud;
+  position: relative;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: var(--tap) minmax(0, 1fr) auto var(--tap);
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  min-height: var(--hud-h);
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+#screen-game .hud-dir {
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--cyan);
+  background: rgba(0, 0, 0, 0.28);
+}
+#screen-game .hud-main { min-width: 0; max-height: 100%; overflow: hidden; display: grid; gap: 2px; }
+#screen-game .hud-who {
+  font-size: var(--hud-who-fs);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#screen-game .hud-who.hud-mine { color: var(--accent); }
+/* "Cubra 4♣ ou maior" / "depois: você": até 2 linhas, sem cortar */
+#screen-game .hud-need {
+  font-size: var(--hud-need-fs);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  max-height: 2.3em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+#screen-game .hud-need.rule-hot { color: var(--gold-soft); }
+#screen-game .hud-dir { grid-column: 1; }
+#screen-game .hud-main { grid-column: 2; grid-row: 1; }
+#screen-game .hud .clock-chip { position: static; grid-column: 3; grid-row: 1; }
+#screen-game .top-actions { display: flex; grid-column: 4; grid-row: 1; }
+#screen-game .top-menu-btn { width: var(--tap); min-width: var(--tap); padding: 0; border-radius: 50%; }
+#screen-game .top-menu-btn .ico { width: 22px; height: 22px; }
+#screen-game .menu-leave { color: #fecaca; }
+html[data-hand="left"] #screen-game .hud { direction: rtl; }
+html[data-hand="left"] #screen-game .hud > * { direction: ltr; }
+html[data-hand="left"] #screen-game .game-menu { right: auto; left: 0; }
+
+/* ---------- Adversários --------------------------------------------------- */
+#screen-game .opp-row {
+  grid-area: opps;
+  position: relative;
+  z-index: 5;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  align-items: stretch;
+  min-height: 0;
+}
+#screen-game .seat {
+  position: relative;
+  transform: none;
+  width: auto;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  grid-template-rows: auto auto auto 13px;
+  gap: 4px;
+  padding: 4px 2px;
+  border-radius: 16px;
+  transition: background-color 0.25s, box-shadow 0.25s, opacity 0.3s;
+}
+#screen-game .seat.turn-active { background: rgba(245, 158, 11, 0.12); box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.45); }
+#screen-game .seat.safe-out { opacity: 0.55; }
+#screen-game .seat-avatar-wrap { position: relative; }
+#screen-game .seat-avatar {
+  width: var(--av);
+  height: var(--av);
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--slate-800);
+  border: 2px solid var(--slate-700);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+#screen-game .seat.turn-active .seat-avatar { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.25); }
+#screen-game .seat.next-active .seat-avatar { border-color: var(--cyan); }
+#screen-game .seat.safe-out .seat-avatar { border-color: var(--success); filter: grayscale(0.6); }
+#screen-game .seat-hand-pill {
+  position: absolute;
+  right: -9px;
+  bottom: -5px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 900;
+  background: var(--gold-soft);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+}
+#screen-game .seat .skull-badge { position: absolute; left: -12px; top: -4px; }
+#screen-game .seat-name {
+  max-width: 100%;
+  font-size: var(--fs-md);
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 4px;
+  background: none;
+}
+#screen-game .seat-status {
+  height: 13px;
+  line-height: 13px;
+  font-size: var(--fs-min);
+  font-weight: 800;
+  color: var(--cyan);
+  white-space: nowrap;
+}
+#screen-game .seat.turn-active .seat-status { color: var(--gold-soft); }
+#screen-game .seat.safe-out .seat-status { color: #6ee7b7; }
+#screen-game .opp-mini-table { display: flex; justify-content: center; gap: 3px; }
+#screen-game .mini-slot {
+  width: var(--mini-w);
+  height: calc(var(--mini-w) * 1.38);
+  font-size: max(var(--fs-min), calc(var(--mini-w) * 0.46));
+  border-radius: 4px;
+  transform: none;
+}
+/* 6 jogadores: 5 adversários numa fileira, versão compacta */
+#screen-game .opp-row.seats-compact { gap: 3px; --av: 38px; --mini-w: 21px; }
+#screen-game .opp-row.seats-compact .seat-name { font-size: var(--fs-min); }
+#screen-game .opp-row.seats-compact .seat-hand-pill { min-width: 20px; height: 20px; font-size: var(--fs-min); right: -8px; }
+
+/* Peças gerais (também usadas no resumo e no placar) */
+.skull-badge {
+  font-size: var(--fs-min);
+  font-weight: 900;
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.85);
+  border: 1px solid var(--danger);
+  padding: 0 5px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.skull-badge:empty { display: none; }
+.mini-slot {
+  position: relative;
+  width: 20px;
+  height: 27px;
+  border-radius: 3px;
+  font-size: var(--fs-min);
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: repeating-linear-gradient(45deg, var(--back-2), var(--back-2) 3px, var(--back-3) 3px, var(--back-3) 6px);
+  border: 1.5px solid #fff;
+  color: transparent;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  flex-shrink: 0;
+}
+.mini-slot.open-card { background: #fff; color: var(--ink); }
+.mini-slot.red { color: #dc2626; }
+.mini-slot.empty { background: transparent; border: 1px dashed rgba(255, 255, 255, 0.2); box-shadow: none; }
+
+/* ---------- Mesa (feltro) ------------------------------------------------- */
+#screen-game .table-area {
+  grid-area: table;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+}
+#screen-game .felt {
+  position: absolute;
+  inset: 5px;
+  border-radius: 30px;
+  border: 0;
+  padding: 0;
+  display: grid;
+  grid-template-rows: var(--rule-h) minmax(0, 1fr) var(--toast-h);
+  justify-items: center;
+  align-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0) 55%),
+    radial-gradient(ellipse at 50% 50%, var(--felt-1) 0%, var(--felt-2) 45%, var(--felt-3) 100%);
+  box-shadow:
+    0 0 0 5px #5b3417,
+    0 0 0 6px #2a1709,
+    inset 0 0 0 2px rgba(251, 191, 36, 0.3),
+    inset 0 10px 34px rgba(0, 0, 0, 0.5),
+    0 12px 28px rgba(0, 0, 0, 0.5);
+  transition: box-shadow 0.2s;
+  --card-w: var(--pile-cw);
+  --card-h: calc(var(--pile-cw) * 1.43);
+}
+#screen-game .felt::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: repeating-radial-gradient(circle at 30% 30%, rgba(0, 0, 0, 0.035) 0 1px, transparent 1px 3px);
+  pointer-events: none;
+}
+#screen-game .felt.drop-ready { box-shadow: 0 0 0 5px #5b3417, 0 0 0 6px #2a1709, inset 0 0 0 3px var(--accent), inset 0 0 50px rgba(245, 158, 11, 0.35); }
+#screen-game .player-zone-turn-table .felt { box-shadow: 0 0 0 5px #5b3417, 0 0 0 6px #2a1709, inset 0 0 0 2px var(--accent), inset 0 10px 34px rgba(0, 0, 0, 0.5); }
+#screen-game .felt-rule, #screen-game .felt-toast {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 10px;
+  z-index: 2;
+}
+/* Regra ativa: "Só 7 ou menos", "2: qualquer carta", "Coringa no monte" */
+#screen-game .rule-flag {
+  font-size: var(--fs-md);
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 6px 12px;
+  border-radius: 99px;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: rgba(0, 0, 0, 0.45);
+  color: var(--gold-soft);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+#screen-game .rule-flag.rule-cold { background: rgba(15, 40, 70, 0.78); color: #cfe6ff; border-color: rgba(160, 200, 255, 0.45); }
+/* Narração da jogada: até 2 linhas na faixa de baixo */
+#screen-game .status-banner {
+  max-width: 100%;
+  max-height: calc(var(--toast-h) - 4px);
+  overflow: hidden;
+  padding: 4px 14px;
+  border-radius: 16px;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--gold-soft);
+  background: rgba(0, 0, 0, 0.45);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+#screen-game .piles-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0 10px;
+  min-height: 0;
+  z-index: 1;
+}
+#screen-game .pile-box { display: flex; flex-direction: column; align-items: center; gap: 6px; width: auto; min-width: 0; }
+/* largura fixa no do meio: o rótulo muda a cada jogada e não pode empurrar os vizinhos */
+#screen-game .pile-box:nth-child(2) { width: calc(var(--card-w) + 36px); }
+#screen-game .pile-box:first-child { --card-w: var(--deck-cw); --card-h: calc(var(--deck-cw) * 1.43); }
+#screen-game .pile-box:last-child { --card-w: calc(var(--deck-cw) * 0.84); --card-h: calc(var(--deck-cw) * 1.2); }
+#screen-game .burned-stack { width: var(--card-w); height: var(--card-h); }
+#screen-game .discard-stack { width: calc(var(--card-w) + 36px); height: calc(var(--card-h) + 12px); }
+#screen-game .pile-label {
+  background: rgba(0, 0, 0, 0.45);
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: var(--fs-min);
+  font-weight: 700;
+  color: #d1fae5;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#screen-game .pile-label b { color: #fff; display: inline-block; min-width: 2ch; text-align: left; }
+/* altura fixa: o 🔥 do monte grande não pode empurrar a fileira */
+#screen-game .pile-label { height: 20px; line-height: 16px; }
+
+/* ---------- Reações -------------------------------------------------------- */
+#screen-game .reaction-bar {
+  grid-area: react;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px 1px;
+  width: var(--react-w);
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.22);
+}
+#screen-game .reaction-bar .react-btn {
+  width: var(--tap);
+  min-height: var(--tap);
+  padding: 0;
+  border-radius: 13px;
+  font-size: 21px;
+  line-height: 1;
+}
+#screen-game .reaction-bar .gombra-btn,
+#screen-game .reaction-bar .dormiu-btn {
+  writing-mode: vertical-rl;
+  min-height: var(--tap);
+  padding: 5px 0;
+  font-size: var(--fs-min);
+  letter-spacing: 0;
+  line-height: 1;
+}
+/* a contagem do GOMBRA! vai numa segunda linha (ao lado), para o botão não crescer */
+#screen-game .reaction-bar .gombra-btn .gcount { display: block; width: auto; inline-size: auto; text-align: center; }
+#screen-game .reaction-bar .gombra-btn .gcount:empty { display: none; }
+#screen-game .reaction-bar .gombra-btn, #screen-game .reaction-bar .dormiu-btn { letter-spacing: -0.3px; }
+
+/* ---------- Sua área ------------------------------------------------------ */
+#screen-game .player-zone {
+  grid-area: dock;
+  position: relative;
+  min-height: 0;
+  height: var(--dock-h);
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  transition: box-shadow 0.25s;
+}
+#screen-game .player-zone.my-turn { box-shadow: inset 0 0 0 1px var(--accent), 0 0 16px rgba(245, 158, 11, 0.25); }
+#screen-game .player-zone-header { display: none; }
+/* Assistindo: o nome de quem você assiste no lugar do título */
+#screen-game .player-zone.spectating .player-zone-header {
+  display: flex;
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 8px;
+  z-index: 3;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-sm);
+}
+#screen-game .player-zone.spectating .hand-dock { padding-top: 44px; }
+#screen-game .me-id { display: flex; align-items: center; gap: 6px; min-width: 0; }
+#screen-game .me-id strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#screen-game .me-id .avatar-sm { width: 28px; height: 28px; }
+#screen-game .my-hand-badge { font-size: var(--fs-sm); font-weight: 800; color: var(--gold-soft); white-space: nowrap; }
+
+/* Os dois modos ficam no mesmo lugar e só trocam de opacidade */
+#screen-game .hand-layer,
+#screen-game .hand-dock {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.22s ease, transform 0.32s cubic-bezier(0.25, 1.3, 0.5, 1), visibility 0s linear 0.22s;
+}
+#screen-game .hand-layer {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px 0;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+#screen-game .player-zone.hand-open .hand-layer {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition: opacity 0.22s ease, transform 0.32s cubic-bezier(0.25, 1.3, 0.5, 1), visibility 0s;
+}
+/* Cabeçalho do leque: suas cartas da mesa, "+ iguais" e (à direita) o botão de troca */
+#screen-game .hand-layer-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap);
+  padding-right: calc(var(--tap) + 6px);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: var(--text-dim);
+}
+#screen-game .dock-title { display: none; flex-shrink: 0; text-transform: uppercase; letter-spacing: 0.06em; }
+#screen-game .player-zone.table-only .dock-title { display: block; }
+#screen-game .iguais-n { font-variant-numeric: tabular-nums; }
+@media (max-width: 360px) { #screen-game .iguais-txt { display: none; } }
+#screen-game .layer-table-slot { display: flex; align-items: center; padding: 0; border: 0; min-width: 0; }
+#screen-game .my-table-slot { position: static; transform: none; padding: 0; background: none; border-radius: 0; }
+#screen-game .my-table-slot.no-cards { visibility: hidden; }
+#screen-game .my-table-row { display: flex; gap: 8px; --card-w: 28px; --card-h: 39px; }
+#screen-game .my-table-row .card-power { display: none; }
+#screen-game .my-table-row .playing-card.selected { transform: translateY(-6px) !important; }
+#screen-game .table-stack { position: relative; width: calc(var(--card-w) + 4px); height: calc(var(--card-h) + 5px); }
+#screen-game .table-stack .closed-under { position: absolute; top: 0; left: 0; }
+#screen-game .table-stack .open-over { position: absolute; top: 5px; left: 4px; }
+#screen-game .table-stack.empty-slot { border: 1px dashed rgba(255, 255, 255, 0.14); border-radius: 6px; }
+#screen-game .my-table-row .playing-card.card-back { border-width: 1.5px; }
+#screen-game .hand-layer-head .btn { min-height: var(--tap); min-width: var(--tap); padding: 0 10px; font-size: var(--fs-md); white-space: nowrap; flex-shrink: 0; margin-left: auto; }
+
+/* Leque (posição de cada carta vem do game.js: --fx, --fr, --fy) */
+#screen-game #my-hand-cards {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+  --card-w: var(--hand-cw);
+  --card-h: calc(var(--hand-cw) * 1.43);
+}
+#screen-game #my-hand-cards:not(.hand-dense) .hand-spacer { display: none; }
+#screen-game #my-hand-cards:not(.hand-dense) .playing-card {
+  position: absolute;
+  left: 50%;
+  bottom: var(--fan-bottom, 20px);
+  touch-action: none;
+  transform-origin: 50% 160%;
+  transform: translateX(calc(-50% + var(--fx, 0px))) translateY(var(--fy, 0px)) rotate(var(--fr, 0deg));
+  transition: transform 0.32s cubic-bezier(0.3, 1.5, 0.5, 1), box-shadow 0.2s, filter 0.2s;
+}
+#screen-game #my-hand-cards:not(.hand-dense) .playing-card.selected {
+  transform: translateX(calc(-50% + var(--fx, 0px))) translateY(calc(var(--fy, 0px) - var(--fan-lift, 22px))) rotate(var(--fr, 0deg)) !important;
+}
+@media (hover: hover) {
+  #screen-game #my-hand-cards:not(.hand-dense) .playing-card:not(.selected):hover {
+    transform: translateX(calc(-50% + var(--fx, 0px))) translateY(calc(var(--fy, 0px) - 8px)) rotate(var(--fr, 0deg));
+  }
+}
+/* Cartas demais para a largura: fileira sobreposta que rola na horizontal */
+#screen-game #my-hand-cards.hand-dense {
+  display: flex;
+  align-items: flex-end;
+  gap: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 26px 8px 12px;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#screen-game #my-hand-cards.hand-dense .hand-spacer { flex: 1 0 0; }
+#screen-game #my-hand-cards.hand-dense .playing-card { touch-action: pan-x; flex-shrink: 0; }
+#screen-game #my-hand-cards.hand-dense .playing-card + .playing-card { margin-left: calc(var(--card-w) * -0.58); }
+#screen-game #my-hand-cards.hand-dense .playing-card { box-shadow: -3px 0 6px rgba(0, 0, 0, 0.35); }
+
+/* Troca de cartas: as da mesa crescem para tocar fácil */
+#screen-game .player-zone.table-swap .my-table-row { --card-w: 44px; --card-h: 62px; }
+#screen-game .player-zone.table-swap .hand-layer-head { min-height: 76px; }
+/* Sem cartas na mão: as da mesa ocupam a área toda, grandes */
+#screen-game .player-zone.table-only .hand-layer-head {
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding-right: 0;
+}
+#screen-game .player-zone.table-only .my-table-row { --card-w: 64px; --card-h: 90px; gap: 14px; }
+#screen-game .player-zone.table-only .my-table-row .card-power { display: block; }
+#screen-game .player-zone.table-only #my-hand-cards { display: none; }
+#screen-game .player-zone.table-only .dock-title { color: var(--gold-soft); }
+
+/* Resumo: todas as cartas por valor (2 fileiras de 7) e as da mesa no cabeçalho */
+#screen-game .hand-dock {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 6px;
+  width: 100%;
+  min-height: 0;
+  padding: 8px 10px 10px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+#screen-game .player-zone.hand-open .hand-dock { visibility: hidden; opacity: 0; transform: translateY(10px); pointer-events: none; }
+#screen-game .player-zone:not(.hand-open) .hand-dock { transition: opacity 0.22s ease, transform 0.32s cubic-bezier(0.25, 1.3, 0.5, 1), visibility 0s; }
+#screen-game .hand-dock:disabled { cursor: default; }
+#screen-game .dock-head { display: flex; align-items: center; gap: 10px; min-height: var(--tap); padding-right: calc(var(--tap) + 4px); min-width: 0; }
+#screen-game .dock-label {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  width: auto;
+  min-height: 0;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+#screen-game .dock-label b { font-size: 20px; color: var(--text); letter-spacing: 0; }
+#screen-game .dock-label .dock-turn { font-size: var(--fs-min); color: var(--accent); margin-left: 4px; }
+#screen-game .dock-table { display: flex; gap: 3px; }
+#screen-game .dock-table .mini-slot { width: 21px; height: 29px; }
+/* colunas e largura das cartas vêm do game.js (layoutSummary): o maior que couber */
+#screen-game .dock-fan {
+  display: grid;
+  grid-template-columns: repeat(var(--sum-cols, 7), var(--sum-w, minmax(0, 1fr)));
+  justify-content: center;
+  align-content: center;
+  gap: 6px;
+  height: auto;
+  min-height: 0;
+}
+#screen-game .sum-grp {
+  position: relative;
+  display: grid;
+  justify-self: center;
+  align-self: center;
+  width: var(--sum-w, 36px);
+  min-width: 0;
+  /* a carta do resumo é a mesma do leque, no tamanho calculado pelo game.js */
+  --card-w: var(--sum-w, 36px);
+  --card-h: calc(var(--sum-w, 36px) * 1.43);
+}
+#screen-game .sum-grp .playing-card { cursor: pointer; touch-action: manipulation; transition: none; }
+/* naipes misturados: só o valor */
+#screen-game .sum-grp .playing-card.sum-mixed .card-center { display: none; }
+/* várias iguais: a carta ganha "espessura" de pilha */
+#screen-game .sum-grp.stack .playing-card { box-shadow: 0 0 0 1px #d1d5db, 2px 2px 0 0 #e5e7eb, 2px 2px 0 1px #9ca3af, 4px 4px 0 0 #e5e7eb, 4px 4px 0 1px #9ca3af, 0 6px 10px rgba(0, 0, 0, 0.4); }
+#screen-game .sum-grp em {
+  position: absolute;
+  right: -6px;
+  bottom: -5px;
+  font-style: normal;
+  font-size: max(var(--fs-min), calc(var(--sum-w, 36px) * 0.24));
+  font-weight: 900;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--ink);
+}
+/* Botão "Resumo / Ver leque": sempre no canto de cima, nos dois modos */
+#screen-game .view-toggle {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 12px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: var(--surface-light);
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  cursor: pointer;
+}
+#screen-game .view-toggle:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+/* Sem espaço para o texto: só o ícone (o texto fica para leitores de tela) */
+#screen-game .view-toggle { width: var(--tap); padding: 0; }
+#screen-game .view-toggle .vt-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+#screen-game .view-toggle .ico { width: 20px; height: 20px; }
+@media (min-width: 430px) {
+  #screen-game .view-toggle { width: auto; padding: 0 12px; }
+  #screen-game .view-toggle .vt-txt { position: static; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; }
+  #screen-game .view-toggle .ico { display: none; }
+  #screen-game .hand-layer-head, #screen-game .dock-head { padding-right: 96px; }
+}
+/* Cartas pequenas (sua mesa no cabeçalho): valor nunca abaixo de 11 px */
+#screen-game .my-table-row .card-corner .rank { font-size: max(var(--fs-min), calc(var(--card-w) * 0.34)); }
+
+/* ---------- Botões --------------------------------------------------------- */
+#screen-game .action-bar {
+  grid-area: actions;
+  display: flex;
+  gap: 10px;
+  min-height: 0;
+}
+#screen-game .action-bar .btn {
+  flex: 1;
+  min-height: var(--act-h);
+  padding: 0 8px;
+  font-size: 17px;
+  white-space: nowrap;
+  border-radius: 16px;
+}
+#screen-game .action-bar .turbo-big { background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff; animation: pulse 0.9s infinite alternate; }
+html[data-play="right"] #screen-game .action-bar { flex-direction: row-reverse; }
+
+/* Sem reações (assistindo, tutorial): a mesa e a sua área ocupam a coluna delas */
+#screen-game.no-react .table-area, #screen-game.no-react .player-zone { grid-column: 1 / span 2; }
+
+/* ---------- Mão à esquerda: reações à esquerda ----------------------------- */
+html[data-hand="left"] #screen-game.active {
+  grid-template-columns: var(--react-w) minmax(0, 1fr);
+  grid-template-areas:
+    "hud hud"
+    "opps opps"
+    "react table"
+    "react dock"
+    "actions actions";
+}
+
+/* ---------- Celular médio (640–759 px de altura) --------------------------- */
+@media (max-height: 759px) {
+  #screen-game { --g: 8px; --hud-h: 52px; --opp-h: 116px; --dock-h: 192px; --act-h: 50px; --hand-cw: 66px; --pile-cw: 76px; --deck-cw: 50px; --av: 38px; --mini-w: 20px; --rule-h: 30px; --toast-h: 46px; --hud-who-fs: 17px; --hud-need-fs: 12px; }
+  #screen-game .opp-row.seats-compact { --av: 34px; --mini-w: 19px; }
+  #screen-game .seat { gap: 3px; }
+  #screen-game .reaction-bar { gap: 2px; padding: 2px 1px; }
+  #screen-game .reaction-bar .gombra-btn, #screen-game .reaction-bar .dormiu-btn { padding: 3px 0; }
+}
+/* ---------- Celular pequeno (menos de 640 px de altura, ex.: 320 × 568) ----- */
+@media (max-height: 639px) {
+  #screen-game { --g: 5px; --hud-h: 46px; --opp-h: 84px; --dock-h: 166px; --act-h: 46px; --hand-cw: 56px; --pile-cw: 58px; --deck-cw: 40px; --av: 32px; --mini-w: 18px; --rule-h: 26px; --toast-h: 38px; --hud-who-fs: 15px; --hud-need-fs: 11px; --fan-bottom: 16px; --fan-lift: 14px; }
+  #screen-game .hud { border-radius: 18px; }
+  #screen-game .seat { grid-template-rows: auto auto auto; gap: 2px; padding: 2px; }
+  #screen-game .seat-status { display: none; }
+  #screen-game .opp-row.seats-compact { --av: 28px; --mini-w: 16px; }
+  #screen-game .seat-hand-pill { min-width: 18px; height: 18px; font-size: var(--fs-min); }
+  /* a coluna de reações desce até os botões para caber inteira */
+  #screen-game.active {
+    grid-template-areas:
+      "hud hud"
+      "opps opps"
+      "table react"
+      "dock react"
+      "actions react";
+  }
+  html[data-hand="left"] #screen-game.active {
+    grid-template-areas:
+      "hud hud"
+      "opps opps"
+      "react table"
+      "react dock"
+      "react actions";
+  }
+  #screen-game .reaction-bar { gap: 2px; padding: 2px 1px; }
+  #screen-game .reaction-bar .gombra-btn, #screen-game .reaction-bar .dormiu-btn { padding: 3px 0; }
+  #screen-game .status-banner { font-size: var(--fs-min); padding: 3px 10px; }
+  #screen-game .rule-flag { font-size: var(--fs-min); padding: 4px 10px; }
+  #screen-game .action-bar .btn { font-size: 15px; }
+  #screen-game .player-zone.table-swap .my-table-row { --card-w: 36px; --card-h: 50px; }
+  #screen-game .player-zone.table-swap .hand-layer-head { min-height: 60px; }
+  #screen-game .player-zone.table-only .my-table-row { --card-w: 52px; --card-h: 73px; }
+}
+
+/* ---------- Tablet em pé: tudo cresce junto ------------------------------- */
+@media (min-width: 700px) and (min-height: 900px) and (orientation: portrait) {
+  #screen-game { --hud-h: 64px; --opp-h: 168px; --dock-h: 270px; --act-h: 60px; --hand-cw: 92px; --pile-cw: 116px; --deck-cw: 76px; --av: 60px; --mini-w: 32px; --rule-h: 40px; --toast-h: 52px; --hud-who-fs: 22px; --hud-need-fs: 16px; }
+  #screen-game .seat-name { font-size: 16px; }
+  #screen-game .seat-status { font-size: 13px; }
+  #screen-game .status-banner, #screen-game .rule-flag { font-size: 16px; }
+  #screen-game .player-zone.table-only .my-table-row { --card-w: 84px; --card-h: 118px; }
+  #screen-game .my-table-row { --card-w: 36px; --card-h: 50px; }
+}
+
+/* ---------- Celular deitado: sua área numa coluna ao lado da mesa ----------
+   Mesma condição do LANDSCAPE_MQ no game.js. */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 640px) {
+  #screen-game { --g: 6px; --hud-h: 46px; --opp-h: 84px; --act-h: 46px; --hand-cw: 56px; --pile-cw: 62px; --deck-cw: 42px; --av: 32px; --mini-w: 18px; --rule-h: 28px; --toast-h: 38px; --react-w: calc(var(--tap) * 2 + 4px); --hud-who-fs: 15px; --hud-need-fs: 11px; padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); }
+  #screen-game.active {
+    grid-template-columns: minmax(0, 1fr) clamp(250px, 36%, 330px) var(--react-w);
+    grid-template-rows: var(--hud-h) var(--opp-h) minmax(0, 1fr) var(--act-h);
+    grid-template-areas:
+      "hud hud react"
+      "opps dock react"
+      "table dock react"
+      "table actions react";
+  }
+  html[data-hand="left"] #screen-game.active {
+    grid-template-columns: var(--react-w) clamp(250px, 36%, 330px) minmax(0, 1fr);
+    grid-template-areas:
+      "react hud hud"
+      "react dock opps"
+      "react dock table"
+      "react actions table";
+  }
+  #screen-game .player-zone { height: auto; }
+  #screen-game.no-react .table-area, #screen-game.no-react .player-zone { grid-column: auto; }
+  #screen-game .seat { grid-template-rows: auto auto auto; gap: 2px; padding: 2px; }
+  #screen-game .seat-status { display: none; }
+  #screen-game .reaction-bar {
+    display: grid;
+    grid-template-columns: var(--tap) var(--tap);
+    grid-auto-rows: var(--tap);
+    gap: 4px;
+    align-content: center;
+    padding: 4px 1px;
+  }
+  #screen-game .reaction-bar .react-btn { width: auto; }
+  #screen-game .reaction-bar .gombra-btn, #screen-game .reaction-bar .dormiu-btn {
+    grid-column: 1 / -1;
+    writing-mode: horizontal-tb;
+    min-height: var(--tap);
+    padding: 0 4px;
+  }
+  #screen-game .reaction-bar .gombra-btn .gcount { display: inline-block; inline-size: auto; width: 2.6ch; }
+  /* cartas demais: linhas que rolam na vertical (o gesto horizontal arrasta para o monte) */
+  #screen-game #my-hand-cards.hand-dense { flex-wrap: wrap; align-content: flex-start; justify-content: center; overflow-x: hidden; overflow-y: auto; padding: 16px 4px 6px; row-gap: 14px; }
+  #screen-game #my-hand-cards.hand-dense .playing-card { touch-action: pan-y; }
+  #screen-game #my-hand-cards.hand-dense .playing-card + .playing-card { margin-left: 0; }
+  #screen-game #my-hand-cards.hand-dense .hand-spacer { display: none; }
+}
+/* Celular pequeno deitado (menos de 640 px): não há espaço para a mesa; pede para girar */
+.rotate-hint { display: none; }
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 639px) {
+  .rotate-hint {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    z-index: 70;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px;
+    text-align: center;
+    background: rgba(11, 17, 32, 0.97);
+    color: var(--text);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .rotate-hint b { font-size: 2.2rem; }
+  .rotate-hint small { font-size: var(--fs-md); font-weight: 500; color: var(--text-dim); max-width: 34ch; }
+}
+
+/* ---------- Computador e tablet deitado: painel ao lado -------------------
+   O painel (placar, jogadas e regras) fica do lado oposto à mão: à esquerda por
+   padrão e à direita com "mão à esquerda" (pedido do usuário em 2026-12-01). */
+@media (min-width: 1100px) and (min-height: 600px) {
+  html:not([data-panel="off"]) .app-shell { max-width: 1320px; }
+  html:not([data-panel="off"]) #screen-game.active {
+    grid-template-columns: 320px minmax(0, 1fr) var(--react-w);
+    grid-template-areas:
+      "hud hud hud"
+      "panel opps opps"
+      "panel table react"
+      "panel dock react"
+      "panel actions actions";
+  }
+  html[data-hand="left"]:not([data-panel="off"]) #screen-game.active {
+    grid-template-columns: var(--react-w) minmax(0, 1fr) 320px;
+    grid-template-areas:
+      "hud hud hud"
+      "opps opps panel"
+      "react table panel"
+      "react dock panel"
+      "actions actions panel";
+  }
+  html:not([data-hand="left"]):not([data-panel="off"]) #screen-game.no-react .table-area,
+  html:not([data-hand="left"]):not([data-panel="off"]) #screen-game.no-react .player-zone { grid-column: 2 / span 2; }
+  html:not([data-panel="off"]) #board-overlay {
+    grid-area: panel;
+    display: flex;
+    position: static;
+    inset: auto;
+    min-height: 0;
+    padding: 0;
+    background: none;
+    z-index: auto;
+  }
+  html:not([data-panel="off"]) #board-overlay .card-box { max-width: none; height: 100%; overflow-y: auto; }
+  html:not([data-panel="off"]) #btn-board-close { display: none; }
+  html:not([data-panel="off"]) #board-overlay .board-tabs { flex: 1; }
+  html:not([data-panel="off"]) #board-overlay .board-tab { flex: 1; }
+}
+
+/* ---------- Sensação de jogo (fase 2; disparada por js/mesa/efeitos.js) ----------
+   Só transform e opacity nas animações que se repetem; filtro e sombra só em
+   momentos curtos. Com "reduzir movimento", veja o fim do arquivo. */
+#screen-game .discard-stack.fx-thump { animation: fxThump 0.36s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes fxThump { 0% { transform: scale(1); } 35% { transform: scale(1.08) translateY(2px); } 70% { transform: scale(0.98); } 100% { transform: scale(1); } }
+#screen-game .discard-stack.fx-glow { animation: fxGlow 0.9s ease-out; }
+@keyframes fxGlow { 0% { filter: none; } 25% { filter: drop-shadow(0 0 14px rgba(255, 236, 160, 0.95)) brightness(1.15); } 100% { filter: none; } }
+#screen-game .felt.fx-cold .discard-stack { animation: fxCold 1.4s ease-out; }
+@keyframes fxCold { 0%, 100% { filter: none; } 20%, 70% { filter: saturate(0.5) hue-rotate(175deg) brightness(1.05) drop-shadow(0 0 12px rgba(150, 200, 255, 0.8)); } }
+#screen-game .felt.fx-burn .discard-stack { animation: fxPileOut 1.5s ease-in-out; }
+@keyframes fxPileOut {
+  0%, 22% { transform: none; opacity: 1; filter: none; }
+  65% { transform: translateY(-14px) scale(0.86); opacity: 0; filter: brightness(1.7) sepia(1) saturate(4) hue-rotate(-20deg); }
+  66% { transform: none; opacity: 0; }
+  100% { opacity: 1; }
+}
+#screen-game .rule-flag.fx-flag { animation: fxFlag 0.7s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes fxFlag { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
+#screen-game .hud-dir.fx-spin { animation: fxSpin 0.8s cubic-bezier(0.2, 1.4, 0.4, 1); }
+#screen-game .hud-dir.fx-flag { animation: fxFlag 0.7s ease-out; }
+@keyframes fxSpin { 0% { transform: rotate(0) scale(1); } 55% { transform: rotate(380deg) scale(1.35); } 100% { transform: rotate(360deg) scale(1); } }
+#screen-game .opp-row.fx-rotate .seat { animation: fxRotate 0.9s ease-in-out; }
+#screen-game .opp-row.fx-rotate-back .seat { animation: fxRotateBack 0.9s ease-in-out; }
+@keyframes fxRotate { 0% { transform: none; } 45% { transform: translateX(45%) rotate(10deg); opacity: 0.2; } 46% { transform: translateX(-45%) rotate(-10deg); opacity: 0.2; } 100% { transform: none; opacity: 1; } }
+@keyframes fxRotateBack { 0% { transform: none; } 45% { transform: translateX(-45%) rotate(-10deg); opacity: 0.2; } 46% { transform: translateX(45%) rotate(10deg); opacity: 0.2; } 100% { transform: none; opacity: 1; } }
+#screen-game .player-zone.fx-swap .hand-layer, #screen-game .player-zone.fx-swap .hand-dock { animation: fxSwap 0.9s ease-in-out; }
+@keyframes fxSwap { 0% { transform: none; } 45% { transform: scale(0.94) rotate(-2deg); opacity: 0.3; } 100% { transform: none; } }
+#screen-game .player-zone.fx-catch { animation: fxCatch 0.7s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes fxCatch { 0% { transform: none; } 30% { transform: translateY(6px); } 100% { transform: none; } }
+#screen-game .hud.fx-turn { animation: fxTurn 0.9s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes fxTurn { 0% { transform: none; } 30% { transform: scale(1.035); } 100% { transform: none; } }
+#screen-game .table-area.fx-shake { animation: fxShake 0.42s; }
+#screen-game .table-area.fx-shake-strong { animation: fxShake 0.52s; animation-iteration-count: 1; }
+@keyframes fxShake { 0%, 100% { transform: none; } 20% { transform: translateX(-5px) rotate(-0.5deg); } 45% { transform: translateX(5px) rotate(0.5deg); } 70% { transform: translateX(-3px); } 85% { transform: translateX(2px); } }
+
+/* Avisos grandes no feltro ("10!", "De novo!", "×3", "+12") */
+#screen-game .fx-pop {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font-size: calc(var(--pile-cw) * 0.62);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: #ffd27a;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), 0 0 18px rgba(0, 0, 0, 0.5);
+  animation: fxPop 1.3s cubic-bezier(0.2, 1.6, 0.4, 1) forwards;
+}
+#screen-game .fx-pop-mult, #screen-game .fx-pop-pick { font-size: calc(var(--pile-cw) * 0.5); animation-duration: 0.9s; }
+#screen-game .fx-pop-pick { color: #fecaca; }
+#screen-game .fx-pop-cold { color: #cfe6ff; font-size: calc(var(--pile-cw) * 0.38); text-shadow: 0 2px 0 #10243a, 0 0 18px rgba(120, 180, 255, 0.8); }
+#screen-game .fx-pop-again { color: #fff3b0; font-size: calc(var(--pile-cw) * 0.42); text-shadow: 0 2px 0 #6b4a00, 0 0 18px rgba(255, 220, 120, 0.9); }
+#screen-game .fx-pop-joker { color: #f7dc9c; font-size: calc(var(--pile-cw) * 0.42); }
+#screen-game .fx-pop-reverse { color: #f7dc9c; font-size: calc(var(--pile-cw) * 0.42); }
+#screen-game .fx-pop-fire { color: #ffd27a; font-size: calc(var(--pile-cw) * 0.9); text-shadow: 0 0 22px #ff7a1a, 0 3px 0 #7a2a08; }
+/* brasa: um clarão laranja embaixo do "10!" */
+#screen-game .fx-pop-fire::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(60% 55% at 50% 62%, rgba(255, 150, 50, 0.6), rgba(255, 70, 0, 0) 70%);
+  animation: fxFire 1.4s ease-out forwards;
+}
+@keyframes fxFire { 0% { opacity: 0; } 15%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fxPop {
+  0% { opacity: 0; transform: scale(0.4); }
+  22% { opacity: 1; transform: scale(1.12); }
+  60% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: translateY(-14%) scale(1); }
+}
+
+/* Mão parada na sua vez: balanço sutil (propriedade translate, separada do leque) */
+#screen-game.my-turn #my-hand-cards:not(.hand-dense) .playing-card:not(.selected):not(.dragging-source) {
+  animation: fxSway 3.4s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -0.45s);
+}
+@keyframes fxSway { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+/* Carta arrastada: inclina seguindo o dedo (--tilt vem do efeitos.js) */
+.drag-ghost { transform: translate(-50%, -50%) rotate(calc(4deg + var(--tilt, 0deg))) scale(1.08); transition: transform 0.08s linear; }
+
+/* Fim da partida: o perdedor aparece com peso e o pódio sobe em sequência */
+.gameover-modal.active .loser-avatar { animation: fxReveal 0.8s cubic-bezier(0.2, 1.5, 0.4, 1) 0.7s both; }
+@keyframes fxReveal { 0% { opacity: 0; transform: scale(0.3) rotate(-25deg); } 100% { opacity: 1; transform: none; } }
+.gameover-modal.active .podium-item { animation: fxRise 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.gameover-modal.active .podium-item:nth-child(1) { animation-delay: 1.1s; }
+.gameover-modal.active .podium-item:nth-child(2) { animation-delay: 1.2s; }
+.gameover-modal.active .podium-item:nth-child(3) { animation-delay: 1.3s; }
+.gameover-modal.active .podium-item:nth-child(4) { animation-delay: 1.4s; }
+.gameover-modal.active .podium-item:nth-child(5) { animation-delay: 1.5s; }
+.gameover-modal.active .podium-item:nth-child(6) { animation-delay: 1.6s; }
+@keyframes fxRise { 0% { opacity: 0; transform: translateY(14px) scale(0.9); } 100% { opacity: 1; transform: none; } }
+
+/* ---------- Telas e fluxos (fase 3) ----------------------------------------- */
+/* Empate de velocidade: o aviso cobre o painel, os adversários e a mesa, e deixa a sua
+   área à vista (leque aberto, cartas do mesmo tamanho de sempre) */
+#screen-game #modal-speed.active {
+  position: relative;
+  inset: auto;
+  z-index: 60;
+  grid-row: hud-start / table-end;
+  grid-column: hud-start / hud-end;
+  border-radius: 22px;
+  min-height: 0;
+  overflow: auto;
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 640px) {
+  #screen-game #modal-speed.active { grid-column: table-start / table-end; }
+}
+
+/* Tutorial: destaque no próprio elemento de que a dica fala; o balão sai de cima dele */
+.coach-target { outline: 3px solid var(--cyan); outline-offset: 3px; border-radius: 12px; animation: coachRing 1.2s ease-in-out infinite; position: relative; z-index: 46; }
+@keyframes coachRing { 0%, 100% { outline-color: var(--cyan); } 50% { outline-color: transparent; } }
+#screen-game .coach-bubble.coach-low { top: auto; bottom: 4px; }
+
+/* Placar, jogadas e regras: folha que sobe de baixo, com alça (celular e tablet) */
+@media (max-width: 1099px), (max-height: 599px) {
+  .board-overlay { align-items: flex-end; padding: 0; }
+  .board-overlay .card-box {
+    max-width: 560px;
+    max-height: 82vh;
+    max-height: 82dvh;
+    border-radius: 24px 24px 0 0;
+    padding: 22px 14px max(14px, env(safe-area-inset-bottom, 0px));
+    position: relative;
+  }
+  .board-overlay .card-box::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 40px;
+    height: 5px;
+    margin-left: -20px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.28);
+  }
+  .board-overlay.show .card-box { animation: sheetUp 0.32s cubic-bezier(0.25, 1.2, 0.5, 1); }
+}
+@keyframes sheetUp { from { transform: translateY(40%); opacity: 0.4; } to { transform: none; opacity: 1; } }
+html:not([data-panel="off"]) .board-overlay .card-box::before { content: none; }
+@media (max-width: 1099px), (max-height: 599px) {
+  html:not([data-panel="off"]) .board-overlay .card-box::before { content: ''; }
+}
+
+/* Regras da sala: cada poder com a sua carta de exemplo ao lado */
+.rule-power { display: flex; align-items: center; gap: 10px; }
+.rule-power::before {
+  content: attr(data-card);
+  flex: 0 0 auto;
+  width: 30px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  background: #fff;
+  color: #111827;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  box-shadow: 0 0 0 1px #d1d5db, 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+.rule-power[data-card="★"]::before { background: linear-gradient(150deg, #fff7d6, #fcd34d); color: #92400e; }
+
+/* ---------- Plataforma (fase 4): transição entre telas ---------------------------
+   Troca de tela com um esmaecimento curto (funciona em qualquer navegador, sem
+   depender da View Transitions API, e não atrasa o código que muda a tela). */
+.lobby-view.active { animation: viewIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+#screen-game.active { animation: viewIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes viewIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Movimento reduzido: trocas sem deslize nem mola ---------------- */
+@media (prefers-reduced-motion: reduce) {
+  #screen-game .hand-layer, #screen-game .hand-dock { transform: none !important; transition: opacity 0.15s linear, visibility 0s linear 0.15s; }
+  #screen-game #my-hand-cards .playing-card { transition: none; animation: none !important; }
+  /* sem tremor, balanço, giro nem salto: os avisos só aparecem e somem */
+  #screen-game .table-area.fx-shake, #screen-game .table-area.fx-shake-strong,
+  #screen-game .opp-row.fx-rotate .seat, #screen-game .opp-row.fx-rotate-back .seat,
+  #screen-game .player-zone.fx-swap .hand-layer, #screen-game .player-zone.fx-swap .hand-dock,
+  #screen-game .player-zone.fx-catch, #screen-game .hud.fx-turn, #screen-game .hud-dir.fx-spin,
+  #screen-game .discard-stack.fx-thump, #screen-game .felt.fx-burn .discard-stack { animation: none; }
+  #screen-game .fx-pop { animation: fxFade 1.2s linear forwards; }
+  .coach-target { animation: none; }
+  .lobby-view.active, #screen-game.active { animation: fxFadeIn 0.15s linear; }
+  .board-overlay.show .card-box { animation: none; }
+  .drag-ghost { transform: translate(-50%, -50%) scale(1.04); transition: none; }
+  .gameover-modal.active .loser-avatar, .gameover-modal.active .podium-item { animation: fxFadeIn 0.3s linear both; animation-delay: 0s; }
+}
+@keyframes fxFade { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fxFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Celular deitado: o menu ⋯ não cabe em uma coluna (7 itens de 44 px), então vira duas. */
+@media (max-height: 460px) {
+  #screen-game .game-menu { display: grid; grid-template-columns: repeat(2, minmax(200px, 1fr)); }
+}

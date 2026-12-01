@@ -7,8 +7,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0b1120",
-  "theme_color": "#0f172a",
+  "background_color": "#120c08",
+  "theme_color": "#1d130b",
   "icons": [
     {
       "src": "icons/icon-192.png",
@@ -27,6 +27,38 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "shortcuts": [
+    {
+      "name": "Jogar contra bots",
+      "short_name": "Contra bots",
+      "description": "Começa uma partida contra os bots, com as regras da casa",
+      "url": "./index.html?atalho=bots",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Criar sala",
+      "short_name": "Criar sala",
+      "description": "Abre uma sala para jogar com amigos pelo link ou QR Code",
+      "url": "./index.html?atalho=sala",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

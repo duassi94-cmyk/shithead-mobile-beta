@@ -211,11 +211,22 @@
 
       if (fx.kind === 'PLAY') {
         const startRect = fx.fromRect || (fx.isMe ? handRect : actorRect);
+        const n = (fx.cards || []).length;
         if (startRect && discardRect) {
           fx.cards.forEach((c, i) => {
             setTimeout(() => animateCardFlight(startRect, discardRect, c, false, 330), i * 55);
           });
         }
+        // Sensação de jogo (js/mesa/efeitos.js): batida no monte e o efeito da carta especial
+        const land = 300 + Math.max(0, n - 1) * 55;
+        setTimeout(() => {
+          Efeitos.pousar(n, fx.isMe);
+          if (fx.sfxTag === 'BURN10') Efeitos.queimar();
+          else if (fx.sfxTag === 'POWER2') Efeitos.dois();
+          else if (fx.sfxTag === 'POWER7') Efeitos.sete();
+          else if (fx.sfxTag === 'JOKER') Efeitos.coringa(G ? G.direction : 1);
+          else if (fx.sfxTag === 'REVERSE') Efeitos.inverter();
+        }, land);
         if (fx.burned && burnedEl) {
           setTimeout(() => {
             burnedEl.classList.remove('burn-flash');
@@ -226,10 +237,12 @@
       } else if (fx.kind === 'PICKUP') {
         const targetRect = fx.isMe ? handRect : actorRect;
         if (discardRect && targetRect) {
-          for (let i = 0; i < Math.min(5, fx.count || 3); i++) {
-            setTimeout(() => animateCardFlight(discardRect, targetRect, null, true, 380), i * 60);
+          // cascata: até 8 cartas, uma atrás da outra
+          for (let i = 0; i < Math.min(8, fx.count || 3); i++) {
+            setTimeout(() => animateCardFlight(discardRect, targetRect, null, true, 380), i * 55);
           }
         }
+        Efeitos.recolher(fx.count || 0, fx.isMe);
       } else if (fx.kind === 'DRAW') {
         const targetRect = fx.isMe ? handRect : (fx.actorId ? getSeatRect(fx.actorId) : null);
         if (deckRect && targetRect) {
@@ -540,6 +553,18 @@
       showView('home', { replace: true });
 
       autoJoinFromUrl();
+      runShortcutFromUrl();
+    }
+
+    // Atalhos do app instalado (manifest.json → shortcuts): ?atalho=bots ou ?atalho=sala.
+    // Só abre a tela certa; nada começa sem o toque da pessoa além do que o atalho pede.
+    function runShortcutFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const atalho = params.get('atalho');
+      if (!atalho || params.get('sala')) return;
+      try { history.replaceState({ view: 'home' }, '', window.location.pathname + '#home'); } catch (e) {}
+      if (atalho === 'bots') document.getElementById('btn-play-bots').click();
+      else if (atalho === 'sala' && !document.getElementById('btn-create-host').hidden) document.getElementById('btn-create-host').click();
     }
 
     // Ao trocar a quantidade de baralhos, o padrão acompanha (12 ↔ 20), a menos que o valor tenha sido editado
@@ -2776,6 +2801,7 @@
       let longPressTimer = null;
       let holdVisualTimer = null;
       let longPressFired = false;
+      let tiltV = 0, lastMoveX = 0;
 
       domEl.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -2787,6 +2813,8 @@
         SoundEngine.init();
         startX = e.clientX;
         startY = e.clientY;
+        lastMoveX = e.clientX;
+        tiltV = 0;
         isDragging = false;
         longPressFired = false;
         try { domEl.setPointerCapture(e.pointerId); } catch (err) {}
@@ -2829,7 +2857,8 @@
           // Na mão, gesto horizontal é rolagem (o navegador assume e dispara pointercancel)
           if (!isDragging && Math.hypot(dx, dy) > 8) {
             // (deitado a mão rola na vertical: aí o gesto vertical é a rolagem e o horizontal arrasta)
-            if (sourceType === 'hand' && e.pointerType !== 'mouse' &&
+            const handScrolls = document.getElementById('my-hand-cards').classList.contains('hand-dense');
+            if (sourceType === 'hand' && e.pointerType !== 'mouse' && handScrolls &&
               (LANDSCAPE_MQ.matches ? Math.abs(dy) > Math.abs(dx) : Math.abs(dx) > Math.abs(dy))) return;
             isDragging = true;
             SoundEngine.select();
@@ -2853,6 +2882,10 @@
           }
 
           if (isDragging && ghostEl) {
+            // a carta inclina para o lado em que o dedo anda (suavizado)
+            tiltV = tiltV * 0.7 + (moveEv.clientX - lastMoveX) * 0.9;
+            lastMoveX = moveEv.clientX;
+            Efeitos.inclinar(ghostEl, tiltV);
             ghostEl.style.left = `${moveEv.clientX}px`;
             ghostEl.style.top = `${moveEv.clientY}px`;
             highlightDropTargets(moveEv.clientX, moveEv.clientY, sourceType);
@@ -3085,76 +3118,50 @@
       return v > 0 ? `💀 -${v}` : '';
     }
 
-    function renderTurnSequenceBar(meIdx) {
+    // Painel de vez (topo da mesa): de quem é a vez. A linha de baixo (o que dá para jogar
+    // ou quem vem depois) é montada no renderGame, junto com a regra ativa.
+    function renderTurnSequenceBar(meIdx, spectator) {
       if (!G) return;
-      const nextIdx = G.phase === 'PLAY' ? RulesEngine.getNextActivePlayerIndex(G, G.turnIdx) : -1;
-      const n = G.players.length;
-      // Mostra na ordem real de jogada, começando por quem está jogando
-      const startIdx = G.phase === 'PLAY' ? G.turnIdx : 0;
-      const nodes = [];
-      for (let k = 0; k < n; k++) {
-        const idx = ((startIdx + k * G.direction) % n + n) % n;
-        const p = G.players[idx];
-        const current = G.phase === 'PLAY' && idx === G.turnIdx;
-        const next = G.phase === 'PLAY' && idx === nextIdx && idx !== G.turnIdx;
-        nodes.push({
-          id: p.id, current, next, escaped: !!p.escaped,
-          // Só quem está jogando mostra o nome; os demais aparecem pelo avatar (cabe em qualquer celular)
-          compact: G.phase === 'PLAY' ? !current : n > 3,
-          title: p.name + (current ? ' — vez' : (next ? ' — próximo' : '')),
-          avatar: p.avatar || AvatarModule.getDefaultAvatar(p.type, p.persona),
-          label: idx === meIdx && G.mode !== 'sim' ? 'Você' : p.name.split(' ')[0]
-        });
+      const who = document.getElementById('lbl-turn-who');
+      let txt = 'Preparação', mine = false;
+      if (G.phase === 'SWAP') txt = 'Troca de cartas';
+      else if (G.phase === 'SPEED_TIE') txt = 'Empate!';
+      else if (G.phase === 'GAMEOVER') txt = 'Fim da partida';
+      else if (G.phase === 'PLAY') {
+        const p = G.players[G.turnIdx];
+        mine = !spectator && G.turnIdx === meIdx;
+        txt = mine ? 'Sua vez' : (p ? seatName(p) : '');
       }
-      Mesa.seqBar(document.getElementById('turn-sequence-bar'), nodes);
+      if (who.textContent !== txt) who.textContent = txt;
+      who.classList.toggle('hud-mine', mine);
+      document.querySelector('#screen-game .hud').classList.toggle('hud-turn-mine', mine);
     }
-
-    // Posições dos adversários num arco elíptico (o jogador local fica na base)
-    // compact: mesa apertada → arco mais achatado (assentos laterais mais altos, longe das pilhas)
-    function seatPositions(count, compact = false) {
-      const out = [];
-      const drop = compact ? 14 : 36;
-      // Mesa apertada com 4+ adversários: espaçamento horizontal uniforme (ninguém encosta no vizinho)
-      const even = compact && count >= 4;
-      for (let i = 0; i < count; i++) {
-        const theta = Math.PI + (i + 1) * (Math.PI / (count + 1)); // de 180° (esquerda) a 360° (direita) pelo topo
-        out.push({
-          left: even ? ((i + 0.5) * 100) / count : 50 + 41 * Math.cos(theta),
-          top: 1 + drop * (1 + Math.sin(theta)) // âncora no topo do assento
-        });
-      }
-      return out;
+    // Nome curto na mesa (bots sem o nível)
+    function seatName(p) {
+      return p.type === 'bot' ? p.name.replace(/\s*\((Fácil|Médio|Difícil)\)\s*$/, '') : p.name;
     }
 
     function renderSeats(myIdx, nextIdx) {
       const oppArea = document.getElementById('opponents-area');
       const total = G.players.length;
-      // Mesa apertada (celular pequeno ou muitos jogadores): assentos compactos
+      // Fileira de altura fixa: menos adversários = lugares mais largos; 5 adversários = versão compacta
       const opp = total - 1;
-      const aw = oppArea.clientWidth, ah = oppArea.clientHeight;
-      const compact = ah < 380 || (opp >= 4 && aw < 520) || (opp >= 3 && aw < 380 && ah < 460);
-      oppArea.classList.toggle('seats-compact', compact);
-      // Largura de cada assento compacto: cabe exatamente no espaço de cada um
-      const seatW = Math.max(48, Math.min(76, Math.floor(oppArea.clientWidth / opp) - 4));
-      oppArea.style.setProperty('--seat-w', compact ? `${seatW}px` : '');
-      oppArea.classList.toggle('seats-tight', compact && seatW < 58); // muitos jogadores em tela estreita
-      oppArea.classList.toggle('seats-many', opp >= 4); // 5 ou 6 na mesa: assentos grandes (tablet) encolhem um pouco
-      const positions = seatPositions(opp, compact);
+      oppArea.dataset.n = String(opp);
+      oppArea.classList.toggle('seats-compact', opp >= 5);
       const seats = [];
       for (let offset = 1; offset < total; offset++) {
-        // Sentido horário na tela: a partir de você (base) → esquerda → topo → direita
+        // Da esquerda para a direita, na ordem de jogada a partir de você
         const idx = (myIdx + offset) % total;
         const p = G.players[idx];
-        const pos = positions[offset - 1];
         const turn = G.turnIdx === idx && G.phase === 'PLAY';
         const next = nextIdx === idx && G.phase === 'PLAY' && idx !== G.turnIdx;
         seats.push({
-          id: p.id, left: pos.left, top: pos.top, turn, next, escaped: !!p.escaped,
+          id: p.id, turn, next, escaped: !!p.escaped,
           avatar: p.avatar || AvatarModule.getDefaultAvatar(p.type, p.persona),
           score: scoreFor(p),
           handCount: p.hand.length,
           fullName: p.name,
-          name: p.type === 'bot' ? p.name.replace(/\s*\((Fácil|Médio|Difícil)\)\s*$/, '') : p.name,
+          name: seatName(p),
           status: p.escaped ? '✔ Salvo!' : (p.disconnected && p.type === 'human' ? (turn ? 'caiu · esperando' : 'caiu')
             : (turn ? 'jogando…' : (next ? 'próximo' : ''))),
           slots: [0, 1, 2].map(i => {
@@ -3262,82 +3269,105 @@
       discardEl.setAttribute('aria-label', totalCards ? `Monte: ${totalCards} ${totalCards === 1 ? 'carta' : 'cartas'}, no topo ${Mesa.cardSpoken(topCard)}` : 'Monte vazio');
     }
 
-    // Mão recolhida/aberta (a camada ampliada fica sobre a mesa e não empurra o layout)
+    // Sua área: leque (handOpen) ou resumo, no mesmo espaço de altura fixa
     let handOpen = false;
     let lastHandKey = '';
     function setHandOpen(open) {
       handOpen = !!open;
-      document.getElementById('player-zone').classList.toggle('hand-open', handOpen);
-      placeTableCards();
+      const zone = document.getElementById('player-zone');
+      zone.classList.toggle('hand-open', handOpen);
+      const t = document.getElementById('btn-hand-close');
+      t.innerHTML = `<svg class="ico" aria-hidden="true"><use href="#i-${handOpen ? 'summary' : 'fan'}"/></svg><span class="vt-txt">${handOpen ? 'Resumo' : 'Ver leque'}</span>`;
+      t.setAttribute('aria-label', handOpen ? 'Mostrar o resumo da mão' : 'Mostrar a mão em leque');
+      layoutHandFan();
+      const fan = document.getElementById('dock-fan');
+      if (fan) layoutSummary(fan, fan.children.length);
     }
 
-    // Cartas da mesa: no feltro com a mão recolhida; dentro da camada com a mão ampliada
-    // Celular deitado (mesma condição do style.css): a mão fica sempre aberta numa coluna
-    // ao lado da mesa, e suas cartas da mesa ficam nela (não no feltro)
+    // Celular deitado (mesma condição do mesa.css): sua área fica numa coluna ao lado da mesa
     const LANDSCAPE_MQ = window.matchMedia('(orientation: landscape) and (max-height: 520px) and (min-width: 640px)');
     LANDSCAPE_MQ.addEventListener?.('change', () => { if (G) renderGame(); });
-    function placeTableCards() {
-      const el = document.getElementById('my-table-cards');
-      const target = document.getElementById(handOpen || LANDSCAPE_MQ.matches ? 'layer-table-slot' : 'my-table-slot');
-      if (el && target && el.parentElement !== target) target.appendChild(el);
-      requestAnimationFrame(syncBannerSpot);
+    // Mesa nova: as cartas da mesa e a faixa de narração têm lugar fixo (nada a mover)
+    function placeTableCards() {}
+    function syncBannerSpot() {}
+    window.addEventListener('resize', () => requestAnimationFrame(layoutHandFan));
+
+    // Leque: cada carta recebe deslocamento, giro e queda (--fx, --fr, --fy) conforme a
+    // posição. Com cartas demais para a largura, vira uma fileira sobreposta que rola.
+    function layoutHandFan() {
+      const el = document.getElementById('my-hand-cards');
+      if (!el) return;
+      const cards = [...el.querySelectorAll('.playing-card')];
+      const n = cards.length;
+      const cw = parseFloat(getComputedStyle(el).getPropertyValue('--card-w')) || 72;
+      // folga para as cartas das pontas: inclinadas (até ~12°, girando em torno de um ponto
+      // abaixo delas) elas ocupam quase uma carta a mais de largura
+      const W = el.clientWidth - 12 - cw * 0.9;
+      const step = n > 1 ? Math.min(cw * 0.78, (W - cw) / (n - 1)) : 0;
+      const dense = n > 1 && step < cw * 0.3;
+      el.classList.toggle('hand-dense', dense);
+      // fileira: cada carta cobre a da esquerda (ordem do HTML); limpa o empilhamento do leque
+      if (dense) { cards.forEach(c => { c.style.removeProperty('--fx'); c.style.removeProperty('--fr'); c.style.removeProperty('--fy'); c.style.removeProperty('--i'); c.style.zIndex = ''; }); return; }
+      const rot = Math.min(5, 24 / Math.max(1, n - 1));
+      // queda das pontas: no máximo 6 px no total (o resto do espaço é da carta escolhida subir)
+      const dip = Math.min(3, 6 / Math.max(1, ((n - 1) / 2) ** 2));
+      cards.forEach((c, i) => {
+        const k = i - (n - 1) / 2;
+        c.style.setProperty('--fx', (k * step).toFixed(1) + 'px');
+        c.style.setProperty('--fr', (k * rot).toFixed(2) + 'deg');
+        c.style.setProperty('--fy', (k * k * dip).toFixed(1) + 'px');
+        c.style.zIndex = String(10 + i);
+        c.style.setProperty('--i', String(i));
+      });
     }
 
-    // A mão ampliada sobe sobre a parte de baixo do feltro. O feltro reserva embaixo a altura
-    // que ela ocupa (aberta ou não, para os montes não pularem ao abrir) e, se mesmo assim ela
-    // cobrir a faixa de aviso, o aviso passa para cima dos montes.
-    function syncBannerSpot() {
-      const felt = document.getElementById('center-drop-zone');
-      const banner = document.getElementById('status-banner');
-      const zone = document.getElementById('player-zone');
-      const layer = zone && zone.querySelector('.hand-layer');
-      if (!felt || !banner) return;
-      if (layer && !LANDSCAPE_MQ.matches && layer.offsetHeight) {
-        // posição sem o deslize de entrada (14 px): topo da camada = base da zona - 46 - altura
-        const zr = zone.getBoundingClientRect();
-        const layerTop = zr.bottom - 46 - layer.offsetHeight;
-        const reserve = Math.max(0, Math.round(felt.getBoundingClientRect().bottom - layerTop + 6));
-        felt.style.setProperty('--hand-reserve', reserve + 'px');
-      } else felt.style.removeProperty('--hand-reserve');
-      felt.classList.remove('banner-up');
-      if (!layer || !zone.classList.contains('hand-open') || LANDSCAPE_MQ.matches) return;
-      // a camada entra com um deslize de 14 px: conta com ele
-      if (banner.getBoundingClientRect().bottom > layer.getBoundingClientRect().top - 16) felt.classList.add('banner-up');
-    }
-    window.addEventListener('resize', () => requestAnimationFrame(syncBannerSpot));
-
+    // Resumo (fora da sua vez): todas as cartas agrupadas por valor com ×N, e suas cartas da
+    // mesa no cabeçalho. 14 valores possíveis cabem em 2 fileiras de 7.
     function renderHandDock(me, sortedHand, hideHand, isMyTurn) {
       const fan = document.getElementById('dock-fan');
       const label = document.getElementById('dock-label');
       const dock = document.getElementById('hand-dock');
       const n = sortedHand.length;
-      // Miniatura: cada valor aparece uma vez só (repetidas viram "×2", "×3"...)
       const groups = [];
       sortedHand.forEach(c => {
         const key = c.isJoker ? 'J' : c.val;
         const g = groups.find(x => x.key === key);
-        if (g) g.n++;
-        else groups.push({ key, label: c.isJoker ? '★' : c.label, joker: !!c.isJoker, red: !c.isJoker && c.isRed, n: 1 });
+        if (g) { g.n++; if (!c.isJoker && c.suit !== g.suit) g.mixed = true; }
+        else groups.push({ key, val: c.val, label: c.isJoker ? '★' : c.label, suit: c.isJoker ? '' : c.suit, joker: !!c.isJoker, red: !c.isJoker && c.isRed, n: 1, mixed: false, power: powerIcon(c) });
       });
-      const items = hideHand ? (n ? [{ back: true }] : []) : groups;
-      // Espaçamento: as miniaturas se sobrepõem só o necessário para caber na largura (fixa) do leque;
-      // se não couber legível numa linha, usa duas
-      const cardW = 24;
-      const avail = fan.clientWidth;
-      const fitStep = (k) => (k > 1 ? (avail - cardW) / (k - 1) : cardW);
-      const twoRows = items.length > 1 && fitStep(items.length) < 13;
-      const perRow = twoRows ? Math.ceil(items.length / 2) : items.length;
-      const step = Math.max(10, Math.min(cardW + 3, fitStep(perRow)));
-      fan.style.setProperty('--dock-step', `${step.toFixed(1)}px`);
-      fan.classList.toggle('two-rows', twoRows);
-      Mesa.dock(fan, twoRows ? [items.slice(0, perRow), items.slice(perRow)] : [items]);
-      label.innerHTML = me.escaped ? '✔ Escapou'
-        : `${isMyTurn ? '<span class="dock-turn">⚡<span class="dock-turn-txt"> Vez</span></span>' : ''}<span class="dock-n">${n}</span><span class="dock-sub">na mão</span>`;
-      dock.title = handOpen ? 'Recolher a mão' : 'Ampliar a mão';
-      dock.setAttribute('aria-label', (handOpen ? 'Recolher a mão' : 'Ampliar a mão') + (hideHand ? '' : ` (${n} ${n === 1 ? 'carta' : 'cartas'})`));
-      dock.setAttribute('aria-expanded', String(handOpen));
+      Mesa.summary(fan, groups, hideHand && n > 0);
+      layoutSummary(fan, hideHand && n > 0 ? 1 : groups.length);
+      label.innerHTML = me.escaped ? '<b>✔ Escapou</b>'
+        : `Sua mão<b>${n}</b>${isMyTurn ? '<span class="dock-turn">Sua vez</span>' : ''}`;
+      Mesa.miniTable(document.getElementById('dock-table'), [0, 1, 2].map(i => {
+        const o = me.open[i];
+        if (o) return { kind: 'open', red: !!o.isRed, suit: o.isJoker ? '' : o.suit, label: o.isJoker ? '★' : o.label };
+        return { kind: me.closed[i] ? 'closed' : 'empty' };
+      }));
+      dock.setAttribute('aria-label', hideHand ? `Mão de quem você assiste: ${n} cartas`
+        : `Sua mão resumida: ${n} ${n === 1 ? 'carta' : 'cartas'}` + (groups.length ? ': ' + groups.map(g => `${g.n} × ${g.joker ? 'Coringa' : g.label}`).join(', ') : '') + '. Toque para ver o leque');
       dock.disabled = n === 0 || hideHand;
-      dock.style.visibility = me.escaped && n === 0 ? 'hidden' : 'visible';
+    }
+
+    // Tamanho das cartas do resumo: o maior que couber no espaço (1 ou 2 fileiras), até o
+    // tamanho das cartas do leque. Poucos valores = cartas grandes; muitos = menores.
+    function layoutSummary(fan, g) {
+      if (!fan || !g) return;
+      const cs = getComputedStyle(document.getElementById('my-hand-cards'));
+      const maxW = parseFloat(cs.getPropertyValue('--card-w')) || 72;
+      const W = fan.clientWidth, H = fan.clientHeight;
+      if (!W || !H) return;
+      const gap = 6, badge = 8;
+      let best = { w: 0, cols: g };
+      for (const rows of [1, 2]) {
+        const cols = Math.ceil(g / rows);
+        const byW = (W - gap * (cols - 1)) / cols;
+        const byH = ((H - gap * (rows - 1)) / rows - badge) / 1.4;
+        const w = Math.min(maxW, byW, byH);
+        if (w > best.w + 0.5) best = { w, cols };
+      }
+      fan.style.setProperty('--sum-cols', String(best.cols));
+      fan.style.setProperty('--sum-w', Math.floor(best.w) + 'px');
     }
 
     function renderGame() {
@@ -3355,26 +3385,38 @@
       const nextIdx = G.phase === 'PLAY' ? RulesEngine.getNextActivePlayerIndex(G, G.turnIdx) : -1;
 
       const dirEl = document.getElementById('lbl-direction');
-      dirEl.innerHTML = G.direction === 1 ? '↻<span class="dir-text"> Horário</span>' : '↺<span class="dir-text"> Anti-horário</span>';
+      dirEl.textContent = G.direction === 1 ? '↻' : '↺';
+      dirEl.setAttribute('aria-label', G.direction === 1 ? 'Sentido horário' : 'Sentido anti-horário');
       dirEl.title = G.direction === 1 ? 'Sentido horário' : 'Sentido anti-horário';
 
-      let constraintTxt = 'Monte livre';
-      let hot = false;
-      if (G.constraint7 && G.rules.p7) { constraintTxt = '7 no topo: jogue ≤ 7'; hot = true; }
-      else if (G.freePlayAfter2) { constraintTxt = '2: jogue qualquer carta'; }
-      else if (RulesEngine.hasJokerInDiscard(G)) { constraintTxt = '🃏 Coringa no monte'; hot = true; }
+      // O que dá para jogar agora (linha de baixo do painel na sua vez) e a regra ativa
+      // (faixa de cima da mesa, para todos)
+      let needTxt = 'Monte livre: qualquer carta', ruleTxt = '', hot = false;
+      if (G.constraint7 && G.rules.p7) { needTxt = 'Jogue 7 ou menos'; ruleTxt = 'Só 7 ou menos'; hot = true; }
+      else if (G.freePlayAfter2) { needTxt = 'Qualquer carta (2 no topo)'; ruleTxt = '2: qualquer carta'; }
+      else if (RulesEngine.hasJokerInDiscard(G)) { needTxt = 'Coringa no monte'; ruleTxt = 'Coringa no monte'; hot = true; }
       else if (G.discard.length > 0) {
         const top = G.discard[G.discard.length - 1];
-        constraintTxt = top.val === 15 && G.rules.p2 ? '2: jogue qualquer carta' : `Topo: ${top.label}${top.isJoker ? '' : top.suit} — jogue igual ou maior`;
+        if (top.val === 15 && G.rules.p2) { needTxt = 'Qualquer carta (2 no topo)'; ruleTxt = '2: qualquer carta'; }
+        else needTxt = `Cubra ${top.label}${top.isJoker ? '' : top.suit} ou maior`;
+      }
+      if (G.phase === 'SWAP') needTxt = me.readySwap || spectator ? 'Esperando os outros ficarem prontos' : 'Troque cartas da mão com as abertas';
+      else if (G.phase === 'PLAY' && !isMyTurn && nextIdx >= 0) {
+        const np = G.players[nextIdx];
+        needTxt = 'depois: ' + (nextIdx === myIdx && !spectator ? 'você' : seatName(np));
       }
       const chip = document.getElementById('lbl-Constraint');
-      chip.textContent = constraintTxt;
-      chip.classList.toggle('rule-hot', hot);
+      if (chip.textContent !== needTxt) chip.textContent = needTxt;
+      chip.classList.toggle('rule-hot', hot && isMyTurn);
+      const flag = document.getElementById('lbl-rule-flag');
+      flag.hidden = !ruleTxt || G.phase !== 'PLAY';
+      flag.textContent = ruleTxt;
+      flag.classList.toggle('rule-cold', !!(G.constraint7 && G.rules.p7));
       // Só troca o texto quando muda: a faixa é lida pelos leitores de tela (role=status)
       const bannerEl = document.getElementById('status-banner');
       if (bannerEl.textContent !== G.bannerText) bannerEl.textContent = G.bannerText;
 
-      renderTurnSequenceBar(myIdx);
+      renderTurnSequenceBar(myIdx, spectator);
       renderSeats(myIdx, nextIdx);
       renderDrawPile();
       renderBurnedPile();
@@ -3401,6 +3443,7 @@
       // Zona do jogador local
       const zone = document.getElementById('player-zone');
       zone.classList.toggle('my-turn', isMyTurn);
+      document.getElementById('screen-game').classList.toggle('my-turn', isMyTurn);
       document.getElementById('img-game-my-avatar').src = me.avatar || AvatarModule.getDefaultAvatar('human', null);
       document.getElementById('lbl-my-name-game').textContent = hideHand
         ? '👁 Você está assistindo — entra na próxima rodada'
@@ -3442,30 +3485,32 @@
         it.back = hideHand;
         return it;
       }));
-      // Sobrepõe as cartas quando não cabem todas lado a lado
-      const cw = parseFloat(getComputedStyle(myHandEl).getPropertyValue('--card-w')) || 58;
-      myHandEl.classList.toggle('hand-dense', !LANDSCAPE_MQ.matches && sortedHand.length * (cw + 6) > myHandEl.clientWidth - 16);
-
-      // Mão recolhida no canto (leque pequeno) + abertura automática na sua vez
+      // Resumo fora da sua vez, leque na sua vez (e na troca)
       renderHandDock(me, sortedHand, hideHand, isMyTurn);
+      // (no empate de velocidade o leque também fica aberto: dá para ver a carta empatada)
       const wantOpen = !spectator && me.hand.length > 0 &&
-        ((G.phase === 'PLAY' && isMyTurn) || (G.phase === 'SWAP' && !me.readySwap));
-      // Muda só quando começa/termina a SUA vez (ou a fase): fora da vez, se você abrir a mão ela fica aberta
+        ((G.phase === 'PLAY' && isMyTurn) || (G.phase === 'SWAP' && !me.readySwap) || G.phase === 'SPEED_TIE');
+      // Muda só quando começa/termina a SUA vez (ou a fase): no meio, vale a escolha do botão
       const handKey = `${G.phase}|${wantOpen ? 'on' + (G.turnCounter || 0) : 'off'}`;
       if (handKey !== lastHandKey) {
         lastHandKey = handKey; handOpen = wantOpen;
-        if (wantOpen && G.phase === 'PLAY') announce(me.hand.length ? `Sua vez. ${me.hand.length} na mão.` : 'Sua vez: jogue pelas cartas da sua mesa.');
+        if (wantOpen && G.phase === 'PLAY') { announce(me.hand.length ? `Sua vez. ${me.hand.length} na mão.` : 'Sua vez: jogue pelas cartas da sua mesa.'); Efeitos.suaVez(); }
       }
-      if (me.hand.length === 0 || hideHand) handOpen = false;
-      zone.classList.toggle('hand-open', handOpen);
+      // Sem cartas na mão (jogando pela mesa): as cartas da mesa ocupam o lugar do leque, grandes
+      const tableOnly = !spectator && !me.escaped && me.hand.length === 0 && me.open.length + me.closed.length > 0;
+      if (tableOnly) handOpen = true;
+      if (hideHand || me.escaped) handOpen = false;
+      zone.classList.toggle('table-only', tableOnly);
+      zone.classList.toggle('table-swap', G.phase === 'SWAP');
       zone.classList.toggle('spectating', spectator);
-      placeTableCards();
+      zone.classList.toggle('escaped', !!me.escaped);
+      const toggle = document.getElementById('btn-hand-close');
+      toggle.hidden = tableOnly || hideHand || me.escaped || me.hand.length === 0;
+      setHandOpen(handOpen);
       document.getElementById('my-table-slot').classList.toggle('no-cards', me.open.length + me.closed.length === 0);
-      // Jogando pelas cartas da mesa (mão vazia): destaque no feltro
+      // Jogando pelas cartas da mesa (mão vazia): destaque
       document.getElementById('table-area').classList.toggle('player-zone-turn-table', isMyTurn && me.hand.length === 0 && !me.escaped);
-      document.getElementById('lbl-hand-layer').textContent = G.phase === 'SWAP'
-        ? 'Troca: toque na mão e depois numa aberta'
-        : (isMyTurn ? `Sua vez · ${me.hand.length} na mão` : `Sua mão · ${me.hand.length}`);
+      document.getElementById('lbl-hand-layer').textContent = tableOnly ? (isMyTurn ? 'Jogue da mesa' : 'Suas da mesa') : 'Mesa';
 
       // Botões de ação
       const btnReady = document.getElementById('btn-ready-swap');
@@ -3474,12 +3519,14 @@
       const actionBar = btnReady.parentElement;
       actionBar.style.display = (spectator && !showBig) ? 'none' : 'flex';
       document.getElementById('reaction-bar').style.display = (spectator || G.mode === 'tutorial') ? 'none' : ''; // '' = o do CSS (coluna ou grade deitado)
+      // sem reações (assistindo, tutorial): a mesa e a sua área ocupam também a coluna delas
+      document.getElementById('screen-game').classList.toggle('no-react', spectator || G.mode === 'tutorial');
 
       if (G.phase === 'SWAP') {
         document.getElementById('btn-select-same').hidden = true;
         btnReady.style.display = 'block';
         btnReady.disabled = me.readySwap;
-        btnReady.textContent = me.readySwap ? 'Aguardando outros...' : 'Pronto! Iniciar Jogo';
+        btnReady.textContent = me.readySwap ? 'Esperando os outros…' : 'Pronto, começar';
         btnPlay.style.display = 'none';
         btnPickup.style.display = 'none';
       } else {
@@ -3495,21 +3542,21 @@
         const btnSame = document.getElementById('btn-select-same');
         btnSame.hidden = extra <= 0;
         if (extra > 0) {
-          btnSame.textContent = `+ ${extra} ${extra === 1 ? 'igual' : 'iguais'}`;
+          btnSame.innerHTML = `+<span class="iguais-n">${extra}</span><span class="iguais-txt"> ${extra === 1 ? 'igual' : 'iguais'}</span>`;
           btnSame.setAttribute('aria-label', `Selecionar mais ${extra} ${extra === 1 ? 'carta' : 'cartas'} de mesmo valor`);
         }
         const busy = isMyTurn && !!guestBusyText();
         btnPlay.disabled = !isMyTurn || busy;
-        btnPlay.textContent = pendingSend && isMyTurn ? 'Enviando...' : (totalSel > 0 ? `Jogar (${totalSel})` : 'Jogar Carta');
+        btnPlay.textContent = pendingSend && isMyTurn ? 'Enviando...' : (totalSel > 0 ? `Jogar (${totalSel})` : 'Jogar');
 
         const pickupStatus = RulesEngine.canPlayerPickupPile(G, me);
         btnPickup.disabled = !isMyTurn || busy || G.discard.length === 0;
         if (isMyTurn && !RulesEngine.hasAnyPlayableMove(G, me) && G.discard.length > 0) {
-          btnPickup.textContent = '😬 Recolher Monte'; // curto: não pode quebrar em 2 linhas no celular
+          btnPickup.textContent = 'Recolher monte'; // curto: não pode quebrar em 2 linhas no celular
           btnPickup.title = 'Sem jogada válida: recolha o monte';
           btnPickup.classList.add('pulse-btn');
         } else {
-          btnPickup.textContent = (pickupStatus.allowed || G.discard.length === 0) ? 'Pegar Monte' : '🔒 Monte bloqueado';
+          btnPickup.textContent = (pickupStatus.allowed || G.discard.length === 0) ? 'Pegar monte' : 'Monte bloqueado';
           btnPickup.classList.remove('pulse-btn');
         }
       }
@@ -3634,13 +3681,32 @@
       coachOpen = true;
       clearTimeout(aiTimeout);
       document.getElementById('coach-text').innerHTML = text;
-      document.getElementById('coach-bubble').classList.add('show');
+      const bubble = document.getElementById('coach-bubble');
+      bubble.classList.add('show');
+      // Destaque no próprio elemento de que a dica fala; o balão sai de cima dele
+      document.querySelectorAll('.coach-target').forEach(el => el.classList.remove('coach-target'));
+      const target = COACH_TARGET[key] && document.querySelector(COACH_TARGET[key]);
+      bubble.classList.remove('coach-low');
+      if (target && target.offsetWidth) {
+        target.classList.add('coach-target');
+        const area = document.getElementById('table-area').getBoundingClientRect();
+        const r = target.getBoundingClientRect();
+        if (r.bottom > area.top && r.top < area.top + area.height / 2) bubble.classList.add('coach-low');
+      }
       return true;
     }
+    // Onde está a coisa de que cada dica fala (fase 3: destaques no próprio elemento)
+    const COACH_TARGET = {
+      swap: '#layer-table-slot', 'start-order': '#opponents-area', dock: '#hand-dock',
+      'first-turn': '#my-hand-cards', longpress: '#my-hand-cards', pickup: '#btn-pickup-pile',
+      seven: '#lbl-rule-flag', burned: '#burned-pile-visual', 'deck-empty': '#draw-pile-visual',
+      joker: '#opponents-area', escaped: '#btn-turbo-big', two: '#my-hand-cards', ten: '#my-hand-cards'
+    };
 
     function closeCoach() {
       coachOpen = false;
       document.getElementById('coach-bubble').classList.remove('show');
+      document.querySelectorAll('.coach-target').forEach(el => el.classList.remove('coach-target'));
       if (G) { renderGame(); scheduleBotIfNeeded(); }
     }
 
@@ -3659,7 +3725,7 @@
       }
       if (G.phase === 'GAMEOVER') return;
       if (me.escaped) {
-        coachSay('escaped', 'Você <b>escapou</b>! 🎉 O jogo continua até sobrar só um: esse é o <b>Shithead</b>. Use o botão <b>⏩</b> no topo para acelerar até o fim.');
+        coachSay('escaped', 'Você <b>escapou</b>! 🎉 O jogo continua até sobrar só um: esse é o <b>Shithead</b>. Use <b>Acelerar</b> (nos botões de baixo ou no menu ⋯) para ir até o fim.');
         return;
       }
       if (G.players.some(p => p.escaped && p.id !== me.id)) {
@@ -3692,11 +3758,11 @@
         'Zerou tudo? Você <b>escapou</b>! O último que sobrar com cartas é o <b>Shithead</b> 💩.')) return;
       // A mão recolhida (miniatura embaixo) e a mão ampliada
       if (!isMyTurn && !handOpen && me.hand.length > 0 && (G.turnCounter || 0) >= 2 && coachSay('dock',
-        'Fora da sua vez a mão fica <b>recolhida</b> embaixo: a miniatura mostra cada valor que você tem (×2 = repetida). ' +
-        '<b>Toque nela para ampliar</b>. Na sua vez ela abre sozinha, com as suas cartas da mesa em cima.')) return;
+        'Fora da sua vez a sua mão vira um <b>resumo</b>: cada valor aparece uma vez (×2 = repetida) e as suas cartas da mesa ficam em cima. ' +
+        '<b>Toque no resumo</b> (ou em <b>Ver leque</b>) para abrir o leque. Na sua vez ele abre sozinho.')) return;
       if (!isMyTurn) return;
 
-      if (coachSay('first-turn', 'É a <b>sua vez</b>! Jogue uma carta <b>igual ou maior</b> que a do topo (as que podem ser jogadas brilham em verde). Toque para selecionar e depois em <b>Jogar</b>, ou toque duas vezes, ou arraste até a mesa.')) return;
+      if (coachSay('first-turn', 'É a <b>sua vez</b>! Jogue uma carta <b>igual ou maior</b> que a do topo (as que podem ser jogadas ficam com contorno). Toque para selecionar e depois em <b>Jogar</b>, ou toque duas vezes, ou arraste até a mesa.')) return;
       if (G.constraint7 && G.rules.p7) {
         if (coachSay('seven', 'Tem um <b>7</b> no topo: agora vale o contrário! Você precisa jogar uma carta <b>menor ou igual a 7</b> (ou um especial: 2, 10, Coringa).')) return;
       }
@@ -3765,7 +3831,7 @@
       if (gameScreenActive()) {
         // Na mesa, voltar não tira ninguém da partida sem querer
         try { history.pushState({ view: 'game' }, '', '#jogo'); } catch (err) {}
-        showInvalidWarning('Para sair da partida, toque em Sair.');
+        showInvalidWarning('Para sair da partida, use ⋯ → Sair da mesa.');
         return;
       }
       viewDepth = Math.max(0, viewDepth - 1);
@@ -4645,8 +4711,8 @@
     });
 
     // Mouse: a roda rola a mão na horizontal (desktop)
-    document.getElementById('hand-dock').addEventListener('click', () => setHandOpen(!handOpen));
-    document.getElementById('btn-hand-close').addEventListener('click', () => setHandOpen(false));
+    document.getElementById('hand-dock').addEventListener('click', () => setHandOpen(true));
+    document.getElementById('btn-hand-close').addEventListener('click', () => { setHandOpen(!handOpen); SoundEngine.select(); });
     document.getElementById('my-hand-cards').addEventListener('wheel', (e) => {
       const el = e.currentTarget;
       if (el.scrollWidth <= el.clientWidth) return;

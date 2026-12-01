@@ -8,6 +8,12 @@
   sp.removeItem = function (k) { if (this === window.sessionStorage) return sp.__orig.rem.call(this, k); };
   sp.clear = function () {};
   SoundEngine.init = () => {};
+  // Mede a mesa parada: animações e transições desligadas só nesta aba (tests/sem-animacao.css)
+  if (!document.getElementById('sem-animacao')) {
+    const l = document.createElement('link');
+    l.id = 'sem-animacao'; l.rel = 'stylesheet'; l.href = 'tests/sem-animacao.css';
+    document.head.appendChild(l);
+  }
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
   const R = (e) => e.getBoundingClientRect();
   const inside = (a, b, t = 0.5) => a.left >= b.left - t && a.right <= b.right + t && a.top >= b.top - t && a.bottom <= b.bottom + t;
@@ -30,7 +36,8 @@
   window.__worst = (all = false) => {
     const me = G.players.find(p => p.id === myPlayerId); G.turnIdx = G.players.indexOf(me); G.turnCounter = (G.turnCounter || 0) + 7; G.openingVal = null;
     const bot = G.players.find(p => p.type === 'bot'); G.pickupStamp = Date.now() + 1; G.lastPickupBy = bot.id;
-    if (all) { const pool = [...G.deck, ...G.discard]; G.players.forEach(p => { if (p !== me) { pool.push(...p.hand); p.hand = []; } }); G.deck = []; me.hand.push(...pool); }
+    if (all === true) { const pool = [...G.deck, ...G.discard]; G.players.forEach(p => { if (p !== me) { pool.push(...p.hand); p.hand = []; } }); G.deck = []; me.hand.push(...pool); }
+    else if (all === 'fan') { for (let i = 0; i < 5; i++) me.hand.push({ ...G.deck[i + 1], id: 'hh' + i }); } // 8 cartas: leque, sem virar fileira
     else { for (let i = 0; i < 12; i++) me.hand.push({ ...G.deck[i + 1], id: 'hh' + i }); }
     G.discard = [{ ...me.hand[0], id: 'zz', val: 13, label: 'K', isJoker: false }];
     G.discardPlayGroups = [{ playerName: 'Madame Lola (Médio)', cards: G.discard.slice() }];
@@ -41,60 +48,91 @@
     renderGame(); refreshSpecialReactions();
   };
 
+  // Mesa nova (fase 1): blocos de altura fixa — painel de vez, fileira de adversários, mesa,
+  // sua área (leque ou resumo) e botões; reações numa coluna ao lado.
   window.__check = () => {
     const vw = innerWidth, vh = innerHeight, out = [];
     const inV = (e, name) => { const r = R(e); if (!r.width) return; if (r.left < -0.5 || r.right > vw + 0.5 || r.top < -0.5 || r.bottom > vh + 0.5) out.push(name + ' fora da tela'); };
     if (document.documentElement.scrollWidth > vw) out.push('página rola na horizontal');
-    // reações: dentro da tela, texto inteiro e não cobertas por nada (nem pela mão ampliada)
+    // reações: dentro da tela, texto inteiro e não cobertas por nada
     const rb = [...document.querySelectorAll('#reaction-bar .react-btn')];
     rb.forEach((b, i) => {
       inV(b, 'reação ' + i); if (!fits(b)) out.push('reação ' + i + ' não cabe');
       const r = R(b); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       if (!top || !(top === b || b.contains(top))) out.push('reação ' + i + ' coberta');
     });
+    const react = R(document.getElementById('reaction-bar'));
+    if (rb.some(b => !inside(R(b), react, 1))) out.push('reação fora da coluna');
+    // painel de vez
     document.querySelectorAll('.top-bar > *, .top-actions > *').forEach((b, i) => inV(b, 'topo ' + i));
-    if (!fits(document.getElementById('lbl-Constraint'))) out.push('chip regra não cabe');
-    if (!fits(document.getElementById('status-banner'))) out.push('faixa status não cabe');
-    const seats = [...document.querySelectorAll('.seat')]; seats.forEach((b, i) => inV(b, 'assento ' + i));
-    document.querySelectorAll('.seat-name').forEach((b, i) => { if (!fits(b)) out.push('nome assento ' + i + ' não cabe'); });
-    for (let i = 0; i < seats.length; i++) for (let j = i + 1; j < seats.length; j++) { const o = ov(R(seats[i]), R(seats[j]), 6); if (o) out.push('assentos ' + i + '/' + j + ' sobrepostos ' + o); }
-    const piles = ['#draw-pile-visual', '#discard-pile-visual', '#burned-pile-visual'].map(s => R(document.querySelector(s)));
-    seats.forEach((st, i) => piles.forEach((p, j) => { const o = ov(R(st), p); if (o) out.push('assento ' + i + ' cobre pilha ' + j + ' ' + o); }));
+    if (!fits(document.getElementById('lbl-Constraint'))) out.push('painel: linha de baixo não cabe');
+    // nada do painel sai da caixa dele (nome de quem joga, linha de baixo, relógio, ⋯)
+    const hudR = R(document.querySelector('#screen-game .hud'));
+    document.querySelectorAll('#screen-game .hud-main > *, #lbl-clock, #btn-game-menu, #lbl-direction').forEach(e => { if (e.offsetWidth && !inside(R(e), hudR, 1)) out.push('painel: ' + (e.id || e.className) + ' sai da caixa'); });
+    if (!fits(document.getElementById('lbl-turn-who'))) out.push('painel: nome de quem joga cortado');
+    // adversários: uma fileira, dentro da sua faixa, sem se encostar
+    const opp = R(document.getElementById('opponents-area'));
+    const seats = [...document.querySelectorAll('.seat')];
+    seats.forEach((b, i) => { inV(b, 'assento ' + i); if (!inside(R(b), opp, 1)) out.push('assento ' + i + ' fora da fileira'); });
+    for (let i = 0; i < seats.length; i++) for (let j = i + 1; j < seats.length; j++) { const o = ov(R(seats[i]), R(seats[j]), 2); if (o) out.push('assentos ' + i + '/' + j + ' sobrepostos ' + o); }
+    document.querySelectorAll('.seat .opp-mini-table').forEach((m, i) => { if (!inside(R(m), R(m.closest('.seat')), 1)) out.push('cartas do assento ' + i + ' transbordam'); });
+    // mesa: montes, rótulos, regra e narração dentro do feltro, sem se encostar
     const felt = R(document.getElementById('center-drop-zone'));
+    const piles = ['#draw-pile-visual', '#discard-pile-visual', '#burned-pile-visual'].map(s => R(document.querySelector(s)));
     piles.forEach((p, j) => { if (!inside(p, felt, 2)) out.push('pilha ' + j + ' fora do feltro'); });
+    if (ov(felt, opp, 1)) out.push('feltro encosta nos adversários');
     const labels = [...document.querySelectorAll('.pile-label')].map(R);
     labels.forEach((l, i) => { if (!inside(l, felt, 2)) out.push('rótulo pilha ' + i + ' fora do feltro'); });
     for (let i = 0; i < labels.length - 1; i++) if (labels[i].right > labels[i + 1].left - 1) out.push('rótulos ' + i + '/' + (i + 1) + ' encostam');
     const tg = [...document.querySelectorAll('.discard-play-tag')]; tg.forEach(t => { if (!inside(R(t), felt, 2)) out.push('selo do monte fora do feltro'); });
-    const sb = document.getElementById('turn-sequence-bar'); if (sb.scrollWidth > sb.clientWidth + 1) out.push('faixa de ordem rola');
+    const banner = document.getElementById('status-banner');
+    if (!fits(banner)) out.push('narração não cabe');
+    if (!inside(R(banner), felt, 2)) out.push('narração fora do feltro');
+    const flag = document.getElementById('lbl-rule-flag');
+    if (!flag.hidden && (!inside(R(flag), felt, 2) || !fits(flag))) out.push('regra ativa não cabe');
+    piles.forEach((p, j) => { if (ov(p, R(banner), 1)) out.push('narração encosta na pilha ' + j); if (!flag.hidden && ov(p, R(flag), 1)) out.push('regra encosta na pilha ' + j); });
+    // botões
     document.querySelectorAll('.action-bar .btn').forEach(b => { if (b.offsetWidth) { inV(b, b.id); if (!fits(b)) out.push(b.id + ' não cabe'); } });
-    inV(document.getElementById('player-zone'), 'zona do jogador');
-    const z = document.getElementById('player-zone');
-    if (!z.classList.contains('hand-open')) out.push('mão não abriu na vez');
-    const L = R(document.getElementById('hand-layer')), S = R(document.getElementById('my-hand-cards'));
-    inV(document.getElementById('hand-layer'), 'mão ampliada');
-    // Retrato: a mão abre por cima da parte de baixo da mesa e não pode cobrir as pilhas.
-    // Deitado: a mão fica numa coluna ao lado da mesa e não pode encostar no feltro.
-    if (LANDSCAPE_MQ.matches) { if (ov(L, felt, 1)) out.push('coluna da mão encosta no feltro'); }
-    else piles.forEach((p, j) => { if (p.bottom > L.top + 2) out.push('mão ampliada cobre pilha ' + j); });
-    if (!fits(document.querySelector('.hand-layer-head'))) out.push('cabeçalho da mão não cabe');
-    if (document.getElementById('btn-select-same').hidden) out.push('+ iguais não apareceu');
+    // sua área: na sua vez, leque; cartas e cartas da mesa dentro dela, nada por cima dos botões
+    const zoneEl = document.getElementById('player-zone'), Z = R(zoneEl);
+    inV(zoneEl, 'zona do jogador');
+    if (ov(Z, felt, 1)) out.push('sua área encosta no feltro');
+    if (!zoneEl.classList.contains('hand-open')) out.push('leque não abriu na vez');
+    const act = R(document.querySelector('.action-bar'));
     const cards = [...document.querySelectorAll('#my-hand-cards .playing-card')];
-    // Retrato: uma linha que rola na horizontal (nenhuma carta passa da altura da mão).
-    // Deitado: linhas que rolam na vertical (nenhuma carta passa da largura da coluna).
-    if (LANDSCAPE_MQ.matches) { if (cards.some(c => { const r = R(c); return r.left < S.left - 0.5 || r.right > S.right + 0.5; })) out.push('cartas passam da largura da mão'); }
-    else if (cards.some(c => { const r = R(c); return r.top < S.top - 0.5 || r.bottom > S.bottom + 0.5; })) out.push('cartas passam da altura da mão');
-    const lt = document.getElementById('layer-table-slot'); [...lt.querySelectorAll('.playing-card')].forEach(c => { if (!inside(R(c), L)) out.push('carta da mesa cortada na camada'); });
-    // mão recolhida
+    const S = R(document.getElementById('my-hand-cards'));
+    const dense = document.getElementById('my-hand-cards').classList.contains('hand-dense');
+    // fileira densa: as cartas fora da faixa visível ficam cortadas pela rolagem (confere a faixa)
+    if (dense) { if (!inside(S, Z, 1)) out.push('fileira da mão passa da área'); if (ov(S, act, 1)) out.push('fileira da mão encosta nos botões'); }
+    // leque: cada carta inteira dentro da sua área (as das pontas giram e caem um pouco)
+    else cards.forEach(c => { const r = R(c); if (!inside(r, Z, 1)) out.push('carta do leque sai da área'); if (ov(r, act, 1)) out.push('carta encosta nos botões'); });
+    // na fileira e no leque, cada carta fica por cima da vizinha da esquerda (nunca o contrário)
+    for (let i = 1; i < cards.length; i++) {
+      const a = R(cards[i - 1]), b = R(cards[i]);
+      if (b.left >= a.right) continue;
+      const x = (b.left + a.right) / 2, y = b.top + b.height * 0.6;
+      if (x < S.left || x > S.right || x < 0 || x > vw) continue;
+      const top = document.elementFromPoint(x, y);
+      if (top && cards[i - 1].contains(top)) { out.push('carta cobre a vizinha da direita'); break; }
+    }
+    const lt = document.getElementById('layer-table-slot'); [...lt.querySelectorAll('.playing-card')].forEach(c => { if (!inside(R(c), Z, 1)) out.push('carta da mesa cortada'); });
+    const toggle = document.getElementById('btn-hand-close');
+    if (!toggle.hidden && !inside(R(toggle), Z, 1)) out.push('botão resumo fora da área');
+    if (!toggle.hidden) cards.forEach(c => { if (ov(R(c), R(toggle), 2)) out.push('carta embaixo do botão resumo'); });
+    if (!fits(document.querySelector('.hand-layer-head'))) out.push('cabeçalho da mão não cabe');
+    const meP = G.players.find(p => p.id === myPlayerId);
+    const temRepetida = meP && meP.hand.some(c => meP.hand.some(d => d !== c && d.val === c.val));
+    if (temRepetida && document.getElementById('btn-select-same').hidden) out.push('+ iguais não apareceu');
+    // resumo: mesmo espaço, todas as cartas agrupadas cabendo
+    const before = [felt, Z, act].map(r => [r.top, r.height].map(Math.round).join()).join('|');
     setHandOpen(false);
-    const fan = R(document.getElementById('dock-fan')), dock = R(document.getElementById('hand-dock'));
-    document.querySelectorAll('#dock-fan .dock-card').forEach(c => { if (!inside(R(c), fan)) out.push('miniatura transborda'); });
+    const dock = R(document.getElementById('hand-dock'));
+    document.querySelectorAll('#dock-fan .sum-grp').forEach(c => { if (!inside(R(c), dock, 1)) out.push('resumo transborda'); });
     const lab = document.getElementById('dock-label'); if (!fits(lab) || !inside(R(lab), dock)) out.push('contador da mão não cabe');
-    const slot = R(document.getElementById('my-table-cards'));
-    piles.forEach((p, j) => { if (ov(slot, p, 2)) out.push('cartas da mesa encostam na pilha ' + j); });
-    if (ov(slot, R(document.getElementById('status-banner')), 2)) out.push('cartas da mesa encostam na faixa');
+    const after = [R(document.getElementById('center-drop-zone')), R(zoneEl), R(document.querySelector('.action-bar'))].map(r => [r.top, r.height].map(Math.round).join()).join('|');
+    if (before !== after) out.push('trocar leque/resumo mexe na mesa');
     setHandOpen(true);
-    // Tamanhos mínimos (Passo 5): texto visível ≥ 11 px e botões ≥ 44×44 px na mesa
+    // Tamanhos mínimos: texto visível ≥ 11 px e botões ≥ 44×44 px na mesa
     out.push(...__sizes());
     const compact = document.getElementById('opponents-area').classList.contains('seats-compact');
     const land = LANDSCAPE_MQ.matches ? ' deitado' : '';
@@ -127,7 +165,7 @@
 
   window.__run = async () => {
     const res = [];
-    for (const [n, d, all] of [[3, '1', false], [4, '1', false], [6, '1', false], [4, '2', true], [6, '2', true]]) {
+    for (const [n, d, all] of [[3, '1', false], [4, '1', 'fan'], [4, '1', false], [6, '1', false], [4, '2', true], [6, '2', true]]) {
       await __start(n, d); __worst(all); await wait(250); res.push(__check());
     }
     return res;
@@ -138,7 +176,7 @@
     await __start(4);
     const auto = setInterval(() => { if (!G) return; const m = document.getElementById('modal-speed'); if (getComputedStyle(m).display !== 'none') document.getElementById('btn-speed-tap').click(); if (G.phase === 'PLAY' && G.players[G.turnIdx].id === myPlayerId) { const a = AIEngine.decideTurnAction(G, G.turnIdx); if (a) executePlayerAction(myPlayerId, a); } }, 700);
     scheduleBotIfNeeded();
-    const sel = ['.top-bar', '#turn-sequence-bar', '#table-area', '.piles-row', '#draw-pile-visual', '#discard-pile-visual', '#burned-pile-visual', '#status-banner', '#reaction-bar', '#player-zone', '.zone-row', '#hand-dock', '.action-bar'];
+    const sel = ['.top-bar', '#opponents-area', '#table-area', '.piles-row', '#draw-pile-visual', '#discard-pile-visual', '#burned-pile-visual', '.felt-toast', '#reaction-bar', '#player-zone', '#hand-dock', '.action-bar'];
     const geo = {}, chg = {};
     const lay = e => { let x = 0, y = 0, n = e; while (n) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return [x, y, e.offsetWidth, e.offsetHeight].join(','); };
     const samp = setInterval(() => { try { for (const s of sel) { const e = document.querySelector(s); if (!e) continue; const k = lay(e); if (geo[s] && geo[s] !== k) (chg[s] ||= []).push(geo[s] + ' → ' + k + ' @t' + G.turnCounter); geo[s] = k; } document.querySelectorAll('#reaction-bar .react-btn').forEach((b, i) => { const k = b.offsetTop + ':' + b.offsetHeight + ':' + b.offsetWidth; const s = 'reação' + i; if (geo[s] && geo[s] !== k) (chg[s] ||= []).push(geo[s] + '→' + k); geo[s] = k; }); } catch (e) {} }, 40);

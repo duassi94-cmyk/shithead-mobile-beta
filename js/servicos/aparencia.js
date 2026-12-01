@@ -43,6 +43,9 @@ function get() {
 function apply(look = get()) {
   const root = document.documentElement;
   root.dataset.visual = look.visual;
+  // Cor da barra do sistema (Android e app instalado) acompanha o visual
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', look.visual === 'taverna' ? '#1d130b' : '#0f172a');
   root.dataset.suits = look.suits;
   root.dataset.back = look.back;
   root.dataset.felt = look.felt;

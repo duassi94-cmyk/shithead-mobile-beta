@@ -13,6 +13,7 @@
      rede/sanitizar.js    limpeza de tudo que chega da rede, código da sala
      rede/retransmissao.js  servidores TURN (Metered) para as partidas online
      mesa/componentes.js  desenho da mesa em componentes (Preact + htm, vendor/)
+     mesa/efeitos.js      sensação de jogo: efeitos e vibração de cada jogada (Efeitos)
    O game.js (tela, rede, fluxo da partida) ainda é um script clássico que usa esses
    nomes como globais. Esta ponte os entrega em window e só então carrega o game.js,
    na ordem certa em qualquer navegador. As ferramentas de teste (tests/) usam os
@@ -33,6 +34,7 @@ import * as Sanitizar from './rede/sanitizar.js';
 import { Retransmissao } from './rede/retransmissao.js';
 import { Mesa } from './mesa/componentes.js';
 import { Aparencia } from './servicos/aparencia.js';
+import { Efeitos } from './mesa/efeitos.js';
 
 // Dentro de uma moldura de outro site (iframe): o jogo não abre ali. Evita que uma página
 // alheia "vista" o jogo e capture toques (o GitHub Pages não deixa mandar o cabeçalho
@@ -55,7 +57,7 @@ Aparencia.apply();
 Object.assign(window, {
   AppConfig, Store, LogDB, AvatarModule, NetLog, LoggerModule, SoundEngine,
   Rng, stateDigest, RulesEngine, Core, AIEngine,
-  Mesa, Aparencia, Retransmissao,
+  Mesa, Aparencia, Retransmissao, Efeitos,
   PlayHistory: { MAX: HISTORY_MAX, before: historyBefore, add: addHistory, text: historyText }
 }, Sanitizar);
 

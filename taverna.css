@@ -332,23 +332,105 @@ html[data-visual="taverna"] #screen-game {
   background: radial-gradient(ellipse at 50% 40%, var(--tv-wood-1) 0%, var(--tv-wood-3) 75%);
 }
 
-/* Mesa: chips do topo, ordem de jogada, selos do monte, relógio */
-html[data-visual="taverna"] .dir-chip,
-html[data-visual="taverna"] .rule-chip,
-html[data-visual="taverna"] .clock-chip,
-html[data-visual="taverna"] .seq-node {
-  background: var(--tv-chip);
+/* Mesa nova (mesa.css usa #screen-game nas regras; aqui também, para valer por cima) */
+/* Painel de vez: vidro âmbar (camada de controle que flutua sobre a mesa) */
+html[data-visual="taverna"] #screen-game .hud {
+  background: var(--tv-glass);
+  -webkit-backdrop-filter: var(--tv-glass-blur);
+  backdrop-filter: var(--tv-glass-blur);
   border-color: var(--tv-glass-line);
+  box-shadow: var(--tv-elev-2);
 }
-html[data-visual="taverna"] .clock-chip { color: var(--tv-cream); }
-html[data-visual="taverna"] .clock-chip.clock-low { background: #7a2414; border-color: var(--tv-danger-hi); color: #fff; }
+html[data-visual="taverna"] #screen-game .hud-dir { background: var(--tv-chip); color: var(--tv-cream); font-family: var(--tv-font-body); }
+html[data-visual="taverna"] #screen-game .hud-who { font-family: var(--tv-font-display); font-weight: 900; font-size: calc(var(--hud-who-fs) + 2px); line-height: 1.15; letter-spacing: var(--tv-tracking-display); color: var(--tv-cream); }
+html[data-visual="taverna"] #screen-game .hud-who.hud-mine { color: var(--tv-brass); }
+html[data-visual="taverna"] #screen-game .hud-need { color: var(--tv-cream); }
+html[data-visual="taverna"] #screen-game .hud-need.rule-hot { color: var(--tv-brass-hi); }
+html[data-visual="taverna"] #screen-game .top-menu-btn { background: var(--tv-chip); border-color: transparent; }
+html[data-visual="taverna"] #screen-game .menu-leave { color: #f4b8a6; }
+html[data-visual="taverna"] .clock-chip {
+  background: var(--tv-chip);
+  border-color: transparent;
+  color: var(--tv-cream);
+  font-family: var(--tv-font-display);
+  font-weight: 900;
+  font-size: var(--tv-fs-17);
+  letter-spacing: var(--tv-tracking-display);
+}
+html[data-visual="taverna"] .clock-chip.clock-low { background: #7a2414; color: #fff; }
 html[data-visual="taverna"] .discard-play-tag { color: var(--tv-cream); border-color: var(--tv-glass-line); }
-html[data-visual="taverna"] .top-btn { border-color: var(--tv-glass-line); }
 
-/* Camada que flutua: vidro âmbar (menu ⋯, aviso do host, mão aberta) e véu escuro quente */
+/* Adversários */
+html[data-visual="taverna"] #screen-game .seat.turn-active { background: rgba(233, 184, 100, 0.1); box-shadow: inset 0 0 0 1px rgba(233, 184, 100, 0.35); }
+html[data-visual="taverna"] #screen-game .seat-avatar { border-color: #3c2a19; background: var(--tv-wood-1); }
+html[data-visual="taverna"] #screen-game .seat.turn-active .seat-avatar { border-color: var(--tv-brass); box-shadow: 0 0 0 4px rgba(233, 184, 100, 0.25); }
+html[data-visual="taverna"] #screen-game .seat.next-active .seat-avatar { border-color: var(--tv-cold); }
+html[data-visual="taverna"] #screen-game .seat-hand-pill { background: var(--tv-cream); color: var(--tv-brass-ink); border-color: var(--tv-wood-2); font-family: var(--tv-font-display); }
+html[data-visual="taverna"] #screen-game .seat-name { color: var(--tv-cream); }
+html[data-visual="taverna"] #screen-game .seat-status { color: var(--tv-cream-dim); }
+html[data-visual="taverna"] #screen-game .seat.turn-active .seat-status { color: var(--tv-brass-hi); }
+html[data-visual="taverna"] #screen-game .seat.next-active .seat-status { color: var(--tv-cold); }
+
+/* Feltro: borda de madeira com filete de latão */
+html[data-visual="taverna"] #screen-game .felt {
+  box-shadow: 0 0 0 4px var(--tv-rim), 0 0 0 5px var(--tv-rim-hi), inset 0 0 0 1px rgba(233, 184, 100, 0.22), var(--tv-elev-inset), 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+html[data-visual="taverna"] #screen-game .felt.drop-ready,
+html[data-visual="taverna"] #screen-game .player-zone-turn-table .felt {
+  box-shadow: 0 0 0 4px var(--tv-rim), 0 0 0 5px var(--tv-rim-hi), inset 0 0 0 3px var(--tv-brass), inset 0 0 50px rgba(233, 184, 100, 0.3);
+}
+html[data-visual="taverna"] #screen-game .rule-flag { font-family: var(--tv-font-display); background: rgba(20, 12, 6, 0.6); color: var(--tv-brass-hi); border-color: var(--tv-glass-line); }
+html[data-visual="taverna"] #screen-game .rule-flag.rule-cold { background: rgba(15, 40, 70, 0.75); color: #cfe6ff; border-color: rgba(160, 200, 255, 0.45); }
+html[data-visual="taverna"] #screen-game .status-banner { background: rgba(20, 12, 6, 0.6); color: var(--tv-cream); box-shadow: inset 0 0 0 1px var(--tv-glass-line); }
+html[data-visual="taverna"] #screen-game .pile-label { background: rgba(0, 0, 0, 0.3); color: var(--tv-felt-ink); }
+html[data-visual="taverna"] #screen-game .pile-label b { font-family: var(--tv-font-display); font-weight: 900; color: var(--tv-cream); }
+
+/* Reações */
+html[data-visual="taverna"] #screen-game .reaction-bar { background: rgba(0, 0, 0, 0.22); box-shadow: inset 0 0 0 1px rgba(233, 184, 100, 0.16); }
+
+/* Sua área: madeira escura com filete de latão; na sua vez, o filete acende */
+html[data-visual="taverna"] #screen-game .player-zone { background: rgba(0, 0, 0, 0.24); box-shadow: inset 0 0 0 1px rgba(233, 184, 100, 0.16); }
+html[data-visual="taverna"] #screen-game .player-zone.my-turn { box-shadow: inset 0 0 0 1px var(--tv-brass), 0 0 18px rgba(233, 184, 100, 0.22); }
+html[data-visual="taverna"] #screen-game .dock-label, html[data-visual="taverna"] #screen-game .dock-title { color: var(--tv-cream-dim); }
+html[data-visual="taverna"] #screen-game .dock-label b { font-family: var(--tv-font-display); font-weight: 900; color: var(--tv-cream); }
+html[data-visual="taverna"] #screen-game .player-zone.table-only .dock-title { color: var(--tv-brass-hi); }
+html[data-visual="taverna"] #screen-game .view-toggle { background: var(--tv-glass); border-color: var(--tv-glass-line); color: var(--tv-cream); font-family: var(--tv-font-body); }
+/* Resumo: é a mesma carta creme do leque; com várias iguais, ganha espessura de pilha */
+html[data-visual="taverna"] #screen-game .sum-grp.stack .playing-card {
+  box-shadow: 0 0 0 1px var(--tv-card-edge), 2px 2px 0 -0.5px #d9c6a0, 2px 2px 0 0.5px var(--tv-card-edge), 4px 4px 0 -0.5px #d9c6a0, 4px 4px 0 0.5px var(--tv-card-edge), 0 6px 10px rgba(0, 0, 0, 0.4);
+}
+html[data-visual="taverna"] #screen-game .sum-grp em { font-family: var(--tv-font-display); background: var(--tv-brass); color: var(--tv-brass-ink); box-shadow: 0 1px 0 var(--tv-brass-dk); }
+
+/* Regras da sala: a carta de exemplo é a carta creme da Taverna */
+html[data-visual="taverna"] .rule-power::before {
+  background: linear-gradient(165deg, var(--tv-card-face-1), var(--tv-card-face-2));
+  color: var(--tv-card-ink);
+  font-family: var(--tv-font-display);
+  font-size: 17px;
+  box-shadow: 0 0 0 1px var(--tv-card-edge), 0 2px 0 var(--tv-card-lip);
+}
+html[data-visual="taverna"] .rule-power[data-card="★"]::before { background: linear-gradient(165deg, #fff6dc, #f1d9a0); color: var(--tv-card-joker); }
+html[data-visual="taverna"] .rule-power[data-card="7"]::before, html[data-visual="taverna"] .rule-power[data-card="2"]::before { color: var(--tv-card-red); }
+/* Tutorial: balão em creme com borda de latão; o destaque no elemento em latão */
+html[data-visual="taverna"] .coach-bubble { background: var(--tv-cream); color: var(--tv-card-ink); border-color: var(--tv-brass); }
+html[data-visual="taverna"] .coach-head { color: #7a4c0c; font-family: var(--tv-font-display); font-size: var(--tv-fs-17); letter-spacing: var(--tv-tracking-display); }
+html[data-visual="taverna"] .coach-target { outline-color: var(--tv-brass); }
+@keyframes coachRingTv { 0%, 100% { outline-color: var(--tv-brass); } 50% { outline-color: transparent; } }
+html[data-visual="taverna"] .coach-target { animation-name: coachRingTv; }
+/* Folhas: madeira escura com a alça em latão */
+html[data-visual="taverna"] .board-overlay .card-box { background: var(--tv-wood-1); box-shadow: inset 0 0 0 1px rgba(233, 184, 100, 0.2), var(--tv-elev-3); }
+html[data-visual="taverna"] .board-overlay .card-box::before { background: rgba(233, 184, 100, 0.45); }
+
+/* Empate de velocidade: madeira escura com filete de latão (no lugar do azul-ardósia) */
+html[data-visual="taverna"] #modal-speed { background: rgba(18, 12, 8, 0.94); box-shadow: inset 0 0 0 1px var(--tv-glass-line); }
+html[data-visual="taverna"] #modal-speed h2 { font-family: var(--tv-font-display); font-weight: 900; letter-spacing: var(--tv-tracking-display); color: var(--tv-brass); }
+
+/* Avisos da sensação de jogo ("10!", "De novo!", "×3") na letra de cartaz */
+html[data-visual="taverna"] #screen-game .fx-pop { font-family: var(--tv-font-display); }
+
+/* Camada que flutua: vidro âmbar (menu ⋯, aviso do host) e véu escuro quente */
 html[data-visual="taverna"] .game-menu,
-html[data-visual="taverna"] .host-away,
-html[data-visual="taverna"] .hand-layer {
+html[data-visual="taverna"] .host-away {
   background: var(--tv-glass);
   -webkit-backdrop-filter: var(--tv-glass-blur);
   backdrop-filter: var(--tv-glass-blur);
@@ -360,13 +442,6 @@ html[data-visual="taverna"] .board-overlay { background: var(--tv-scrim); }
 @media (min-width: 1100px) and (min-height: 600px) {
   html[data-visual="taverna"]:not([data-panel="off"]) #board-overlay { background: none; }
 }
-
-/* Sua área: madeira, não ardósia */
-html[data-visual="taverna"] .player-zone {
-  background: linear-gradient(180deg, rgba(43, 27, 16, 0.7), rgba(29, 19, 11, 0.96));
-  border-top-color: rgba(233, 184, 100, 0.2);
-}
-html[data-visual="taverna"] .hand-dock { background: rgba(0, 0, 0, 0.26); border-color: rgba(233, 184, 100, 0.2); }
 
 /* Baralho de compra: sem a marca no verso, para o número ficar sozinho e legível */
 html[data-visual="taverna"] .deck-stack .playing-card.card-back.deck-top {
@@ -477,7 +552,7 @@ html[data-visual="taverna"] .card-power {
 }
 /* Estados (cores da Taverna no lugar do verde-água) */
 html[data-visual="taverna"] .playing-card.playable { box-shadow: 0 0 0 2px var(--tv-brass), 0 2px 0 var(--tv-card-lip), 0 6px 12px rgba(0, 0, 0, 0.42); }
-html[data-visual="taverna"] .playing-card.selected { box-shadow: 0 0 0 3px var(--tv-brass-hi), 0 0 18px rgba(255, 200, 100, 0.55), 0 14px 22px rgba(0, 0, 0, 0.5); }
+html[data-visual="taverna"] .playing-card.selected { box-shadow: 0 0 0 3px var(--tv-brass-hi), 0 0 18px rgba(255, 200, 100, 0.55), 0 14px 22px rgba(0, 0, 0, 0.5) !important; }
 html[data-visual="taverna"] .my-hand-scroll.hand-dense .playing-card.playable { box-shadow: 0 0 0 2px var(--tv-brass), -3px 0 6px rgba(0, 0, 0, 0.35); }
 html[data-visual="taverna"] .playing-card:focus-visible { outline-color: var(--tv-focus); }
 

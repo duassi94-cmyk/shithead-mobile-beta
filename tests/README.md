@@ -12,7 +12,9 @@ continuam funcionando do mesmo jeito.
 | Arquivo | Para que serve |
 |---|---|
 | `sim-harness.js` | Roda partidas só entre bots, sem tela e sem som, e confere se nenhuma carta some ou duplica. Use numa aba do jogo (não na que você usa para jogar). |
-| `layout-test.js` | Confere em vários tamanhos de tela se algo fica cortado, sobreposto ou fora da tela: `await __run()` (mesa, incluindo texto ≥ 11 px e botões ≥ 44 px, com o menu ⋯ aberto; com o celular deitado — a partir de 640 px de largura — confere a coluna da mão ao lado do feltro) e `await __lobby()` (telas de entrada: Início, Convite, Sala, Placar, Ajustes; inclui alvos de toque ≥ 44 px). `await __shift(20000)` joga uma partida automática e lista o que mudou de lugar durante ela (o esperado é só a faixa de status variar de largura). Desliga a gravação no armazenamento do navegador da aba. Vale rodar também com a aparência trocada (4 cores, painel, mão à esquerda: Ajustes → Aparência). |
+| `layout-test.js` | Confere em vários tamanhos de tela se algo fica cortado, sobreposto ou fora da tela: `await __run()` (mesa, incluindo texto ≥ 11 px e botões ≥ 44 px, com o menu ⋯ aberto; com o celular deitado — a partir de 640 px de largura — confere a coluna da mão ao lado do feltro) e `await __lobby()` (telas de entrada: Início, Convite, Sala, Placar, Ajustes; inclui alvos de toque ≥ 44 px). `await __shift(20000)` joga uma partida automática e lista o que mudou de lugar durante ela (o esperado na mesa nova é nada mudar de lugar: `{}`). Desliga a gravação no armazenamento do navegador da aba e as animações dela (`sem-animacao.css`: mede a mesa parada). Vale rodar nos dois visuais (`Aparencia.set('visual', 'taverna' | 'classic')`) e com a aparência trocada (4 cores, painel, mão à esquerda). Na mesa nova confere também: adversários numa fileira, regra e narração dentro do feltro, leque dentro da sua área e trocar leque/resumo sem mexer na mesa. |
+| `regressao.js` | Regressão visual da mesa: mede o lugar de cada bloco (painel, adversários, mesa, sua área, botões, reações) e compara com `referencia-mesa.json`. Com `layout-test.js` carregado: `await Regressao.compare()` (`[]` = igual à referência no tamanho de tela atual) e `await Regressao.capture()` (medidas atuais, para atualizar a referência de propósito). |
+| `estilo.html` | Página de referência do sistema visual (cores com contraste medido, texto, espaço, molas, botões, cartas, vidro, ícones, mapa de som e vibração): `http://localhost:8765/tests/estilo.html`. Os botões do topo trocam a aparência só na página. |
 | `make-icons.py` | Gera os ícones PNG do app (`icons/`) sem bibliotecas externas: `py tests/make-icons.py`. O mesmo desenho está em `icons/icon.svg`. |
 | `security-check.js` | Age como um aparelho estranho contra uma sala aberta: versão antiga, mensagem sem entrar, id inválido e excesso de mensagens. |
 | `replay.js` | Reproduz uma partida a partir do log (semente + ações) e confere a distribuição, as impressões digitais da mesa, cada jogada e o final. |
@@ -82,6 +84,33 @@ no fim (bot joga, recolhe o monte ou só aviso); comece uma partida e não toque
 2. Na sua vez, aos 15 s a jogada é feita sozinha: a faixa mostra "⏰ Tempo esgotado!" e o histórico
    (menu ⋯ → Jogadas) marca "(tempo esgotado)". Com um convidado, quem joga por ele é o host.
 3. Jogar antes do fim zera o relógio; simulação e tutorial não têm cronômetro.
+
+## Quedas e host fora do app
+
+Para testar com duas abas no mesmo computador, abra o host em `http://localhost:8765/` e o
+convidado em `http://127.0.0.1:8765/`. São origens diferentes, então cada aba tem o próprio
+aparelho (`sh_device_id`).
+
+**Convidado cai** (regra da mesa "Quando alguém cai da conexão", build 2026-11-11.1):
+1. Com "Um bot joga por ele até voltar", feche a aba do convidado no meio da partida. Um bot assume o lugar
+   na hora. Reabra pelo link: ele volta ao mesmo lugar e o bot sai.
+2. Com "A mesa espera ele voltar (até 3 min)", a vez dele fica parada com "caiu · esperando". Se ele não voltar
+   em 3 min, o bot assume. Quem é removido pelo host sempre ganha bot.
+3. Se ele voltar ainda na troca de cartas, pode trocar de novo (ação `UNREADY_RETURN`).
+
+**Host sai do app** (build 2026-11-30.2). Para imitar o app em segundo plano, trave a aba do host
+por alguns segundos rodando no console dela:
+`setTimeout(() => { const t = Date.now(); while (Date.now() - t < 15000) {} }, 500)`.
+1. Na vez do convidado, toque numa carta e em Jogar. O botão vira "Enviando..." e a mão trava:
+   tocar em outra carta mostra "Enviando sua jogada...".
+2. Depois de 6 s sem sinal do host, aparece a faixa "O host saiu do jogo por um instante" e os
+   botões ficam travados (eventos `host_away` / `host_back` no log de conexão).
+3. Quando o host volta, vale a carta que foi enviada, e a seleção é limpa quando a vez passa.
+4. Com cronômetro, se o tempo estourou com o host parado, ele dá 4 s de folga antes de o bot
+   jogar (evento `timer_grace` no log do host).
+5. Uma jogada feita sobre uma mesa que já mudou é recusada (evento `stale_action` no host) e o
+   convidado vê "A mesa mudou antes da sua jogada chegar". Este caso ainda não foi provocado em
+   teste: depende de o cronômetro do host disparar antes de a jogada chegar.
 
 ## Simulação
 

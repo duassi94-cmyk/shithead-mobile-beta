@@ -1,0 +1,4 @@
+/* Só para as abas de teste (carregado por tests/layout-test.js): mede a mesa parada.
+   Sem isso, um efeito em andamento (o painel que salta na sua vez, o esmaecimento ao
+   entrar na mesa, o balanço das cartas) muda as medidas conforme o momento. */
+*, *::before, *::after { animation: none !important; transition: none !important; }
