@@ -208,6 +208,24 @@ window.EscaladaRun = (() => {
       ok(dois / bolso > 0.2 && dois / bolso < 0.42, 'peso: Dois na Manga aparece ~30% do que o Bolso Fundo', dois / bolso);
     }
 
+    // Vitória limpa e baralhos (teste jogado, 2026-12-01)
+    {
+      const l = Escalada.resultado(nova(), { escapeOrder: ['eu', 'b1'], loserId: 'b2', limpa: true });
+      ok(l.pontos === 4 && l.historico[0].limpa, 'vitória limpa: +2 pontos (além do +1 e do 1º lugar)', l.pontos);
+      ok(l.oferta.opcoes.every(o => o.nivel >= 2 && (o.bonusLimpa || o.nivel === 3)), 'vitória limpa: as 3 opções sobem um nível', l.oferta.opcoes);
+      const nl = Escalada.resultado(nova(), { escapeOrder: ['b1', 'eu'], loserId: 'b2', limpa: true });
+      ok(nl.pontos === 1 && !nl.historico[0].limpa, 'vitória limpa: só vale escapando em 1º');
+      const b = { ...nova(), partida: 5 };
+      const lb = Escalada.resultado(b, { escapeOrder: ['eu', 'b2'], loserId: 'b1', limpa: true });
+      ok(lb.pontos === 5 && lb.ofertaReliquias.opcoes.some(o => o.raridade === 'mitico'), 'vitória limpa no boss: +2 pontos e um Mítico garantido', lb.ofertaReliquias.opcoes);
+      const r4 = Escalada.regrasDaPartida(nova(), 4), r5 = Escalada.regrasDaPartida(nova(), 5);
+      ok(r4.decks === 1 && r4.jokers === 1 && r5.decks === 2 && r5.jokers === 2, 'baralhos: comum com 1, boss com 2 (coringas acompanham)', [r4.decks, r4.jokers, r5.decks, r5.jokers]);
+      const dois = nova({ regras: { ...CASA, decks: 2, jokers: 4 } });
+      const d3 = Escalada.regrasDaPartida(dois, 3), d10 = Escalada.regrasDaPartida(dois, 10);
+      ok(d3.decks === 1 && d3.jokers === 2 && d10.decks === 2 && d10.jokers === 4, 'baralhos: estilo de 2 baralhos joga a comum com 1', [d3, d10].map(x => [x.decks, x.jokers]));
+      ok(Escalada.montarPartida({ ...nova(), partida: 10 }).rules.decks === 2, 'baralhos: a partida de boss já vem montada com 2');
+    }
+
     // Recorde e modos liberados
     {
       let meta = Escalada.metaVazia();

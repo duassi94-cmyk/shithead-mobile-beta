@@ -129,3 +129,21 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
   border: 1px solid var(--esc-borda); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
 }
 .esc-escolha .btn { min-height: 44px; }
+
+/* ---- Poderes explicados (tela da run e aba Poderes da mesa) ------------------- */
+.esc-oferta-exp { font-size: 12px; line-height: 1.35; color: var(--esc-fraco); }
+.esc-detalhes { border-radius: 12px; background: var(--esc-fundo); border: 1px solid var(--esc-borda); }
+.esc-detalhes > summary { min-height: 44px; display: flex; align-items: center; padding: 0 12px; cursor: pointer; font-weight: 700; font-size: 14px; }
+.esc-detalhes[open] > summary { border-bottom: 1px solid var(--esc-borda); }
+.esc-poderes { display: flex; flex-direction: column; gap: 6px; color: var(--esc-texto); }
+.esc-detalhes .esc-poderes, .esc-detalhes > .esc-poderes-lista { padding: 8px 10px 10px; }
+.esc-poderes h4.esc-sub { margin: 6px 0 0; }
+.esc-poderes-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.esc-poder {
+  display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px;
+  background: var(--esc-fundo); border-left: 3px solid var(--rar, var(--esc-borda));
+}
+.esc-poder b { font-size: 14px; }
+.esc-poder span { font-size: 13px; line-height: 1.35; }
+.esc-poder small { font-size: 12px; line-height: 1.35; color: var(--esc-fraco); }
+#overlay-powers { max-height: min(60vh, 520px); overflow-y: auto; }

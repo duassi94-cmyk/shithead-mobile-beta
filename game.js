@@ -3035,7 +3035,7 @@
               showInvalidWarning('Jogue todas as cartas da mão e as abertas antes de virar as fechadas!', domEl);
               return;
             }
-            sendOrExecuteAction({ type: 'PLAY_BLIND', cardId: card.id, fromRect: dropRect });
+            sendOrExecuteAction({ type: 'PLAY_BLIND', cardId: card.id, fromRect: dropRect, ...(G.escalada && window.EscaladaTela ? EscaladaTela.opcoesCego(me) : {}) });
             return;
           }
 
@@ -3100,7 +3100,7 @@
             showInvalidWarning('Você só pode virar as cartas fechadas quando acabar com a mão e as abertas!', domEl);
             return;
           }
-          sendOrExecuteAction({ type: 'PLAY_BLIND', cardId: card.id, fromRect: domEl.getBoundingClientRect() });
+          sendOrExecuteAction({ type: 'PLAY_BLIND', cardId: card.id, fromRect: domEl.getBoundingClientRect(), ...(G.escalada && window.EscaladaTela ? EscaladaTela.opcoesCego(me) : {}) });
           return;
         }
         if (sourceType === 'hand') {
@@ -3298,6 +3298,27 @@
     // Mesa nova: as cartas da mesa e a faixa de narração têm lugar fixo (nada a mover)
     function placeTableCards() {}
     function syncBannerSpot() {}
+
+    // Lugar fixo das suas cartas da mesa: a carta guarda a pilha (0 a 2) em que apareceu.
+    // Devolve [carta|undefined] x 3. Cartas novas (troca, Espelho) ocupam o 1º lugar livre.
+    const lugarDaCarta = new Map();
+    function lugaresFixos(cartas, tipo) {
+      const out = [undefined, undefined, undefined];
+      const sem = [];
+      cartas.forEach(c => {
+        const k = tipo + c.id;
+        const l = lugarDaCarta.get(k);
+        if (l != null && l < 3 && !out[l]) out[l] = c; else sem.push(c);
+      });
+      sem.forEach(c => {
+        const l = out.findIndex(x => !x);
+        if (l === -1) return;
+        out[l] = c;
+        lugarDaCarta.set(tipo + c.id, l);
+      });
+      if (lugarDaCarta.size > 400) lugarDaCarta.clear();
+      return out;
+    }
     window.addEventListener('resize', () => requestAnimationFrame(layoutHandFan));
 
     // Leque: cada carta recebe deslocamento, giro e queda (--fx, --fr, --fy) conforme a
@@ -3315,7 +3336,7 @@
       const dense = n > 1 && step < cw * 0.3;
       el.classList.toggle('hand-dense', dense);
       // fileira: cada carta cobre a da esquerda (ordem do HTML); limpa o empilhamento do leque
-      if (dense) { cards.forEach(c => { c.style.removeProperty('--fx'); c.style.removeProperty('--fr'); c.style.removeProperty('--fy'); c.style.removeProperty('--i'); c.style.zIndex = ''; }); return; }
+      if (dense) { cards.forEach((c, i) => { c.style.removeProperty('--fx'); c.style.removeProperty('--fr'); c.style.removeProperty('--fy'); c.style.setProperty('--i', String(i)); c.style.zIndex = ''; }); return; }
       const rot = Math.min(5, 24 / Math.max(1, n - 1));
       // queda das pontas: no máximo 6 px no total (o resto do espaço é da carta escolhida subir)
       const dip = Math.min(3, 6 / Math.max(1, ((n - 1) / 2) ** 2));
@@ -3347,10 +3368,11 @@
       layoutSummary(fan, hideHand && n > 0 ? 1 : groups.length);
       label.innerHTML = me.escaped ? '<b>✔ Escapou</b>'
         : `Sua mão<b>${n}</b>${isMyTurn ? '<span class="dock-turn">Sua vez</span>' : ''}`;
+      const closedAt = lugaresFixos(me.closed, 'c'), openAt = lugaresFixos(me.open, 'o');
       Mesa.miniTable(document.getElementById('dock-table'), [0, 1, 2].map(i => {
-        const o = me.open[i];
+        const o = openAt[i];
         if (o) return { kind: 'open', red: !!o.isRed, suit: o.isJoker ? '' : o.suit, label: o.isJoker ? '★' : o.label };
-        return { kind: me.closed[i] ? 'closed' : 'empty' };
+        return { kind: closedAt[i] ? 'closed' : 'empty' };
       }));
       dock.setAttribute('aria-label', hideHand ? `Mão de quem você assiste: ${n} cartas`
         : `Sua mão resumida: ${n} ${n === 1 ? 'carta' : 'cartas'}` + (groups.length ? ': ' + groups.map(g => `${g.n} × ${g.joker ? 'Coringa' : g.label}`).join(', ') : '') + '. Toque para ver o leque');
@@ -3432,6 +3454,10 @@
       refreshHistoryIfOpen();
       renderClock();
       if (G.escalada && window.EscaladaTela) EscaladaTela.aposDesenhar(G, me, isMyTurn); // vidas, regra do boss, seus estados
+      else { // a aba e o item "Poderes" são só da Escalada
+        const tp = document.querySelector('[data-overlay-tab="powers"]');
+        if (tp && !tp.hidden) { tp.hidden = true; document.getElementById('btn-powers-game').hidden = true; if (!document.getElementById('overlay-pane-powers').hidden) setOverlayTab('rules'); }
+      }
 
       // ⏩ "Acelerar até o fim" (menu ⋯, com um pontinho no ⋯): aparece quando você já escapou (ou na simulação)
       // Código da sala no menu ⋯ (partida online)
@@ -3475,8 +3501,10 @@
         bind: (el) => bindCard(el, { card, sourceType, me, isMyTurn, off: spectator })
       });
       const tablePlayable = isMyTurn && me.hand.length === 0 && G.deck.length === 0;
+      // Cada carta fica na sua pilha até sair da mesa (jogar uma não faz as outras pularem de lugar)
+      const closedAt = lugaresFixos(me.closed, 'c'), openAt = lugaresFixos(me.open, 'o');
       Mesa.table(document.getElementById('my-table-cards'), [0, 1, 2].map(i => {
-        const c = me.closed[i], o = me.open[i];
+        const c = closedAt[i], o = openAt[i];
         return {
           closed: c ? { ...item(c, 'closed', c.espiada ? 'espiada' : '', i + 1), peek: !!c.espiada } : null, // espiada: Olho Mágico (Escalada)
           open: o ? item(o, 'open', [selectedOpenIds.has(o.id) && 'selected', tablePlayable && RulesEngine.isCardPlayable(G, o) && 'playable'].filter(Boolean).join(' ')) : null
@@ -4240,7 +4268,9 @@
       document.getElementById('overlay-pane-board').hidden = tab !== 'board';
       document.getElementById('overlay-pane-rules').hidden = tab !== 'rules';
       document.getElementById('overlay-pane-history').hidden = tab !== 'history';
+      document.getElementById('overlay-pane-powers').hidden = tab !== 'powers';
       if (tab === 'history') renderHistoryList();
+      if (tab === 'powers' && window.EscaladaTela) EscaladaTela.renderPoderes(document.getElementById('overlay-powers'));
       if (tab === 'rules') {
         document.getElementById('overlay-rules-list').innerHTML = G && G.rules ? rulesListHtml(G.rules) : '<li>Sem partida em andamento.</li>';
       }
@@ -4299,6 +4329,7 @@
       // A aba à vista acompanha a partida (no painel fixo, as três)
       if (!document.getElementById('overlay-pane-history').hidden) renderHistoryList();
       else if (!document.getElementById('overlay-pane-board').hidden) renderBoardOverlay();
+      else if (!document.getElementById('overlay-pane-powers').hidden) setOverlayTab('powers');
       else setOverlayTab('rules');
     }
 
@@ -4426,6 +4457,7 @@
     });
     document.getElementById('btn-history-game').addEventListener('click', () => openBoard('history'));
     document.getElementById('btn-rules-game').addEventListener('click', () => openBoard('rules'));
+    document.getElementById('btn-powers-game').addEventListener('click', () => openBoard('powers'));
     // Menu ⋯ da mesa: abre embaixo do botão; fecha ao escolher um item, ao tocar fora ou com Esc
     const gameMenu = document.getElementById('game-menu');
     const gameMenuBtn = document.getElementById('btn-game-menu');

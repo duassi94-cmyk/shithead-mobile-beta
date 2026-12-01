@@ -161,8 +161,23 @@ function montarPartida(run, { euId = 'eu', euComoBot = false, personaEu = 'hard'
     if (b.boss) boss = { id: b.boss, bossId: id, alvo: euId };
   });
   return {
-    rules: run.regras, slots, seed: subSemente(run.semente, `mesa:${N}:${run.tentativa}`),
+    rules: regrasDaPartida(run, N), slots, seed: subSemente(run.semente, `mesa:${N}:${run.tentativa}`),
     mode: 'escalada', escalada: { jogadores, boss }, boss, partida: N
+  };
+}
+/* Baralhos (teste jogado, 2026-12-01): partidas comuns com 1 baralho e boss com 2, seja
+   qual for o estilo da run. Os coringas acompanham (o mesmo número por baralho, no máximo
+   2 por baralho), e o limite de "monte grande" da reação também. */
+function regrasDaPartida(run, N = run.partida) {
+  const r = run.regras || {};
+  const de = r.decks === 2 ? 2 : 1;
+  const para = ehBoss(N) ? 2 : 1;
+  if (de === para) return { ...r, decks: para };
+  const porBaralho = (r.jokers || 0) / de;
+  return {
+    ...r, decks: para,
+    jokers: r.pjoker ? Math.min(para * 2, Math.round(porBaralho * para)) : 0,
+    bigPile: r.bigPile ? Math.round(r.bigPile / de * para) : r.bigPile
   };
 }
 const PERSONA_NOMES = { easy: 'Tio Barnabé', medium: 'Madame Lola', hard: 'Dr. Chaos' };
@@ -173,12 +188,15 @@ const PERSONA_NOMES = { easy: 'Tio Barnabé', medium: 'Madame Lola', hard: 'Dr. 
    - Boss: vence quem escapa antes do boss (+3 pontos, recupera 1 vida, oferta de
      relíquias). Se o boss escapar antes, perde 1 vida e enfrenta o mesmo boss de novo.
    - Sem vidas, a run acaba. */
-function resultado(run, { escapeOrder = [], loserId = null }, euId = 'eu') {
+// limpa: vitória limpa (você escapou sem que ninguém mais tenha tirado uma carta da própria
+// mesa; o motor marca em state.vitoriaLimpa[id]). Dá +2 pontos e recompensa melhor.
+function resultado(run, { escapeOrder = [], loserId = null, limpa = false }, euId = 'eu') {
   const r = clonar(run);
   const N = r.partida;
   const posEu = escapeOrder.indexOf(euId);
   const primeiro = escapeOrder[0] === euId;
-  const registro = { partida: N, tentativa: r.tentativa, posicao: posEu === -1 ? null : posEu + 1, ultimo: loserId === euId };
+  limpa = !!limpa && primeiro;
+  const registro = { partida: N, tentativa: r.tentativa, posicao: posEu === -1 ? null : posEu + 1, ultimo: loserId === euId, limpa };
   if (ehBoss(N)) {
     const m = montarPartida(run, { euId });
     const posBoss = escapeOrder.indexOf(m.boss ? m.boss.bossId : '');
@@ -186,11 +204,11 @@ function resultado(run, { escapeOrder = [], loserId = null }, euId = 'eu') {
     registro.boss = m.boss ? m.boss.id : null;
     registro.venceu = venceu;
     if (venceu) {
-      r.pontos += 3;
+      r.pontos += 3 + (limpa ? BONUS_LIMPA : 0);
       r.bossesVencidos += 1;
       r.bossMaisAlto = Math.max(r.bossMaisAlto, N / 5);
       r.vidas = Math.min(r.vidasMax, r.vidas + 1);
-      r.ofertaReliquias = sortearReliquias(r, N);
+      r.ofertaReliquias = sortearReliquias(r, N, { limpa });
       r.tentativa = 1;
     } else {
       r.vidas -= 1;
@@ -200,8 +218,8 @@ function resultado(run, { escapeOrder = [], loserId = null }, euId = 'eu') {
     registro.venceu = loserId !== euId;
     if (loserId === euId) r.vidas -= 1;
     else {
-      r.pontos += 1 + (primeiro ? 1 : 0);
-      r.oferta = sortearOferta(r, { primeiro });
+      r.pontos += 1 + (primeiro ? 1 : 0) + (limpa ? BONUS_LIMPA : 0);
+      r.oferta = sortearOferta(r, { primeiro, limpa });
     }
     r.partida += 1;
     r.tentativa = 1;
@@ -270,7 +288,8 @@ function sortearComPeso(rng, lista) {
   for (let i = 0; i < lista.length; i++) { alvo -= pesos[i]; if (alvo < 0) return lista[i]; }
   return lista[lista.length - 1];
 }
-function sortearOferta(run, { primeiro = false } = {}) {
+const BONUS_LIMPA = 2;
+function sortearOferta(run, { primeiro = false, limpa = false } = {}) {
   const rng = rngDe(run, `oferta:${run.partida}`);
   const todas = elegiveis(run);
   const opcoes = [];
@@ -297,7 +316,9 @@ function sortearOferta(run, { primeiro = false } = {}) {
     if (!escolhida) break;
     opcoes.push(escolhida);
   }
-  if (primeiro && opcoes.length) {
+  if (limpa) { // vitória limpa: as 3 opções sobem um nível (até III)
+    opcoes.forEach(o => { if (o.nivel < 3) { o.nivel += 1; o.bonusLimpa = true; } });
+  } else if (primeiro && opcoes.length) {
     const sobe = opcoes.filter(o => o.nivel < 3);
     if (sobe.length) {
       const o = sobe[rng.int(sobe.length)];
@@ -324,7 +345,7 @@ function escolherMelhoria(run, idx) {
    3 opções: 1 do conjunto do boss e 2 gerais. Épico 75%, Mítico 25%; os bosses
    20, 40, 60... garantem pelo menos 1 Mítico. Sem repetir relíquia que você já tem
    e só as que servem para as regras. */
-function sortearReliquias(run, partida) {
+function sortearReliquias(run, partida, { limpa = false } = {}) {
   const rng = rngDe(run, `reliquias:${partida}`);
   const bossId = bossDaPartida(run, partida);
   const tem = new Set(run.reliquias);
@@ -340,7 +361,7 @@ function sortearReliquias(run, partida) {
   sortear(pool.filter(x => x.boss === bossId), rar());
   sortear(pool.filter(x => !x.boss), rar());
   sortear(pool.filter(x => !x.boss), rar());
-  if ((partida / 5) % 4 === 0 && !escolhidas.some(x => x.raridade === 'mitico')) {
+  if (((partida / 5) % 4 === 0 || limpa) && !escolhidas.some(x => x.raridade === 'mitico')) { // boss 20, 40... e vitória limpa: um Mítico garantido
     const miticos = pool.filter(x => x.raridade === 'mitico' && !escolhidas.includes(x));
     if (miticos.length && escolhidas.length) escolhidas[escolhidas.length - 1] = miticos[rng.int(miticos.length)];
   }
@@ -403,7 +424,7 @@ const clonar = (x) => JSON.parse(JSON.stringify(x));
 const Escalada = {
   VERSAO, VIDAS, MODOS, ORDEM_MODOS, BOSS_ORDEM, TABELA_RARIDADE, COPIA_DESDE, PODER_LIVRE, poder, pressao,
   subSemente, ehBoss, ciclo, curva, bossDaPartida, bossesCompativeis, primeirosBosses,
-  novaRun, montarPartida, resultado, sortearOferta, escolherMelhoria, sortearReliquias, escolherReliquia,
+  novaRun, montarPartida, regrasDaPartida, resultado, sortearOferta, escolherMelhoria, sortearReliquias, escolherReliquia,
   elegiveis, metaVazia, registrarFim, modosLiberados, chaveRun, CHAVE_META, validarRun
 };
 

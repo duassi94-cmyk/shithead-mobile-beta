@@ -30,8 +30,8 @@ const AIEngine = (() => {
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
-  /* Ao recolher: Seguro de Monte com 4 cartas ou mais; Escudo quando vai levar 3 ou
-     mais, queimando as 2 piores (as menores, mais difíceis de largar).
+  /* Ao recolher: Seguro de Monte com 4 cartas ou mais; Escudo quando queima 2 cartas
+     ou mais (todas as dos 2 menores valores entre as que vai levar).
      cego = carta fechada (a virada ainda vai para o monte: escolhe entre as de agora). */
   function opcoesRecolher(state, bot, cego = false) {
     if (!state.escalada) return {};
@@ -44,14 +44,14 @@ const AIEngine = (() => {
     }
     if (Mods.podeUsar(bot, 'seguro_de_monte') && n >= 4) o.seguro = true;
     const k = o.seguro ? Math.ceil(n / 2) : n;
-    if ((bot.escudos || 0) > 0 && k >= 3) {
-      const visiveis = state.discard.slice(Math.max(0, state.discard.length - (cego ? k - 1 : k)));
-      const piores = visiveis.slice().sort((a, b) => cardStrategicWeight(a, state.rules, bot) - cardStrategicWeight(b, state.rules, bot)).slice(0, 2);
-      if (piores.length === 2) o.escudoIds = piores.map(c => c.id);
+    const visiveisTodas = state.discard.slice(Math.max(0, state.discard.length - (cego ? k - 1 : k)));
+    let usadas = new Set();
+    if ((bot.escudos || 0) > 0 && (cego || Mods.cartasDoEscudo(visiveisTodas).length >= 2)) {
+      o.escudo = true;
+      usadas = new Set(Mods.cartasDoEscudo(visiveisTodas).map(c => c.id));
     }
     // Herança: queima até 3 das piores que sobrarem (só quando vai levar 4 ou mais)
     if (Mods.nivel(bot, 'heranca') && k >= 4) {
-      const usadas = new Set(o.escudoIds || []);
       const visiveis = state.discard.slice(Math.max(0, state.discard.length - (cego ? k - 1 : k))).filter(c => !usadas.has(c.id));
       const piores = visiveis.sort((a, b) => cardStrategicWeight(a, state.rules, bot) - cardStrategicWeight(b, state.rules, bot)).slice(0, 3);
       if (piores.length) o.herancaIds = piores.map(c => c.id);

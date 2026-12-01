@@ -471,7 +471,8 @@ html[data-hand="left"] #screen-game .game-menu { right: auto; left: 0; }
 #screen-game .my-table-slot.no-cards { visibility: hidden; }
 #screen-game .my-table-row { display: flex; gap: 8px; --card-w: 28px; --card-h: 39px; }
 #screen-game .my-table-row .card-power { display: none; }
-#screen-game .my-table-row .playing-card.selected { transform: translateY(-6px) !important; }
+/* Selecionada na mesa: sobe bem acima da pilha (a fechada continua à vista) e ganha a marca */
+#screen-game .my-table-row .playing-card.selected { transform: translateY(-14px) !important; }
 #screen-game .table-stack { position: relative; width: calc(var(--card-w) + 4px); height: calc(var(--card-h) + 5px); }
 #screen-game .table-stack .closed-under { position: absolute; top: 0; left: 0; }
 #screen-game .table-stack .open-over { position: absolute; top: 5px; left: 4px; }
@@ -523,6 +524,22 @@ html[data-hand="left"] #screen-game .game-menu { right: auto; left: 0; }
 #screen-game #my-hand-cards.hand-dense .playing-card { touch-action: pan-x; flex-shrink: 0; }
 #screen-game #my-hand-cards.hand-dense .playing-card + .playing-card { margin-left: calc(var(--card-w) * -0.58); }
 #screen-game #my-hand-cards.hand-dense .playing-card { box-shadow: -3px 0 6px rgba(0, 0, 0, 0.35); }
+/* Fileira (mão grande demais para o leque): o mesmo destaque do leque. Pode jogar ganha o
+   aro; a selecionada sobe; na sua vez, as cartas balançam (o --i vem do game.js) */
+#screen-game #my-hand-cards.hand-dense .playing-card { position: relative; }
+#screen-game #my-hand-cards.hand-dense .playing-card.playable { box-shadow: 0 0 0 2px var(--tv-brass, rgba(16, 185, 129, 0.75)), -3px 0 6px rgba(0, 0, 0, 0.35); }
+#screen-game #my-hand-cards.hand-dense .playing-card.selected { transform: translateY(-16px); box-shadow: 0 0 0 3px var(--tv-brass-hi, #34d399), 0 0 16px rgba(255, 200, 100, 0.55); z-index: 5; }
+#screen-game.my-turn #my-hand-cards.hand-dense .playing-card:not(.selected):not(.dragging-source) {
+  animation: fxSway 3.4s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -0.45s);
+}
+/* Marca de selecionada (mão e mesa): não dá para confundir com o aro de "pode jogar" */
+#screen-game .playing-card.selected::before {
+  content: '✓'; position: absolute; top: -7px; right: -7px; z-index: 4; pointer-events: none;
+  width: 20px; height: 20px; border-radius: 50%; text-align: center;
+  font: 800 13px/20px system-ui, sans-serif; color: #1a120a;
+  background: var(--tv-brass-hi, #34d399); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
 
 /* Troca de cartas: as da mesa crescem para tocar fácil */
 #screen-game .player-zone.table-swap .my-table-row { --card-w: 44px; --card-h: 62px; }

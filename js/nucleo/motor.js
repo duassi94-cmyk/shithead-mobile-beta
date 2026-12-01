@@ -257,7 +257,7 @@ const Core = (() => {
       const check = RulesEngine.canPlayerPickupPile(S, player);
       if (!check.allowed) return { ok: false, events: E };
       if (S.escalada && (action.queimarMonte || action.reflexo)) return pickupEspecial(S, E, player, action);
-      // Escalada: Seguro de Monte, Escudo e Herança ({ seguro, escudoIds, herancaIds }); opção inválida recusa a ação
+      // Escalada: Seguro de Monte, Escudo e Herança ({ seguro, escudo, herancaIds }); opção inválida recusa a ação
       const plano = S.escalada ? Mods.planoRecolher(S, player, action) : null;
       if (plano && !plano.ok) return { ok: false, events: E };
       const count = S.discard.length;
@@ -276,6 +276,7 @@ const Core = (() => {
       const fx = { kind: 'PICKUP', actorId: player.id, count: got, sfxTag: 'PICKUP' };
       E.push({ type: 'flight', fx });
       E.push({ type: 'botReact', playerId, kind: 'PICKUP', count: got });
+      if (fugasAposRecolher(S, E, player, fx)) return { ok: true, events: E };
       advance(S, E, false, fx);
       return { ok: true, events: E };
     }
@@ -316,6 +317,7 @@ const Core = (() => {
         const fx = { kind: 'PICKUP', actorId: player.id, count: got, sfxTag: 'PICKUP' };
         E.push({ type: 'flight', fx });
         E.push({ type: 'botReact', playerId, kind: 'PICKUP', count: got });
+        if (fugasAposRecolher(S, E, player, fx)) return { ok: true, events: E };
         advance(S, E, false, fx);
       }
       return { ok: true, events: E };
@@ -356,6 +358,34 @@ const Core = (() => {
   // Recolher o monte inteiro para a mão (todos viram as cartas recolhidas).
   // plano (modo Escalada): Seguro de Monte e Escudo podem deixar ou queimar parte.
   // Devolve quantas cartas foram para a mão.
+  // Quem está sem nenhuma carta (mão, mesa e baralho vazios) escapa, na ordem de saída
+  function marcarFugas(S) {
+    S.players.forEach(p => {
+      if (!p.escaped && p.hand.length === 0 && p.open.length === 0 && p.closed.length === 0 && S.deck.length === 0) {
+        p.escaped = true;
+        (S.escapeOrder || (S.escapeOrder = [])).push(p.id); // ordem de saída (1º, 2º, ...)
+        // Escalada: vitória limpa = escapar sem que ninguém mais tenha tirado uma carta da própria mesa
+        if (S.escalada) (S.vitoriaLimpa || (S.vitoriaLimpa = {}))[p.id] = S.players.every(o => o === p || o.open.length + o.closed.length >= (o.mesaInicial || 0));
+      }
+    });
+  }
+
+  /* Escalada: ao recolher, alguém pode ficar sem cartas (o Escudo e a Herança queimam o
+     que foi levado; o Marcado faz quem marcou queimar a menor carta). Essa pessoa escapa,
+     e se sobrar 1 jogador a partida acaba. Devolve true quando acabou. */
+  function fugasAposRecolher(S, E, player, fx) {
+    if (!S.escalada || S.deck.length > 0) return false;
+    marcarFugas(S);
+    const ativos = S.players.filter(p => !p.escaped);
+    if (ativos.length > 1) return false;
+    const loser = ativos[0] || player;
+    S.phase = 'GAMEOVER';
+    S.loserName = loser.name;
+    S.loserId = loser.id;
+    E.push({ type: 'gameOver', loserId: loser.id, fx: { ...fx, sfxTag: 'GAMEOVER' } });
+    return true;
+  }
+
   function collectPile(S, player, count, E = null, plano = null) {
     let got = count;
     if (plano) {
@@ -416,6 +446,7 @@ const Core = (() => {
       E.push({ type: 'pickup', playerId: prev.id, count: got });
       fx = { kind: 'PICKUP', actorId: prev.id, count: got, sfxTag: 'PICKUP' };
       E.push({ type: 'flight', fx });
+      if (fugasAposRecolher(S, E, prev, fx)) return { ok: true, events: E };
     }
     advance(S, E, false, fx);
     return { ok: true, events: E };
@@ -533,12 +564,7 @@ const Core = (() => {
       E.push({ type: 'flight', fx: { kind: 'DRAW', actorId: player.id, count: needed } });
     }
 
-    S.players.forEach(p => {
-      if (!p.escaped && p.hand.length === 0 && p.open.length === 0 && p.closed.length === 0 && S.deck.length === 0) {
-        p.escaped = true;
-        (S.escapeOrder || (S.escapeOrder = [])).push(p.id); // ordem de saída (1º, 2º, ...)
-      }
-    });
+    marcarFugas(S);
 
     const desc = `${player.name} jogou ${countPlayed}x ${sample.label}${sample.isJoker ? '' : sample.suit}`;
     if (sample.val === 15 && r.p2 && !player.escaped) S.bannerText = `${desc} — ${player.name} continua jogando (qualquer carta)!`;

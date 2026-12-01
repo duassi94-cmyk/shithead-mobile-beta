@@ -8,6 +8,7 @@
    ========================================================================== */
 window.EscaladaTela = (() => {
   const MODO = 'trilha'; // Modo I; Encosta e Cume entram nos marcos B e C
+  const NOME_VALOR = (v) => ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A', 15: '2' }[v] || String(v));
   const ROMANO = ['', 'I', 'II', 'III'];
   const NOME_RARIDADE = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', mitico: 'Mítico', lendario: 'Lendário', duo: 'Duo' };
   const NOME_NAIPE = { '♠': 'Espadas', '♥': 'Copas', '♦': 'Ouros', '♣': 'Paus' };
@@ -199,7 +200,8 @@ window.EscaladaTela = (() => {
 
   function cartaOferta(o, i, tipo) {
     const d = Mods.porId(o.id);
-    const texto = tipo === 'melhoria' ? limpo(d.niveis[o.nivel - 1]) : limpo(d.efeito);
+    const texto = tipo === 'melhoria' ? limpo(Mods.textoNivel(o.id, o.nivel)) : maiuscula(limpo(d.efeito));
+    const exp = tipo === 'melhoria' ? Mods.explicacao(o.id) : '';
     const sub = tipo === 'melhoria'
       ? (o.evoluir ? `Evoluir ${ROMANO[o.evoluir]} → ${ROMANO[o.nivel]}` : `Nova · nível ${ROMANO[o.nivel]}`)
       : (d.boss ? `Do ${Mods.porId(d.boss).nome}` : 'Geral');
@@ -211,8 +213,59 @@ window.EscaladaTela = (() => {
     return el('button', { type: 'button', class: 'esc-oferta rar-' + o.raridade, style: { '--i': i }, on: { click: escolher } },
       el('span', { class: 'esc-rar' }, NOME_RARIDADE[o.raridade] || ''),
       el('b', {}, d.naipe ? `${d.naipe} ${d.nome}` : d.nome),
-      el('small', {}, sub + (o.bonusPrimeiro ? ' · bônus de 1º lugar' : '')),
-      el('span', { class: 'esc-oferta-txt' }, texto));
+      el('small', {}, sub + (o.bonusLimpa ? ' · bônus de vitória limpa' : o.bonusPrimeiro ? ' · bônus de 1º lugar' : '')),
+      el('span', { class: 'esc-oferta-txt' }, texto),
+      exp ? el('span', { class: 'esc-oferta-exp' }, exp) : null);
+  }
+
+  /* ---- Poderes explicados: na tela da run ("Como funciona cada poder") e na aba Poderes
+     da mesa. Cada um com o texto completo do nível atual e para que serve. ------------- */
+  const maiuscula = (t) => t ? t[0].toUpperCase() + t.slice(1) : t;
+  function itemPoder(titulo, texto, explica, cls = '') {
+    return el('li', { class: 'esc-poder ' + cls }, el('b', {}, titulo), texto ? el('span', {}, limpo(texto)) : null, explica ? el('small', {}, limpo(explica)) : null);
+  }
+  function listaPoderes(r, { me = null, G = null } = {}) {
+    const box = el('div', { class: 'esc-poderes' });
+    const ul = el('ul', { class: 'esc-poderes-lista' });
+    const efetivo = Mods.nivelEfetivo(r.build, r.reliquias); // Catalisador e Talismãs sobem níveis
+    ['♠', '♥', '♦', '♣'].forEach(naipe => Object.keys(r.build).filter(id => Mods.porId(id).naipe === naipe).forEach(id => {
+      const d = Mods.porId(id);
+      const n = Math.min(3, efetivo[id] || r.build[id]);
+      // Catalisador: os efeitos "X vezes por partida" ganham +1 uso (Nove Ardente III já é sempre)
+      const usoExtra = r.reliquias.includes('catalisador') && (id === 'seguro_de_monte' || id === 'rede_de_seguranca' || (id === 'nove_ardente' && n < 3));
+      ul.append(itemPoder(`${naipe} ${d.nome} ${ROMANO[n]}` + (n > r.build[id] ? ' (elevada por relíquia)' : ''), Mods.textoNivel(id, n) + (usoExtra ? ' O Catalisador dá +1 uso.' : ''), Mods.explicacao(id), 'rar-' + ['', 'comum', 'incomum', 'raro'][n]));
+    }));
+    r.reliquias.forEach(id => {
+      const d = Mods.porId(id);
+      ul.append(itemPoder(d.nome, maiuscula(limpo(d.efeito)), d.raridade === 'mitico' ? 'Relíquia mítica' : 'Relíquia épica', 'rar-' + d.raridade));
+    });
+    if (!ul.children.length) ul.append(el('li', { class: 'esc-nota' }, 'Nenhum poder ainda. Vença uma partida para escolher o primeiro.'));
+    if (G) box.append(el('h4', { class: 'esc-sub' }, 'Seus poderes'));
+    box.append(ul);
+    if (G && me) {
+      const agora = el('ul', { class: 'esc-poderes-lista' });
+      if (me.escudos) agora.append(itemPoder(`Escudos: ${me.escudos}`, Mods.explicacao('escudo')));
+      Object.keys(me.estados || {}).forEach(id => { const d = Mods.porId(id); if (d) agora.append(itemPoder(`Você está ${d.nome}`, Mods.explicacao(id))); });
+      if (G.boss) { const b = Mods.porId(G.boss.id); agora.append(itemPoder(`Boss: ${b.nome}`, b.regra, 'Para vencer, escape antes dele.')); }
+      const m = Escalada.montarPartida(run, { euId: myPlayerId });
+      m.slots.filter(sl => sl.type === 'bot').forEach(sl => {
+        const j = m.escalada.jogadores[sl.id] || {};
+        const cop = (j.copiadas || []).map(id => `${Mods.porId(id).nome} ${ROMANO[r.build[id]] || ''}`.trim());
+        const tr = (j.tracos || []).map(id => `${Mods.porId(id).nome} (${Mods.porId(id).igualA})`);
+        if (cop.length || tr.length) agora.append(itemPoder(sl.name, [cop.length ? 'Copiou de você: ' + cop.join(', ') : '', tr.length ? 'Traços: ' + tr.join(', ') : ''].filter(Boolean).join('. ') + '.'));
+      });
+      if (agora.children.length) box.append(el('h4', { class: 'esc-sub' }, 'Nesta mesa'), agora);
+    }
+    const estados = el('ul', { class: 'esc-poderes-lista' }, ...['gelado', 'marcado', 'desfalcado', 'sobrecarregado'].map(id => itemPoder(Mods.porId(id).nome, Mods.explicacao(id))), itemPoder('Escudo', Mods.explicacao('escudo')));
+    box.append(el('details', { class: 'esc-detalhes' }, el('summary', {}, 'O que são os estados e o escudo'), estados));
+    return box;
+  }
+  // Aba Poderes do painel da mesa (game.js chama ao abrir a aba)
+  function renderPoderes(alvo) {
+    if (!alvo) return;
+    if (!run) carregar();
+    const me = G && G.players ? G.players.find(p => p.id === myPlayerId) : null;
+    alvo.replaceChildren(run ? listaPoderes(run, { me, G }) : el('p', { class: 'esc-nota' }, 'Sem run em andamento.'));
   }
 
   function renderRun() {
@@ -241,6 +294,7 @@ window.EscaladaTela = (() => {
     box.append(
       proximoBoss() || el('span'),
       el('h3', { class: 'esc-sub' }, 'Sua build'), listaBuild(),
+      Object.keys(run.build).length || run.reliquias.length ? el('details', { class: 'esc-detalhes' }, el('summary', {}, 'Como funciona cada poder'), listaPoderes(run)) : null,
       botao(boss ? `Enfrentar ${boss.nome}` : `Jogar partida ${run.partida}`, jogar, 'btn btn-success w-full esc-comecar', 'i-play'),
       el('div', { class: 'row gap-6 esc-rodape' },
         botao('Início', () => showView('home'), 'btn btn-secondary flex-1', 'i-back'),
@@ -277,12 +331,15 @@ window.EscaladaTela = (() => {
   // Texto do fim da partida (antes de aplicar o resultado): o que vai acontecer na run
   function textoFim(G) {
     if (!run) return '';
-    const prev = Escalada.resultado(run, { escapeOrder: G.escapeOrder || [], loserId: G.loserId }, myPlayerId);
+    const prev = Escalada.resultado(run, { escapeOrder: G.escapeOrder || [], loserId: G.loserId, limpa: limpaDe(G) }, myPlayerId);
     const h = prev.historico[prev.historico.length - 1];
     if (prev.fim) return 'Sem vidas: a run acabou.';
-    if (G.boss) return h.venceu ? 'Você escapou antes do boss! Recupera 1 vida e escolhe uma relíquia.' : 'O boss escapou antes de você: perdeu 1 vida. Ele espera você de novo.';
-    return h.venceu ? 'Você escapou! Escolha uma melhoria.' : 'Você ficou por último e perdeu 1 vida.';
+    const limpa = h.limpa ? 'Vitória limpa! Ninguém tirou uma carta da mesa: +2 pontos e ' : '';
+    if (G.boss) return h.venceu ? (limpa ? limpa + 'uma relíquia Mítica garantida. Recupera 1 vida.' : 'Você escapou antes do boss! Recupera 1 vida e escolhe uma relíquia.') : 'O boss escapou antes de você: perdeu 1 vida. Ele espera você de novo.';
+    return h.venceu ? (limpa ? limpa + 'as 3 melhorias sobem um nível.' : 'Você escapou! Escolha uma melhoria.') : 'Você ficou por último e perdeu 1 vida.';
   }
+  // Vitória limpa: o motor marca no momento em que você escapa
+  const limpaDe = (G) => !!(G && G.vitoriaLimpa && G.vitoriaLimpa[myPlayerId]);
   function botaoFim(G) {
     const b = document.getElementById('btn-rematch');
     if (rotuloRematch == null) rotuloRematch = b.innerHTML;
@@ -298,7 +355,7 @@ window.EscaladaTela = (() => {
     if (!emAndamento()) return false;
     G.escaladaAplicada = true;
     const fim = G.phase === 'GAMEOVER'
-      ? { escapeOrder: G.escapeOrder || [], loserId: G.loserId }
+      ? { escapeOrder: G.escapeOrder || [], loserId: G.loserId, limpa: limpaDe(G) }
       : { escapeOrder: (G.escapeOrder || []).filter(id => id !== myPlayerId), loserId: myPlayerId };
     run = Escalada.resultado(run, fim, myPlayerId);
     if (run.fim) meta = Escalada.registrarFim(meta, run);
@@ -346,6 +403,11 @@ window.EscaladaTela = (() => {
       const nomes = pills.map(p => p.title).join('; ');
       chip.setAttribute('aria-label', `${run.vidas} vidas, partida ${run.partida}` + (nomes ? `; ${nomes}` : '') + (T !== 3 ? `; mão de ${T}` : ''));
     }
+    // Aba Poderes e item "Seus poderes" no menu ⋯ (só na Escalada; o game.js esconde nas outras mesas)
+    const tab = document.querySelector('[data-overlay-tab="powers"]');
+    if (tab) tab.hidden = false;
+    const bp = document.getElementById('btn-powers-game');
+    if (bp) bp.hidden = false;
     const flag = document.getElementById('lbl-rule-flag');
     if (flag && G.boss && flag.hidden && (G.phase === 'PLAY' || G.phase === 'SWAP')) {
       const b = Mods.porId(G.boss.id);
@@ -379,11 +441,30 @@ window.EscaladaTela = (() => {
     if (Mods.podeUsar(me, 'escudo_de_monte')) ops.push({ txt: 'Escudo de Monte: queimar o monte', acao: { queimarMonte: true } });
     if (Mods.podeUsar(me, 'reflexo')) ops.push({ txt: 'Reflexo: o anterior recolhe', acao: { reflexo: true } });
     if (Mods.podeUsar(me, 'seguro_de_monte') && n >= 2) ops.push({ txt: `Seguro: levar só ${Math.ceil(n / 2)} de cima`, acao: { seguro: true } });
-    if ((me.escudos || 0) > 0 && n >= 2) ops.push({ txt: 'Escudo: queimar as 2 mais baixas', acao: { escudoIds: piores(2) } });
+    if ((me.escudos || 0) > 0 && n >= 2) {
+      const q = Mods.cartasDoEscudo(G.discard);
+      const vals = [...new Set(q.map(c => NOME_VALOR(c.val)))];
+      ops.push({ txt: `Escudo: queimar ${vals.map(v => 'os ' + v).join(' e ')} (${q.length} ${q.length === 1 ? 'carta' : 'cartas'})`, acao: { escudo: true } });
+    }
     if (Mods.nivel(me, 'heranca') && n >= 2) ops.push({ txt: `Herança: queimar as ${Math.min(3, n)} mais baixas`, acao: { herancaIds: piores(3) } });
     if (!ops.length) return false;
     abrirEscolha('Pegar o monte', [...ops, { txt: 'Recolher tudo', acao: {} }], (acao) => sendOrExecuteAction({ type: 'PICKUP_PILE', ...acao }));
     return true;
+  }
+  /* Carta fechada que não serve: você recolhe na hora, sem tempo para escolher. Então os
+     poderes de recolher entram sozinhos, como um jogador cuidadoso usaria: Seguro com 4
+     cartas ou mais, Escudo sempre que houver, Herança nas 3 mais baixas. */
+  function opcoesCego(me) {
+    if (!G || !G.escalada || !me) return {};
+    const o = {};
+    const n = G.discard.length + 1;
+    if (Mods.podeUsar(me, 'seguro_de_monte') && n >= 4) o.seguro = true;
+    if ((me.escudos || 0) > 0) o.escudo = true;
+    if (Mods.nivel(me, 'heranca')) {
+      const fora = new Set(o.escudo ? Mods.cartasDoEscudo(G.discard).map(c => c.id) : []);
+      o.herancaIds = G.discard.filter(c => !fora.has(c.id)).slice().sort((a, b) => a.val - b.val).slice(0, 3).map(c => c.id);
+    }
+    return o;
   }
   function abrirEscolha(titulo, ops, fn) {
     let box = document.getElementById('esc-escolha');
@@ -405,5 +486,5 @@ window.EscaladaTela = (() => {
   }
   iniciar();
 
-  return { render, textoFim, botaoFim, continuar, aoSairDaMesa, estadosDoAssento, aposDesenhar, aoPegarMonte, opcoesJogada, limpo };
+  return { render, textoFim, botaoFim, continuar, aoSairDaMesa, estadosDoAssento, aposDesenhar, aoPegarMonte, opcoesCego, opcoesJogada, renderPoderes, limpo };
 })();

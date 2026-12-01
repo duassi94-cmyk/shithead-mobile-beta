@@ -96,6 +96,74 @@ const MELHORIAS = [
   m('inverno', '♣', 3, 'Inverno', ['Todos os bots começam a partida ❄️ Gelados, e o 7 **de qualquer um** obedece ao seu Sete Afiado. *Precisa de Sete Afiado + Gelo Fino.*'], 'B1')
 ];
 
+/* ---- Textos para quem joga (teste jogado, 2026-12-01: "explicar melhor os poderes") ----
+   explica: para que serve, em uma frase. niveis: o texto completo de cada nível, sem
+   abreviação ("2x", "Sempre") e sem a sigla T. O registro acima continua igual à spec. */
+const AJUDA = {
+  nove_ardente: {
+    explica: 'Transforma o 9 numa carta que limpa a mesa: o monte é queimado e você joga de novo.',
+    niveis: ['1 vez por partida, jogar um 9 queima o monte e você joga de novo.', '2 vezes por partida, jogar um 9 queima o monte e você joga de novo.', 'Todo 9 que você joga queima o monte e você joga de novo.']
+  },
+  trinca_fatal: {
+    explica: 'Jogar várias cartas iguais de uma vez vira uma queima: o monte some e você joga de novo.',
+    niveis: ['Jogar 4 cartas iguais de uma vez queima o monte e você joga de novo.', 'Jogar 3 ou mais cartas iguais de uma vez queima o monte e você joga de novo.', 'Jogar 3 ou mais cartas iguais de uma vez queima o monte, você joga de novo e o próximo jogador fica Marcado.']
+  },
+  ponta_de_faca: {
+    explica: 'Cada queima sua deixa adversários Marcados: se um Marcado recolher o monte, você queima a carta mais baixa da sua mão.',
+    niveis: ['Quando você queima o monte, o próximo jogador fica Marcado.', 'Quando você queima o monte, o próximo e o anterior ficam Marcados.', 'Quando você queima o monte, todos os adversários ficam Marcados.']
+  },
+  coracao_quente: {
+    explica: 'Escudos protegem quando você recolhe o monte: gastando 1, todas as cartas dos 2 menores valores recolhidos são queimadas (por exemplo, todos os 3 e todos os 4).',
+    niveis: ['Você começa cada partida com 2 escudos.', 'Você começa cada partida com 3 escudos (o máximo).', 'Você começa com 3 escudos, e gastar um escudo também tira os seus estados (Gelado, Marcado, Desfalcado e Sobrecarregado).']
+  },
+  seguro_de_monte: {
+    explica: 'Ao recolher o monte, você pode levar só a metade de cima. A metade de baixo fica na mesa para o próximo jogador.',
+    niveis: ['2 vezes por partida, ao recolher o monte, você leva só a metade de cima.', '3 vezes por partida, ao recolher o monte, você leva só a metade de cima.', '4 vezes por partida, ao recolher o monte, você leva só a metade de cima.']
+  },
+  rede_de_seguranca: {
+    explica: 'Protege a jogada às cegas: se a carta fechada que você virou não servir, ela volta para a mesa (agora você sabe qual é) e você escolhe outra.',
+    niveis: ['1 vez por partida, a carta fechada que não serve volta e você escolhe outra.', '2 vezes por partida, a carta fechada que não serve volta e você escolhe outra.', '2 vezes por partida, a carta fechada que não serve volta e você escolhe outra; e você já começa vendo 1 das suas fechadas.']
+  },
+  bolso_fundo: {
+    explica: 'Mais cartas na mão: mais opções de jogada e mais chance de ter a carta certa na hora.',
+    niveis: ['Você começa a partida com 1 carta a mais na mão.', 'Enquanto houver baralho, você completa a mão até 4 cartas, em vez de 3.', 'Enquanto houver baralho, você completa a mão até 5 cartas, em vez de 3.']
+  },
+  dois_na_manga: {
+    explica: 'Cartas especiais garantidas desde o começo: o 2 vai em cima de qualquer carta, e o 10 queima o monte. É um poder raro: aparece menos nas ofertas.',
+    niveis: ['Você começa cada partida com um 2 a mais na mão.', 'Você começa cada partida com um 2 e um 10 a mais na mão.', 'Você começa cada partida com dois 2 e um 10 a mais na mão.']
+  },
+  olho_magico: {
+    explica: 'Você conhece cartas fechadas antes de virar: elas ficam de frente, com a borda tracejada.',
+    niveis: ['Você vê 1 das suas cartas fechadas.', 'Você vê 2 das suas cartas fechadas.', 'Você vê as 3 cartas fechadas.']
+  },
+  sete_afiado: {
+    explica: 'Seu 7 fica mais difícil de responder: o próximo precisa de uma carta ainda mais baixa (o 2 continua servindo).',
+    niveis: ['Depois do seu 7, o próximo só pode jogar 5 ou menos (em vez de 7 ou menos).', 'Depois do seu 7, o próximo só pode jogar 4 ou menos.', 'Depois do seu 7, o próximo só pode jogar 3 ou menos.']
+  },
+  gelo_fino: {
+    explica: 'Deixa o próximo jogador Gelado: na vez seguinte dele, ele só pode jogar 1 carta e não pode usar 2 nem 10.',
+    niveis: ['Seu 7 deixa o próximo jogador Gelado.', 'Seus 7 e 8 deixam o próximo jogador Gelado.', 'Qualquer carta especial sua (2, 7, 10 ou Coringa) deixa o próximo jogador Gelado.']
+  },
+  rasteira: {
+    explica: 'Pune quem não consegue responder à sua jogada: Desfalcado completa a mão com 1 carta a menos (menos opções).',
+    niveis: ['Se o próximo jogador recolher o monte logo depois da sua jogada, ele fica Desfalcado por 3 vezes.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, ele fica Desfalcado até o baralho acabar.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, ele fica Desfalcado até o baralho acabar e também Gelado.']
+  },
+  // Estados e escudo
+  marcado: { explica: 'Se recolher o monte enquanto Marcado, quem marcou queima a carta mais baixa da própria mão. Dura até recolher ou até o monte ser queimado 2 vezes.' },
+  gelado: { explica: 'Na próxima vez, só pode jogar 1 carta (sem grupos de iguais) e não pode usar 2 nem 10.' },
+  desfalcado: { explica: 'Completa a mão com 1 carta a menos enquanto durar.' },
+  sobrecarregado: { explica: 'Completa a mão com 1 carta a mais: mais cartas para se livrar. Dura até queimar o monte ou o baralho acabar.' },
+  escudo: { explica: 'Ao recolher o monte, gaste 1 escudo para queimar todas as cartas dos 2 menores valores recolhidos (por exemplo, todos os 3 e todos os 4). Máximo de 3.' }
+};
+// Texto completo do nível n (1 a 3) de uma melhoria; para os outros itens, o efeito do registro
+function textoNivel(id, n) {
+  const a = AJUDA[id];
+  if (a && a.niveis && a.niveis[n - 1]) return a.niveis[n - 1];
+  const x = POR_ID.get(id);
+  return x ? (x.niveis ? x.niveis[Math.max(0, n - 1)] : x.efeito || '') : '';
+}
+const explicacao = (id) => (AJUDA[id] && AJUDA[id].explica) || '';
+
 /* ---- Duos (spec 6) --------------------------------------------------------- */
 function duo(id, nome, naipes, precisaTexto, efeito) {
   return { id, familia: 'duo', nome, naipes, precisaTexto, efeito, raridade: 'duo', etapa: 'B1' };
@@ -237,9 +305,18 @@ function cartaBloqueadaPorEstado(state, card, player) {
 
 /* Aplica um estado (substitui o que houver do mesmo tipo).
    opcoes: { por } para Marcado; { mais } para Sobrecarregado com +2. */
+/* A mesa esfria: com o baralho vazio e muitas vezes sem ninguém se livrar de cartas
+   (o mesmo critério da IA para "travada", 12 vezes por jogador), nenhum estado novo é
+   aplicado. Sem isso, Gelo Fino e Rasteira podem congelar dois jogadores num ciclo sem fim. */
+function mesaEsfriou(state) {
+  if (!state || !state.stall || (state.deck && state.deck.length > 0)) return false;
+  const ativos = state.players.filter(p => !p.escaped).length;
+  return state.stall.sinceProgress >= 12 * ativos;
+}
 function aplicarEstado(state, player, id, opcoes = {}, E = null) {
   const def = POR_ID.get(id);
   if (!def || def.familia !== 'estado' || !player || player.escaped) return false;
+  if (mesaEsfriou(state)) return false;
   if (!player.estados) player.estados = {};
   let valor;
   if (def.duracao === 'vezes') {
@@ -318,6 +395,7 @@ function copiarCampos(p) {
   if (p.estados) o.estados = JSON.parse(JSON.stringify(p.estados));
   if (p.escudos != null) o.escudos = p.escudos;
   if (p.usedOnce) o.usedOnce = { ...p.usedOnce };
+  if (p.mesaInicial != null) o.mesaInicial = p.mesaInicial;
   return o;
 }
 
@@ -407,6 +485,7 @@ function aposDistribuir(state) {
       p.closed.push(...p.open);
       p.open = [];
     }
+    p.mesaInicial = p.open.length + p.closed.length; // para a vitória limpa
     const cq = nivel(p, 'coracao_quente');
     if (cq) p.escudos = Math.min(3, (p.escudos || 0) + (cq === 1 ? 2 : 3));
     const espiar = nivel(p, 'caco_de_espelho') ? p.closed.length // Caco de Espelho: vê todas
@@ -516,13 +595,20 @@ function aposJogada(state, player, sample, burned, playAgain, E = null) {
 }
 
 /* ---- Recolher ----------------------------------------------------------------
-   Plano de quem recolhe, a partir da ação { seguro, escudoIds }:
+   Plano de quem recolhe, a partir da ação { seguro, escudo, herancaIds }:
    - Seguro de Monte: leva só a metade de cima (arredondada para cima; o monte
-     precisa ter 2 cartas ou mais). No nível III a metade que fica é queimada;
-   - Escudo: gasta 1 para queimar 2 cartas à escolha entre as que vai levar
-     (ou 1, se levar só 1). Com Coração Quente III, gastar tira os seus estados.
+     precisa ter 2 cartas ou mais);
+   - Escudo: gasta 1 para queimar TODAS as cartas dos 2 menores valores entre as que
+     vai levar (Coringa fora). Ex.: três 3, dois 4 e dois 5 → queima os 3 e os 4.
+     Com Coração Quente III, gastar tira os seus estados;
+   - Herança: até 3 cartas à escolha entre as que vai levar (fora as do Escudo).
    estrito (PICKUP_PILE): opção que não vale recusa a ação, sem mexer na mesa.
    tolerante (carta fechada que não serviu): opção que não vale é ignorada. */
+// Escudo: todas as cartas dos 2 menores valores (o Coringa não conta)
+function cartasDoEscudo(cartas) {
+  const valores = [...new Set(cartas.filter(c => !c.isJoker).map(c => c.val))].sort((a, b) => a - b).slice(0, 2);
+  return cartas.filter(c => !c.isJoker && valores.includes(c.val));
+}
 function planoRecolher(state, player, action = {}, tolerante = false) {
   const n = state.discard.length;
   let seguro = !!action.seguro;
@@ -534,13 +620,9 @@ function planoRecolher(state, player, action = {}, tolerante = false) {
   const levar = state.discard.slice(n - k);
   const ficar = state.discard.slice(0, n - k);
   let escudo = [];
-  const ids = Array.isArray(action.escudoIds) ? action.escudoIds : [];
-  if (ids.length) {
-    const unicos = new Set(ids);
-    const cartas = levar.filter(c => unicos.has(c.id));
-    const valido = (player.escudos || 0) > 0 && unicos.size === ids.length
-      && cartas.length === ids.length && ids.length === Math.min(2, levar.length);
-    if (valido) escudo = cartas;
+  if (action.escudo) {
+    const cartas = cartasDoEscudo(levar);
+    if ((player.escudos || 0) > 0 && cartas.length) escudo = cartas;
     else if (!tolerante) return { ok: false };
   }
   // Herança: até 3 cartas das que vai levar, queimadas sem custo (fora as do Escudo)
@@ -704,7 +786,8 @@ const Mods = {
   copiarCampos, prepararJogador,
   // A2: efeitos do andar 1
   usos, podeUsar, usar, maoInicial, reservarExtras, aposDistribuir, queimaExtra, limiteDo7, geloFinoAplica,
-  aposJogada, planoRecolher, executarRecolher, aoRecolherRasteira, redeSalva,
+  aposJogada, cartasDoEscudo, planoRecolher, executarRecolher, aoRecolherRasteira, redeSalva,
+  textoNivel, explicacao, mesaEsfriou, // textos para quem joga; trava contra ciclo sem fim
   // A3: níveis efetivos, traços, bosses e relíquias
   vizinho, nivelEfetivo, nivelDoTraco, modsDeTracos, bossAtivo, ehAlvo, dezSemPoder, limiteDo7Mesa, aoRecolherBoss
 };

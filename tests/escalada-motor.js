@@ -337,22 +337,55 @@ window.EscaladaMotor = (() => {
       const S = mesa(comMods({ coracao_quente: 1 }));
       const eu = P(S, 'eu');
       eu.escudos = 1;
-      eu.hand = cartas(3);
-      S.discard = cartas(4, 5, 13);
-      const [c4, c5] = S.discard;
+      eu.hand = cartas(9);
+      // O exemplo do teste jogado: três 3, dois 4, dois 5 e um K → queima todos os 3 e todos os 4
+      S.discard = [carta(3), carta(3, '♥'), carta(3, '♦'), carta(4), carta(4, '♥'), carta(5), carta(5, '♥'), carta(13)];
       const b = S.burnedCount || 0;
-      ok(!Core.apply(S, 'eu', { type: 'PICKUP_PILE', escudoIds: [c4.id, 'xx'] }).ok && S.discard.length === 3, 'Escudo: carta fora do monte recusa a ação sem mexer na mesa');
-      ok(!Core.apply(S, 'eu', { type: 'PICKUP_PILE', escudoIds: [c4.id] }).ok, 'Escudo: precisa escolher 2 cartas');
-      const r = Core.apply(S, 'eu', { type: 'PICKUP_PILE', escudoIds: [c4.id, c5.id] });
-      ok(r.ok && eu.hand.length === 2 && eu.hand.some(c => c.val === 13) && !eu.hand.some(c => c === c4 || c === c5), 'Escudo: as 2 escolhidas são queimadas');
-      ok(S.burnedCount === b + 2 && eu.escudos === 0, 'Escudo: conta 2 queimadas e gasta 1 escudo');
+      const r = Core.apply(S, 'eu', { type: 'PICKUP_PILE', escudo: true });
+      ok(r.ok && eu.hand.map(c => c.val).sort((x, y) => x - y).join() === '5,5,9,13', 'Escudo: queima TODAS as cartas dos 2 menores valores (os 3 e os 4)', eu.hand.map(c => c.val));
+      ok(S.burnedCount === b + 5 && eu.escudos === 0, 'Escudo: conta 5 queimadas e gasta 1 escudo');
       vez(S, 'eu'); S.discard = cartas(4, 5, 13);
-      ok(!Core.apply(S, 'eu', { type: 'PICKUP_PILE', escudoIds: [S.discard[0].id, S.discard[1].id] }).ok, 'Escudo: sem escudo, recusa');
+      ok(!Core.apply(S, 'eu', { type: 'PICKUP_PILE', escudo: true }).ok && S.discard.length === 3, 'Escudo: sem escudo, recusa sem mexer na mesa');
+      ok(Mods.cartasDoEscudo([carta(16), carta(7), carta(6), carta(6, '♥'), carta(15)]).map(c => c.val).join() === '7,6,6', 'Escudo: o Coringa não conta; o 2 vale 15 (alto)');
 
       const S3 = mesa(comMods({ coracao_quente: 3 }, { estados: { gelado: { vezes: 1 }, desfalcado: { vezes: 2 } } }));
       S3.discard = cartas(4, 5, 13);
-      Core.apply(S3, 'eu', { type: 'PICKUP_PILE', escudoIds: [S3.discard[0].id, S3.discard[1].id] });
+      Core.apply(S3, 'eu', { type: 'PICKUP_PILE', escudo: true });
       ok(Mods.contarEstados(P(S3, 'eu')) === 0, 'Coração Quente III: gastar escudo tira os seus estados');
+    }
+
+    // Escudo queima tudo o que foi recolhido: quem fica sem cartas escapa na hora (o bug da simulação)
+    {
+      const S = mesa({ n: 4, ...comMods({}, { escudos: 1 }) });
+      const eu = P(S, 'eu');
+      S.deck = []; eu.hand = []; eu.open = []; eu.closed = [carta(3)];
+      S.discard = [carta(4), carta(4, '♥'), carta(9)];
+      ok(Core.apply(S, 'eu', { type: 'PLAY_BLIND', cardId: eu.closed[0].id, escudo: true }).ok, 'Escudo que queima tudo: a ação é aceita');
+      // monte com a virada: 4, 4, 9, 3 → o Escudo queima os 3 e os 4; sobra o 9 na mão
+      ok(eu.hand.length === 1 && !eu.escaped, 'Escudo: sobrou carta, segue na partida', eu.hand.map(c => c.val));
+      const S2 = mesa({ n: 4, ...comMods({}, { escudos: 1 }) });
+      const e2 = P(S2, 'eu');
+      S2.deck = []; e2.hand = []; e2.open = []; e2.closed = [carta(3)];
+      S2.discard = [carta(4), carta(4, '♥')];
+      Core.apply(S2, 'eu', { type: 'PLAY_BLIND', cardId: e2.closed[0].id, escudo: true });
+      ok(e2.hand.length === 0 && e2.escaped && S2.escapeOrder.includes('eu') && S2.players[S2.turnIdx].id !== 'eu', 'Escudo queimou tudo o que recolheu: você escapa e a vez passa');
+      const S3 = mesa({ n: 3, ...comMods({}, { escudos: 1 }) });
+      const e3 = P(S3, 'eu');
+      S3.deck = []; e3.hand = []; e3.open = []; e3.closed = [carta(3)];
+      P(S3, 'b2').escaped = true; S3.escapeOrder = ['b2']; P(S3, 'b2').hand = []; P(S3, 'b2').open = []; P(S3, 'b2').closed = [];
+      S3.discard = [carta(4)];
+      Core.apply(S3, 'eu', { type: 'PLAY_BLIND', cardId: e3.closed[0].id, escudo: true });
+      ok(S3.phase === 'GAMEOVER' && S3.loserId === 'b1', 'Escudo queimou tudo e sobrou 1 jogador: a partida acaba', [S3.phase, S3.loserId]);
+    }
+
+    // Vitória limpa: o motor marca quem escapa sem que ninguém mais tenha tirado carta da própria mesa
+    for (const tirou of [false, true]) {
+      const S = mesa(comMods({}));
+      const eu = P(S, 'eu');
+      S.deck = []; eu.hand = cartas(9); eu.open = []; eu.closed = []; S.discard = cartas(4);
+      if (tirou) P(S, 'b1').open.pop();
+      jogar(S, 'eu', [eu.hand[0]]);
+      ok(eu.escaped && S.vitoriaLimpa && S.vitoriaLimpa.eu === !tirou, `Vitória limpa: ${tirou ? 'não vale se alguém tirou carta da mesa' : 'marcada quando ninguém tirou carta da mesa'}`, S.vitoriaLimpa);
     }
 
     // ♥ Seguro de Monte
@@ -380,15 +413,25 @@ window.EscaladaMotor = (() => {
       ok(!Core.apply(S, 'eu', { type: 'PICKUP_PILE', seguro: true }).ok, 'Seguro: monte de 1 carta não divide');
       const S2 = mesa(comMods({ seguro_de_monte: 1, coracao_quente: 1 }));
       S2.discard = cartas(3, 4, 5, 6);
-      ok(!Core.apply(S2, 'eu', { type: 'PICKUP_PILE', seguro: true, escudoIds: [S2.discard[0].id, S2.discard[1].id] }).ok, 'Seguro + Escudo: o escudo só escolhe entre as que vai levar');
       const maoAntes = P(S2, 'eu').hand.length;
       const b2 = S2.burnedCount || 0;
-      ok(Core.apply(S2, 'eu', { type: 'PICKUP_PILE', seguro: true, escudoIds: [S2.discard[2].id, S2.discard[3].id] }).ok
+      ok(Core.apply(S2, 'eu', { type: 'PICKUP_PILE', seguro: true, escudo: true }).ok
         && P(S2, 'eu').hand.length === maoAntes && S2.burnedCount === b2 + 2 && S2.discard.map(c => c.val).join() === '3,4',
-        'Seguro + Escudo: leva as 2 de cima e as queima; as 2 de baixo ficam');
+        'Seguro + Escudo: o escudo só vale entre as que vai levar (5 e 6); as 2 de baixo ficam');
       const S3 = mesa();
       S3.discard = cartas(4, 5, 6, 8);
       ok(Core.apply(S3, 'eu', { type: 'PICKUP_PILE', seguro: true }).ok === false, 'sem a melhoria, pedir Seguro recusa');
+      // Fechada que não serve (o bug do teste jogado): Seguro e Escudo valem no recolher forçado
+      const S4 = mesa(comMods({ seguro_de_monte: 1 }, { escudos: 1 }));
+      const e4 = P(S4, 'eu');
+      e4.hand = []; e4.open = []; e4.closed = [carta(3)];
+      S4.deck = [];
+      S4.discard = [carta(4), carta(4, '♥'), carta(6), carta(9), carta(12), carta(13)];
+      const b4 = S4.burnedCount || 0;
+      ok(Core.apply(S4, 'eu', { type: 'PLAY_BLIND', cardId: e4.closed[0].id, seguro: true, escudo: true }).ok, 'Fechada que não serve: a ação com Seguro e Escudo é aceita');
+      // monte com a virada: 4,4,6,9,Q,K,3 → Seguro leva as 4 de cima (9,Q,K,3); o Escudo queima os 3 e os 9
+      ok(e4.hand.map(c => c.val).sort((x, y) => x - y).join() === '12,13' && S4.burnedCount === b4 + 2 && S4.discard.length === 3,
+        'Fechada que não serve: leva só a metade e o Escudo queima os 2 menores valores', [e4.hand.map(c => c.val), S4.discard.map(c => c.val)]);
     }
 
     // ♥ Rede de Segurança
@@ -542,7 +585,7 @@ window.EscaladaMotor = (() => {
       b1.hand = cartas(3); S.discard = cartas(4, 5, 6, 8, 12, 13);
       vez(S, 'b1');
       const a = AIEngine.decideTurnAction(S, S.turnIdx);
-      ok(a.type === 'PICKUP_PILE' && a.seguro && a.escudoIds && a.escudoIds.length === 2, 'IA: recolhe com Seguro e Escudo', a);
+      ok(a.type === 'PICKUP_PILE' && a.seguro && a.escudo === true, 'IA: recolhe com Seguro e Escudo', a);
       const b = S.burnedCount || 0;
       ok(Core.apply(S, 'b1', a).ok && S.burnedCount > b, 'IA: o motor aceita o Seguro e o Escudo do bot');
       const S2 = mesa({ personas: { b1: 'easy' }, jogadores: { b1: {} } });

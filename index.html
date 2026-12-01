@@ -575,6 +575,7 @@
           <button id="btn-board-game" class="menu-item" type="button"><svg class="ico"><use href="#i-trophy"/></svg><span>Placar</span></button>
           <button id="btn-history-game" class="menu-item" type="button"><svg class="ico"><use href="#i-list"/></svg><span>Jogadas</span></button>
           <button id="btn-rules-game" class="menu-item" type="button"><svg class="ico"><use href="#i-book"/></svg><span>Regras desta mesa</span></button>
+          <button id="btn-powers-game" class="menu-item" type="button" hidden><svg class="ico"><use href="#i-crown"/></svg><span>Seus poderes</span></button>
           <button id="btn-play-side" class="menu-item" type="button"><svg class="ico"><use href="#i-play"/></svg><span>Jogar à direita</span></button>
           <button id="btn-hand-side" class="menu-item" type="button"><svg class="ico"><use href="#i-hand"/></svg><span>Mão à esquerda</span></button>
           <button id="btn-mute-game" class="menu-item" type="button"><svg class="ico"><use href="#i-sound"/></svg><span>Som</span></button>
@@ -677,6 +678,7 @@
               <button class="board-tab active" data-overlay-tab="board" type="button" role="tab" aria-selected="true">Placar</button>
               <button class="board-tab" data-overlay-tab="history" type="button" role="tab" aria-selected="false">Jogadas</button>
               <button class="board-tab" data-overlay-tab="rules" type="button" role="tab" aria-selected="false">Regras</button>
+              <button class="board-tab" data-overlay-tab="powers" type="button" role="tab" aria-selected="false" hidden>Poderes</button>
             </div>
             <button id="btn-board-close" class="btn btn-secondary btn-xs" type="button">Fechar</button>
           </div>
@@ -689,6 +691,10 @@
           </div>
           <div id="overlay-pane-rules" role="tabpanel" hidden>
             <ul id="overlay-rules-list" class="rules-text"></ul>
+          </div>
+          <!-- Escalada: seus poderes explicados, escudos, estados, boss e o que os bots copiaram -->
+          <div id="overlay-pane-powers" role="tabpanel" hidden>
+            <div id="overlay-powers"></div>
           </div>
         </div>
       </div>

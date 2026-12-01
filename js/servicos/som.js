@@ -45,6 +45,70 @@ const SoundEngine = (() => {
     });
   }
 
+  /* Volume igual entre os efeitos: cada um é sintetizado com timbre e frequência próprios,
+     então o mesmo ganho soa mais alto ou mais baixo. AJUSTE multiplica o ganho de cada um
+     para todos chegarem ao mesmo volume percebido (RMS com ponderação K, a curva dos
+     medidores de loudness, na janela de 50 ms mais alta), medido com SoundEngine.medir()
+     no navegador. Para mudar um efeito, meça de novo e copie o "ajuste". */
+  const ALVO_RMS = 0.06; // a mediana dos efeitos antes do ajuste: o volume geral fica o mesmo
+  const AJUSTE = { // medido em 2026-12-01 (antes: de 0,013 no slide a 0,082 no gombra, 16 dB)
+    select: 2.74,
+    slide: 4.14,
+    playCard: 0.78,
+    power2: 0.97,
+    power7: 1.41,
+    burn10: 1.03,
+    jokerSwap: 0.88,
+    reverseOrder: 0.81,
+    pickupPile: 1.08,
+    invalidError: 1.92,
+    gameOver: 0.9,
+    gombra: 0.73,
+    alarm: 1.64,
+    heartbeat: 0.73
+  };
+  let destino = null; // só na medição: a curva K antes da saída
+  function saida(nome) {
+    const g = ctx.createGain();
+    g.gain.value = AJUSTE[nome] != null ? AJUSTE[nome] : 1;
+    g.connect(destino || ctx.destination);
+    return g;
+  }
+  const EFEITOS = { select, slide, playCard, power2, power7, burn10, jokerSwap, reverseOrder, pickupPile, invalidError, gameOver, gombra, alarm, heartbeat };
+  // Renderiza cada efeito fora de tempo real e devolve { nome: { rms, ajuste } } (ajuste = o que deixaria o efeito no ALVO_RMS)
+  async function medir({ semAjuste = false } = {}) {
+    const real = ctx, mudo = muted, salvo = { ...AJUSTE };
+    if (semAjuste) Object.keys(AJUSTE).forEach(k => delete AJUSTE[k]);
+    muted = false;
+    const res = {};
+    try {
+      for (const [nome, fn] of Object.entries(EFEITOS)) {
+        const sr = 44100;
+        const off = new OfflineAudioContext(1, sr * 3, sr);
+        ctx = off;
+        // ponderação K (ITU-R BS.1770): corta os graves (passa-altas em 100 Hz) e realça os agudos (+4 dB acima de 1,5 kHz)
+        const pa = off.createBiquadFilter(); pa.type = 'highpass'; pa.frequency.value = 100; pa.Q.value = 0.5;
+        const pr = off.createBiquadFilter(); pr.type = 'highshelf'; pr.frequency.value = 1500; pr.gain.value = 4;
+        pa.connect(pr); pr.connect(off.destination);
+        destino = pa;
+        fn();
+        const d = (await off.startRendering()).getChannelData(0);
+        const jan = Math.floor(sr * 0.05);
+        let pico = 0;
+        for (let i = 0; i + jan <= d.length; i += Math.floor(jan / 2)) {
+          let soma = 0;
+          for (let j = i; j < i + jan; j++) soma += d[j] * d[j];
+          pico = Math.max(pico, Math.sqrt(soma / jan));
+        }
+        res[nome] = { rms: +pico.toFixed(4), ajuste: pico ? +((AJUSTE[nome] != null ? AJUSTE[nome] : 1) * ALVO_RMS / pico).toFixed(3) : null };
+      }
+    } finally {
+      ctx = real; muted = mudo; destino = null;
+      Object.assign(AJUSTE, salvo);
+    }
+    return res;
+  }
+
   function createNoiseBuffer(durationSec) {
     if (!ctx) return null;
     const sampleRate = ctx.sampleRate;
@@ -70,7 +134,7 @@ const SoundEngine = (() => {
     gain.gain.setValueAtTime(0.12, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(saida('select'));
     osc.start(now);
     osc.stop(now + 0.05);
   }
@@ -79,6 +143,10 @@ const SoundEngine = (() => {
     if (muted) return;
     init();
     if (!ctx) return;
+    somDeslizar('slide');
+  }
+  // O deslizar da carta, com o ajuste de quem chama (o slide sozinho ou a carta jogada)
+  function somDeslizar(nome) {
     const now = ctx.currentTime;
     const noise = ctx.createBufferSource();
     noise.buffer = createNoiseBuffer(0.14);
@@ -93,7 +161,7 @@ const SoundEngine = (() => {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(saida(nome));
     noise.start(now);
   }
 
@@ -101,7 +169,7 @@ const SoundEngine = (() => {
     if (muted) return;
     init();
     if (!ctx) return;
-    slide();
+    somDeslizar('playCard');
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -111,7 +179,7 @@ const SoundEngine = (() => {
     gain.gain.setValueAtTime(0.22, now + 0.04);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(saida('playCard'));
     osc.start(now + 0.04);
     osc.stop(now + 0.15);
   }
@@ -129,7 +197,7 @@ const SoundEngine = (() => {
       gain.gain.setValueAtTime(0.15, now + idx * 0.055);
       gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.22);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(saida('power2'));
       osc.start(now + idx * 0.055);
       osc.stop(now + idx * 0.055 + 0.23);
     });
@@ -152,7 +220,7 @@ const SoundEngine = (() => {
       gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.18);
       osc.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(saida('power7'));
       osc.start(now + idx * 0.11);
       osc.stop(now + idx * 0.11 + 0.19);
     });
@@ -174,7 +242,7 @@ const SoundEngine = (() => {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(saida('burn10'));
     noise.start(now);
   }
 
@@ -191,7 +259,7 @@ const SoundEngine = (() => {
       gain.gain.setValueAtTime(0.15, now + i * 0.045);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.14);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(saida('jokerSwap'));
       osc.start(now + i * 0.045);
       osc.stop(now + i * 0.045 + 0.15);
     });
@@ -211,7 +279,7 @@ const SoundEngine = (() => {
     gain.gain.setValueAtTime(0.18, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(saida('reverseOrder'));
     osc.start(now);
     osc.stop(now + 0.31);
   }
@@ -229,7 +297,7 @@ const SoundEngine = (() => {
       gain.gain.setValueAtTime(0.16, now + i * 0.08);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.16);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(saida('pickupPile'));
       osc.start(now + i * 0.08);
       osc.stop(now + i * 0.08 + 0.17);
     });
@@ -248,7 +316,7 @@ const SoundEngine = (() => {
       gain.gain.setValueAtTime(0.14, now + i * 0.09);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.08);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(saida('invalidError'));
       osc.start(now + i * 0.09);
       osc.stop(now + i * 0.09 + 0.09);
     });
@@ -272,7 +340,7 @@ const SoundEngine = (() => {
       gain.gain.setValueAtTime(0.16, now + n.t);
       gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(saida('gameOver'));
       osc.start(now + n.t);
       osc.stop(now + n.t + n.d + 0.02);
     });
@@ -303,7 +371,7 @@ const SoundEngine = (() => {
       gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
       osc.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(saida('gombra'));
       osc.start(now + n.t);
       osc.stop(now + n.t + n.d + 0.02);
     });
@@ -327,7 +395,7 @@ const SoundEngine = (() => {
         gain.gain.exponentialRampToValueAtTime(0.12, t + 0.005);
         gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.028);
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(saida('alarm'));
         osc.start(t);
         osc.stop(t + 0.03);
       }
@@ -350,7 +418,7 @@ const SoundEngine = (() => {
       gain.gain.exponentialRampToValueAtTime(i % 2 ? 0.35 : 0.5, now + t + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + t + 0.2);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(saida('heartbeat'));
       osc.start(now + t);
       osc.stop(now + t + 0.22);
     });
@@ -370,7 +438,7 @@ const SoundEngine = (() => {
     }
   }
 
-  return { init, toggleMute, updateMuteButtons, select, slide, power2, power7, invalidError, gombra, alarm, heartbeat, playByTag, isReady: () => !!ctx && ctx.state === 'running' };
+  return { init, toggleMute, updateMuteButtons, select, slide, power2, power7, invalidError, gombra, alarm, heartbeat, playByTag, medir, isReady: () => !!ctx && ctx.state === 'running' };
 })();
 
 export { SoundEngine };
