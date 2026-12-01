@@ -14,7 +14,8 @@ const AppConfig = Object.freeze({
   PROTOCOL: 2,
   // Onde o jogo está rodando: 'prod' (GitHub Pages oficial), 'beta' (repositório
   // de testes, endereço termina em -beta) ou 'local' (computador de desenvolvimento).
-  // Beta e local usam salas separadas das oficiais.
+  // Beta e local usam salas separadas das oficiais. A mesma regra está em js/ambiente.js
+  // (marca <html data-env> antes de pintar): mantenha as duas iguais.
   ENV: (() => {
     const h = location.hostname;
     if (/-beta(\/|$)/.test(location.pathname)) return 'beta';

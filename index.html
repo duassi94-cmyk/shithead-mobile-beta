@@ -29,6 +29,7 @@
   <!-- Fontes do visual Taverna (o padrão): baixam junto com o CSS, sem piscar a letra do sistema -->
   <link rel="preload" href="vendor/fontes/big-shoulders-display-900.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="vendor/fontes/barlow-600.woff2" as="font" type="font/woff2" crossorigin />
+  <script src="js/ambiente.js"></script>
   <script src="vendor/peerjs.min.js"></script>
   <script src="vendor/qrcode.min.js"></script>
   <!-- O game.js é carregado pela ponte dos módulos (js/ponte.js); já começa a baixar aqui -->
@@ -144,7 +145,7 @@
       <div class="brand-header">
         <button id="btn-view-back" class="icon-btn" type="button" aria-label="Voltar" hidden><svg class="ico"><use href="#i-back"/></svg></button>
         <div class="brand-title-wrap">
-          <h1>SHITHEAD! <span id="lbl-env-badge" class="env-badge" hidden></span></h1>
+          <h1>SHITHEAD! <span id="lbl-env-badge" class="env-badge"></span></h1>
           <p id="lbl-brand-sub">Jogo de cartas com amigos ou contra bots</p>
         </div>
         <div class="brand-actions">
@@ -210,8 +211,9 @@
                 <svg class="ico"><use href="#i-sliders"/></svg>
               </button>
             </div>
-            <!-- Modo Escalada: só no beta e no computador local (js/escalada-tela.js mostra o botão) -->
-            <button id="btn-escalada" class="hero-btn" type="button" hidden>
+            <!-- Modo Escalada: só no beta e no computador local. Quem mostra é o CSS (html[data-env],
+                 marcado por js/ambiente.js antes de pintar); o escalada-tela.js liga o clique -->
+            <button id="btn-escalada" class="hero-btn" type="button">
               <svg class="ico hero-ico"><use href="#i-crown"/></svg>
               <span><b>Escalada</b><small>Sozinho contra bots cada vez mais fortes · em teste</small></span>
             </button>

@@ -699,6 +699,15 @@
     /* Selo BETA / LOCAL ao lado do nome (versões de teste, com salas separadas) */
     .env-badge { font-size: 0.62rem; letter-spacing: 1px; vertical-align: middle; padding: 2px 7px; border-radius: 99px; background: var(--cyan); color: var(--ink); -webkit-text-fill-color: var(--ink); -webkit-background-clip: border-box; background-clip: border-box; }
     .env-badge[hidden] { display: none; }
+    /* Selo e botão do Escalada decididos antes de pintar (html[data-env], js/ambiente.js):
+       nada aparece depois empurrando a tela. Na oficial, nada disso aparece. */
+    .env-badge:empty::before { content: ''; }
+    html[data-env="beta"] .env-badge:empty::before { content: 'BETA'; }
+    html[data-env="local"] .env-badge:empty::before { content: 'LOCAL'; }
+    html:not([data-env="beta"]):not([data-env="local"]) .env-badge,
+    html:not([data-env="beta"]):not([data-env="local"]) #btn-escalada { display: none; }
+    /* Subtítulo do "Jogar contra bots": reserva 2 linhas (o texto muda depois de carregar) */
+    #lbl-play-bots-sub { display: block; min-height: 2.5em; }
     /* Código da sala: letras maiúsculas espaçadas, fácil de ler em voz alta */
     .room-code-input { text-transform: uppercase; letter-spacing: 3px; font-weight: 700; }
     .room-code-input::placeholder { text-transform: none; letter-spacing: 0; font-weight: 400; }

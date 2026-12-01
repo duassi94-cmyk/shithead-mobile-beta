@@ -23,6 +23,7 @@ const ASSETS = [
   './icons/verso-marca.svg',
   './icons/coringa.svg',
   './js/ponte.js',
+  './js/ambiente.js',
   './js/config.js',
   './js/servicos/armazenamento.js',
   './js/servicos/avatar.js',
