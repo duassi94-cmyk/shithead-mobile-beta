@@ -13,14 +13,33 @@ const SoundEngine = (() => {
   let ctx = null;
   let muted = Store.get('sh_muted') === 'true';
 
+  /* iPhone (Safari 16.4+): a sessão de áudio fica fixa em "ambient", a dos efeitos de jogo.
+     No padrão ("auto"), o iOS escolhe sozinho entre misturar com outros sons e tocar como
+     mídia. Ao trocar de app (ex.: com música tocando) e voltar, ele podia mudar de modo, e o
+     volume dos efeitos mudava junto (relato do iPhone, 2026-12-02). "ambient" mistura com a
+     música da pessoa e respeita a chave de silencioso, como o Web Audio já fazia. */
+  function fixarSessao() {
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'ambient') navigator.audioSession.type = 'ambient'; } catch (e) {}
+  }
+
   function init() {
+    fixarSessao();
     if (!ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) ctx = new AudioCtx();
     }
-    if (ctx && ctx.state === 'suspended') {
+    // 'suspended' (antes do 1º toque) ou 'interrupted' (iOS: ligação, outro app, tela apagada)
+    if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') {
       ctx.resume().catch(() => {});
     }
+  }
+  // Voltando para o navegador: refixa a sessão e retoma o áudio (o iOS pode ter interrompido)
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || !ctx) return;
+      fixarSessao();
+      if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
+    });
   }
 
   function toggleMute() {

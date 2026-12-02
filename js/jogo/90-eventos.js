@@ -402,11 +402,10 @@
     // Libera o áudio no primeiro gesto em qualquer lugar da página (ex.: convidado que
     // entrou pelo link e só rolou a tela). Chrome/Firefox/Safari só aceitam o desbloqueio
     // em pointerup/touchend/click/keydown — o pointerdown de um toque não conta.
+    // Fica sempre ligado: no iPhone, trocar de app ou receber uma ligação interrompe o áudio,
+    // e só um gesto o retoma (sem isso, os sons dos bots ficavam mudos até um toque que tocasse som).
     const AUDIO_UNLOCK_EVENTS = ['pointerup', 'touchend', 'click', 'keydown'];
-    const unlockAudio = () => {
-      SoundEngine.init();
-      if (SoundEngine.isReady()) AUDIO_UNLOCK_EVENTS.forEach(ev => document.removeEventListener(ev, unlockAudio, true));
-    };
+    const unlockAudio = () => { if (!SoundEngine.isReady()) SoundEngine.init(); };
     AUDIO_UNLOCK_EVENTS.forEach(ev => document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
 
     loadSavedSetup();
