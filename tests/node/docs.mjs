@@ -52,6 +52,13 @@ for (const arq of [...arquivos('js', ['.js']), ...arquivos('css', ['.css'])]) {
   if (/^js\/(jogo|escalada-ui)\//.test(arq) && !cab.join(' ').includes('Onde mexer')) problemas.push(`${arq}: o cabeçalho não diz "Onde mexer"`);
 }
 
+// 1b. Telas da Escalada: filhos sempre por anexar()/el() (pulam null); o append do navegador
+// escreve "null" na tela (relato de 2026-12-02, "nullnull" na oferta)
+for (const arq of arquivos('js/escalada-ui', ['.js']).filter(a => !a.endsWith('/base.js'))) {
+  const linhas = lerArquivo(arq).split('\n');
+  linhas.forEach((l, i) => { if (/\.append\(/.test(l.replace(/\/\/.*$/, ''))) problemas.push(`${arq}:${i + 1}: use anexar(pai, ...) em vez de .append( (pula null)`); });
+}
+
 // 2. Caminhos citados
 const DOCS = ['ARQUITETURA.md', 'README.md', 'tests/README.md', ...arquivos('guias', ['.md'])];
 const temDocs = existe('docs/README.md');

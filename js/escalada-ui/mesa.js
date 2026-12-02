@@ -5,7 +5,7 @@
    carta fechada (Seguro, Escudo, Herança, Reflexo). Onde mexer: o que aparece do Escalada
    durante a partida. */
 (() => {
-  const { NOME_VALOR, limpo, el, icone, botao, maiuscula } = window.EscUI;
+  const { NOME_VALOR, limpo, el, anexar, icone, botao, maiuscula } = window.EscUI;
   const ICONE_ESTADO = { marcado: 'i-target', gelado: 'i-frost', desfalcado: 'i-cut', sobrecarregado: 'i-anchor' };
   let coroaArmada = false; // Coroa Gelada pedida para a próxima jogada
   /* ---- Peças na mesa ---------------------------------------------------------------------- */
@@ -184,7 +184,7 @@
       el('b', {}, titulo),
       ...ops.map(o => botao(o.txt, () => { box.remove(); fn(o.acao); }, 'btn btn-secondary w-full')),
       botao('Cancelar', () => box.remove(), 'btn btn-link w-full'));
-    document.getElementById('screen-game').append(box);
+    anexar(document.getElementById('screen-game'), box);
     box.querySelector('button').focus();
   }
 

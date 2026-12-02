@@ -76,6 +76,7 @@ Fica de fora: o desenho (`Mesa`, Preact), o som e as medidas da tela (isso conti
 - `http://localhost:8765/?cena=nome`: uma cena, com um selo embaixo que diz se passou e por quê (também em `window.CENA`). Funciona no celular pela rede e no beta; nunca na oficial.
 - `http://localhost:8765/tests/cenas.html`: o painel roda todas em 4 tamanhos de tela (iPhone em pé e deitado, tablet). `?cenas=a,b` e `?telas=384x740` escolhem quais. O resultado fica em `window.PAINEL`.
 
+Toda cena confere também que nenhuma tela mostra "null", "undefined" ou "NaN".
 O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduzir-relato.md`. Quadros de um vídeo:
 `sh tests/ferramentas/quadros.sh VIDEO saida [início duração]`.
 
@@ -90,6 +91,8 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `escalada-estados` | Escalada: Gelado e 2 escudos junto da mão, no leque e no resumo |
 | `fechada-escudo` | Escalada: virar a fechada pergunta antes de gastar o Escudo |
 | `oferta` | Escalada: oferta de melhoria; tocar só marca, Confirmar embaixo, melhorias ativas à vista |
+| `run-inicio` | Escalada: tela da run antes da 1ª partida, sem melhorias (não pode aparecer "null") |
+| `oferta-primeira` | Escalada: a 1ª oferta, sem melhorias ainda (não pode aparecer "null") |
 | `folha-poderes` | Escalada: aba Poderes como folha; a alça recebe o toque para arrastar |
 
 ## Testes no navegador

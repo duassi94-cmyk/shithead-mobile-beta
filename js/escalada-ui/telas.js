@@ -9,7 +9,7 @@
    Script clássico carregado depois de js/jogo/ (usa startNewMatch, showView, askDialog,
    returnToLobbyScreen, regras salvas). Fluxograma da run: ARQUITETURA.md, seção 6. */
 (() => {
-  const { MODO, ROMANO, limpo, el, icone, botao, maiuscula } = window.EscUI;
+  const { MODO, ROMANO, limpo, el, anexar, icone, botao, maiuscula } = window.EscUI;
   const { listaPoderes, renderPoderes, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, virarFechada, opcoesJogada, desarmarCoroa } = window.EscUI;
   const NOME_RARIDADE = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', mitico: 'Mítico', lendario: 'Lendário', duo: 'Duo' };
   const NOME_NAIPE = { '♠': 'Espadas', '♥': 'Copas', '♦': 'Ouros', '♣': 'Paus' };
@@ -50,7 +50,7 @@
   /* ---- Vidas como velas ------------------------------------------------------------ */
   function velas(r) {
     const box = el('span', { class: 'esc-velas', role: 'img', 'aria-label': `${r.vidas} de ${r.vidasMax} vidas` });
-    for (let i = 0; i < r.vidasMax; i++) box.append(icone('i-life', 'ico' + (i < r.vidas ? '' : ' apagada')));
+    for (let i = 0; i < r.vidasMax; i++) anexar(box, icone('i-life', 'ico' + (i < r.vidas ? '' : ' apagada')));
     return box;
   }
 
@@ -58,13 +58,13 @@
   function renderInicio() {
     const box = document.getElementById('esc-inicio');
     box.textContent = '';
-    box.append(
+    anexar(box, 
       el('h2', { class: 'esc-titulo' }, 'Escalada'),
       el('p', { class: 'esc-intro' }, 'Partidas seguidas contra bots cada vez mais fortes. Ficar por último custa 1 das 3 vidas. A cada 5 partidas vem um boss, e é preciso escapar antes dele. Cada vitória dá uma melhoria, e cada boss vencido, uma relíquia.')
     );
     if (run && run.fim) { run = null; salvar(); }
     if (emAndamento()) {
-      box.append(el('div', { class: 'card-box esc-continuar' },
+      anexar(box, el('div', { class: 'card-box esc-continuar' },
         el('h3', {}, 'Run em andamento'),
         el('p', {}, velas(run), ` Partida ${run.partida} · ${run.pontos} ${run.pontos === 1 ? 'ponto' : 'pontos'} · ${nomeEstilo(run.estilo)}`),
         el('div', { class: 'row gap-6' },
@@ -78,24 +78,24 @@
       const m = Escalada.MODOS[id];
       const pronto = id === 'trilha';
       const rec = Object.entries(meta.recordes).filter(([k]) => k.startsWith(id + '|')).sort((a, b) => b[1].pontos - a[1].pontos)[0];
-      modos.append(el('div', { class: 'esc-modo' + (pronto ? ' ativo' : ' trancado'), role: 'listitem' },
+      anexar(modos, el('div', { class: 'esc-modo' + (pronto ? ' ativo' : ' trancado'), role: 'listitem' },
         el('b', {}, `Modo ${ROMANO[i + 1]} · ${m.nome}`),
         el('small', {}, pronto
           ? (rec ? `Recorde: ${rec[1].pontos} pontos, ${rec[1].bossMaisAlto} ${rec[1].bossMaisAlto === 1 ? 'boss' : 'bosses'}` : 'Sem recorde ainda')
           : (lib.includes(id) ? 'Em construção' : 'Vença o boss 10 no modo anterior'))));
     });
-    box.append(el('h3', { class: 'esc-sub' }, 'Modo'), modos);
+    anexar(box, el('h3', { class: 'esc-sub' }, 'Modo'), modos);
 
     const lista = el('div', { class: 'esc-estilos', role: 'radiogroup', 'aria-label': 'Estilo de regras' });
     const todos = estilos();
     if (!todos.some(e => e.id === estilo)) estilo = 'casa';
     todos.forEach(e => {
-      lista.append(el('button', {
+      anexar(lista, el('button', {
         type: 'button', role: 'radio', 'aria-checked': String(e.id === estilo), class: 'esc-estilo' + (e.id === estilo ? ' sel' : ''),
         on: { click: () => { estilo = e.id; renderInicio(); } }
       }, el('b', {}, e.nome), el('small', {}, e.desc)));
     });
-    box.append(el('h3', { class: 'esc-sub' }, 'Estilo de regras'), lista,
+    anexar(box, el('h3', { class: 'esc-sub' }, 'Estilo de regras'), lista,
       el('p', { class: 'esc-nota' }, 'O estilo fica fixo até o fim da run. O recorde é separado por estilo.'),
       botao(emAndamento() ? 'Começar outra run' : 'Começar run', comecar, 'btn btn-success w-full esc-comecar', 'i-play'));
   }
@@ -143,23 +143,23 @@
     const box = el('div', { class: 'esc-build' });
     const ids = Object.keys(run.build);
     if (!ids.length && !run.reliquias.length) {
-      box.append(el('p', { class: 'esc-nota' }, 'Nenhuma melhoria ainda. Vença uma partida para escolher a primeira.'));
+      anexar(box, el('p', { class: 'esc-nota' }, 'Nenhuma melhoria ainda. Vença uma partida para escolher a primeira.'));
       return box;
     }
     ['♠', '♥', '♦', '♣'].forEach(naipe => {
       const doNaipe = ids.filter(id => Mods.porId(id).naipe === naipe);
       if (!doNaipe.length) return;
-      box.append(el('div', { class: 'esc-naipe' }, el('span', { class: 'esc-naipe-sym', 'aria-label': NOME_NAIPE[naipe] }, naipe),
+      anexar(box, el('div', { class: 'esc-naipe' }, el('span', { class: 'esc-naipe-sym', 'aria-label': NOME_NAIPE[naipe] }, naipe),
         ...doNaipe.map(id => { const d = Mods.porId(id); const n = run.build[id]; return el('span', { class: 'esc-item rar-' + ['', 'comum', 'incomum', 'raro'][n], title: limpo(d.niveis[n - 1]) }, `${d.nome} ${ROMANO[n]}`); })));
     });
     if (run.reliquias.length) {
-      box.append(el('div', { class: 'esc-naipe' }, icone('i-relic'),
+      anexar(box, el('div', { class: 'esc-naipe' }, icone('i-relic'),
         ...run.reliquias.map(id => { const d = Mods.porId(id); return el('span', { class: 'esc-item rar-' + d.raridade, title: limpo(d.efeito) }, d.nome); })));
     }
     // A mesa aprende os seus truques (spec 2): da partida 11, nas partidas comuns
     const copia = Math.floor(ids.length / 3);
     if (nota && run.partida >= Escalada.COPIA_DESDE && !Escalada.ehBoss(run.partida) && copia > 0) {
-      box.append(el('p', { class: 'esc-nota' }, `A mesa aprendeu seus truques: nesta partida, cada bot copia ${copia} das suas melhorias.`));
+      anexar(box, el('p', { class: 'esc-nota' }, `A mesa aprendeu seus truques: nesta partida, cada bot copia ${copia} das suas melhorias.`));
     }
     return box;
   }
@@ -209,9 +209,9 @@
       confirmar.disabled = false;
       confirmar.lastChild.textContent = `Confirmar: ${d.nome}`;
     };
-    opcoes.forEach((x, i) => lista.append(cartaOferta(x, i, tipo, marcar)));
+    opcoes.forEach((x, i) => anexar(lista, cartaOferta(x, i, tipo, marcar)));
     const temBuild = Object.keys(run.build).length || run.reliquias.length;
-    box.append(el('h2', { class: 'esc-titulo' }, titulo), el('p', { class: 'esc-intro' }, intro), lista,
+    anexar(box, el('h2', { class: 'esc-titulo' }, titulo), el('p', { class: 'esc-intro' }, intro), lista,
       temBuild ? el('h3', { class: 'esc-sub' }, 'Suas melhorias ativas') : null,
       temBuild ? listaBuild({ nota: false }) : null,
       el('div', { class: 'esc-oferta-rodape' },
@@ -224,7 +224,7 @@
     box.textContent = '';
     if (!run) { showView('escalada', { replace: true }); return; }
     if (run.fim) { renderFim(box); return; }
-    box.append(cabecalhoRun());
+    anexar(box, cabecalhoRun());
     if (run.ofertaReliquias) {
       const o = run.ofertaReliquias;
       blocoOferta(box, `${Mods.porId(o.boss) ? Mods.porId(o.boss).nome : 'O boss'} foi vencido!`,
@@ -237,7 +237,7 @@
       return;
     }
     const boss = Escalada.ehBoss(run.partida) ? Mods.porId(Escalada.bossDaPartida(run, run.partida)) : null;
-    box.append(
+    anexar(box, 
       proximoBoss() || el('span'),
       el('h3', { class: 'esc-sub' }, 'Sua build'), listaBuild(),
       Object.keys(run.build).length || run.reliquias.length ? el('details', { class: 'esc-detalhes' }, el('summary', {}, 'Como funciona cada poder'), listaPoderes(run)) : null,
@@ -251,7 +251,7 @@
     const chave = `${run.modo}|${run.estilo}`;
     const rec = meta.recordes[chave];
     const novo = rec && rec.semente === run.semente;
-    box.append(el('h2', { class: 'esc-titulo' }, 'Fim da run'),
+    anexar(box, el('h2', { class: 'esc-titulo' }, 'Fim da run'),
       el('p', { class: 'esc-intro' }, `Você chegou à partida ${run.partida} com ${run.pontos} ${run.pontos === 1 ? 'ponto' : 'pontos'} e venceu ${run.bossesVencidos} ${run.bossesVencidos === 1 ? 'boss' : 'bosses'}.`),
       novo ? el('p', { class: 'esc-recorde' }, icone('i-trophy'), ' Novo recorde no estilo ' + nomeEstilo(run.estilo) + '!') : null,
       el('h3', { class: 'esc-sub' }, 'Build final'), listaBuild(),
