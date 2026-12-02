@@ -158,14 +158,12 @@
         const conns = clientConns.slice();
         conns.forEach(c => { c.__kicked = true; });
         clientConns = [];
-        const peer = myPeer;
-        myPeer = null;
+        const peer = Sessao.fecharSala();
         clearTimeout(hostRetryTimer);
         setTimeout(() => {
           conns.forEach(c => { try { c.close(); } catch (e) {} });
           if (peer) { try { peer.destroy(); } catch (e) {} }
         }, 300);
-        roomCode = '';
         setRoomLocked(false);
         Object.keys(guestSecrets).forEach(k => { delete guestSecrets[k]; });
         lobbySlots = lobbySlots.filter(s => s.type === 'bot' || s.id === myPlayerId);
@@ -174,15 +172,7 @@
         renderLobbySlots();
       } else if (!isHost && joinRoomCode) {
         nlog('room_left');
-        joinRoomCode = '';
-        hostLostAt = 0;
-        clearTimeout(reconnectTimer);
-        if (hostConn) { hostConn.__stale = true; try { hostConn.close(); } catch (e) {} }
-        if (myPeer) { try { myPeer.destroy(); } catch (e) {} }
-        hostConn = null;
-        myPeer = null;
-        resetToLocalLobby();
-        setGuestLobbyMode(false);
+        voltarAoModoLocal('saiu');
         setNetStatus('join-net-status', '', 'info');
       }
       showView('home', { replace: true });

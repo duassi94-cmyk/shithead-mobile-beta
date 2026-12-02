@@ -296,12 +296,9 @@ export async function criarBancada({ rede = criarRede(), busca = '', armazenado 
     avisosDeJogada: [],
     eu() { const G = ler('G'); return G && (G.players.find(p => p.id === ler('myPlayerId')) || null); },
     minhaVez() { const G = ler('G'); const me = b.eu(); return !!(G && me && G.phase === 'PLAY' && G.players[G.turnIdx] === me); },
-    papel() {
-      const host = ler('isHost'), conn = ler('hostConn'), codigo = ler('joinRoomCode');
-      if (host) return ler('roomCode') ? 'host' : 'local';
-      if (conn && conn.open) return 'convidado';
-      return codigo ? 'entrando' : 'sem-dono';
-    },
+    papel: () => ler('Sessao.papel()'),
+    // Transições da sessão que deixaram um papel inválido (conferidas a cada transição)
+    sessaoInvalida: [],
 
     /* ---- ajudantes de cenário ---- */
     // Entra num código de sala que não existe e espera o aviso de sala inexistente
@@ -364,6 +361,18 @@ export async function criarBancada({ rede = criarRede(), busca = '', armazenado 
       return fonte.find(c => nucleo.RulesEngine.isCardPlayable(G, c)) || null;
     }
   };
+  // Confere o papel do aparelho depois de cada transição da sessão (js/jogo/05-sessao.js)
+  const Sessao = ler('Sessao');
+  for (const nome of Object.keys(Sessao)) {
+    if (['papel', 'conferir'].includes(nome)) continue;
+    const orig = Sessao[nome];
+    Sessao[nome] = (...a) => {
+      const r = orig(...a);
+      const erro = Sessao.conferir();
+      if (erro) b.sessaoInvalida.push(nome + ': ' + erro);
+      return r;
+    };
+  }
   // Guarda os avisos de jogada inválida (o que o jogador leria na tela)
   g.__anotarAviso = (msg) => b.avisosDeJogada.push(String(msg));
   vm.runInContext('showInvalidWarning = (function (orig) { return function (msg, ...r) { __anotarAviso(msg); return orig.call(this, msg, ...r); }; })(showInvalidWarning)', ctx);

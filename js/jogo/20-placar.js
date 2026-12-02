@@ -258,12 +258,11 @@
       if (currentView === 'home') renderHomeView();
     }
 
-    // Volta a ser o "dono" da própria mesa local (depois de sair/ser removido de uma sala)
+    // Volta a ser o "dono" da própria mesa local (depois de sair/ser removido de uma sala):
+    // larga a sala (Sessao.virarLocal, js/jogo/05-sessao.js) e refaz os lugares da mesa
     function resetToLocalLobby() {
-      isHost = true;
-      pendingSend = null;
+      Sessao.virarLocal();
       if (hostAway) setHostAway(false);
-      myPlayerId = 'local_host';
       const myName = document.getElementById('inp-name').value.trim() || 'Você';
       lobbySlots = [
         { id: 'local_host', name: myName, type: 'human', persona: null, avatar: myCustomAvatar || AvatarModule.getDefaultAvatar('human', null) },
@@ -273,30 +272,26 @@
       renderLobbySlots();
     }
 
+    // Sai da sala de outro (ou da tentativa de entrar) e volta a ser dono da própria mesa
+    function voltarAoModoLocal(motivo) {
+      nlog('local_mode_restored', { motivo, hadConn: !!hostConn });
+      resetToLocalLobby();
+      setGuestLobbyMode(false);
+    }
+
     /* Partida local (bots, tutorial, Escalada) só começa com este aparelho como dono da mesa.
-       Uma tentativa de entrar numa sala que falhou (não encontrada, cheia, trancada, erro de
-       conexão) deixava isHost = false sem conexão nenhuma: a partida local ficava sem dono
-       (bots parados; troca e jogada que não iam a lugar nenhum; "Jogar contra bots" e
-       "Tutorial" sem resposta). Relato do iPhone, 2026-12-01. Aqui volta ao modo local; só
-       recusa (com aviso) se há de fato uma sala online: convidado conectado ao host ou
+       Uma tentativa de entrar numa sala que falhou deixava isHost = false sem conexão nenhuma:
+       a partida local ficava sem dono (bots parados; troca e jogada que não iam a lugar
+       nenhum). Relato do iPhone, 2026-12-01; caso em tests/node/cenarios/sessao.mjs.
+       Recusa (com aviso) só se há de fato uma sala online: convidado conectado ao host ou
        esperando ele voltar. */
     function garantirModoLocal() {
       if (isHost) return true;
-      const conectado = !!(hostConn && hostConn.open && !hostConn.__stale);
-      if (conectado || (joinRoomCode && waitingHostReturn())) {
+      if (Sessao.papel() === 'convidado' || (joinRoomCode && waitingHostReturn())) {
         showInvalidWarning('Você está numa sala online: saia dela para jogar sozinho.');
         return false;
       }
-      nlog('local_mode_restored', { hadConn: !!hostConn });
-      joinRoomCode = '';
-      hostLostAt = 0;
-      clearTimeout(reconnectTimer);
-      if (hostConn) { hostConn.__stale = true; try { hostConn.close(); } catch (e) {} }
-      if (myPeer) { try { myPeer.destroy(); } catch (e) {} }
-      hostConn = null;
-      myPeer = null;
-      resetToLocalLobby();
-      setGuestLobbyMode(false);
+      voltarAoModoLocal('partida_local');
       return true;
     }
 

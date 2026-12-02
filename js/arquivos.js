@@ -10,6 +10,7 @@
 self.ARQUIVOS = self.ARQUIVOS || (() => {
   const JOGO = [
     'js/jogo/00-estado.js',
+    'js/jogo/05-sessao.js',
     'js/jogo/10-reacoes.js',
     'js/jogo/15-limpeza-visual.js',
     'js/jogo/20-placar.js',

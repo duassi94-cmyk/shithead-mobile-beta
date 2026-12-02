@@ -67,7 +67,7 @@
       // refeita). Libera a mão para tentar de novo.
       if (pendingSend && Date.now() - pendingSend.at > 6000) {
         nlog('pending_released', { waitedS: Math.round((Date.now() - pendingSend.at) / 1000) });
-        pendingSend = null;
+        Sessao.liberarEnvio();
         if (G) renderGame();
       }
       const inGameHere = document.getElementById('screen-game').classList.contains('active');
@@ -169,14 +169,12 @@
     const REOPEN_WAITS_S = [3, 5, 10, 15, 20, 30]; // ~80 s: o servidor segura o nome por até ~1 min
     async function createHostRoom(attempt = 0, opts = {}) {
       clearTimeout(hostRetryTimer);
-      if (myPeer) { try { myPeer.destroy(); } catch (e) {} myPeer = null; }
-      isHost = true;
+      Sessao.abrirSala(opts.code || newRoomCode());
       // "Você" só faz sentido na própria tela: online, o host precisa de um nome
       if (!document.getElementById('inp-name').value.trim() && lobbySlots[0].name === 'Você') {
         lobbySlots[0].name = 'Anfitrião';
         renderLobbySlots();
       }
-      roomCode = opts.code || newRoomCode();
       if (attempt === 0 && !opts.resume) {
         sessionRecords = []; renderScoreboard(); // sala nova = sessão nova
         setRoomLocked(false);
@@ -190,7 +188,7 @@
       const code = roomCode;
       const peer = await newPeer(PEER_PREFIX + code);
       if (gen !== peerGen || !isHost || roomCode !== code) { try { peer.destroy(); } catch (e) {} return; }
-      myPeer = peer;
+      Sessao.usarPeer(peer);
 
       myPeer.on('open', () => {
         renderHostInvite();
@@ -355,18 +353,9 @@
         return;
       }
       SoundEngine.init();
-      joinRoomCode = code;
-      isHost = false;
+      Sessao.comecarEntrada(code); // id fixo do aparelho; a conexão antiga vira "velha"
       const resumeBox = document.getElementById('resume-box');
       if (resumeBox) resumeBox.style.display = 'none';
-      // Identificador fixo deste aparelho/navegador: recarregar a página, a tela
-      // apagar ou o navegador fechar a aba não criam um jogador novo — o host
-      // reconhece o aparelho e devolve o mesmo lugar na mesa.
-      myPlayerId = getDeviceId();
-
-      // A conexão antiga vira "velha": o fechamento dela não dispara outra reconexão
-      if (hostConn) hostConn.__stale = true;
-      if (myPeer) { try { myPeer.destroy(); } catch (e) {} myPeer = null; }
       clearTimeout(reconnectTimer);
       setNetStatus('join-net-status', `Conectando à sala ${code}...`, 'info');
       document.getElementById('join-box').style.display = 'flex';
@@ -378,13 +367,13 @@
       const peer = await newPeer();
       // Saiu da sala, ou já tentou entrar de novo, enquanto buscava a retransmissão
       if (gen !== peerGen || isHost || joinRoomCode !== code) { try { peer.destroy(); } catch (e) {} return; }
-      myPeer = peer;
+      Sessao.usarPeer(peer);
 
       peer.on('open', () => {
         if (peer !== myPeer) return;
         nlog('peer_open', { ms: Date.now() - t0, server: peer.options && peer.options.host });
         const conn = peer.connect(PEER_PREFIX + code, CONN_OPTS);
-        hostConn = conn;
+        Sessao.conectando(conn);
         const timeout = setTimeout(() => {
           if (!conn.open && conn === hostConn) {
             nlog('conn_slow', { waitedS: 9, ice: conn.peerConnection ? conn.peerConnection.iceConnectionState : null });
@@ -405,7 +394,7 @@
           clearTimeout(timeout);
           conn.__openedAt = Date.now();
           nlog('conn_open', { ms: Date.now() - t0, attempt: joinAttempts, afterHostLostS: hostLostAt ? Math.round((Date.now() - hostLostAt) / 1000) : undefined });
-          hostLostAt = 0;
+          Sessao.conectou();
           retryCount = 0;
           watchPeerConnection(conn, 'host');
           const myName = document.getElementById('inp-name').value.trim() || 'Jogador';
@@ -457,11 +446,10 @@
           if (gaveUp) {
             nlog('host_gave_up', { waitedS: Math.round((Date.now() - hostLostAt) / 1000) });
             showInvalidWarning('O host não voltou para a sala.');
-            hostLostAt = 0;
           }
-          joinRoomCode = ''; // a sala não existe (mais): tentar de novo é pelo botão Entrar
-          setGuestLobbyMode(false);
-          garantirModoLocal(); // volta a ser dono da própria mesa (senão a partida local fica sem dono)
+          // A sala não existe (mais): volta a ser dono da própria mesa (senão a partida local
+          // fica sem dono). Tentar de novo é pelo botão Entrar.
+          voltarAoModoLocal('sala_inexistente');
           if (gaveUp) {
             G = null;
             showLobbyAfterGame();
@@ -503,9 +491,8 @@
 
     let joinAttempts = 0;
     let lastLostReason = null;
-    // Quando a conexão com o host caiu (0 = conectado). Enquanto durar a espera, o convidado
-    // insiste em voltar, mesmo que o servidor diga que a sala não existe (host recarregando).
-    let hostLostAt = 0;
+    // Enquanto durar a espera (hostLostAt, em 05-sessao.js), o convidado insiste em voltar,
+    // mesmo que o servidor diga que a sala não existe (host recarregando).
     const HOST_RETURN_WAIT_MS = 3 * 60 * 1000;
     function waitingHostReturn() {
       return !!(hostLostAt && joinRoomCode && Date.now() - hostLostAt < HOST_RETURN_WAIT_MS);
@@ -518,9 +505,7 @@
         ice: hostConn && hostConn.peerConnection ? hostConn.peerConnection.iceConnectionState : null });
       NetLog.count('host_lost_' + reason);
       lastLostReason = reason;
-      if (!hostLostAt) hostLostAt = Date.now();
-      pendingSend = null; // a conexão vai ser refeita: a jogada em trânsito se perdeu
-      if (hostConn) hostConn.__stale = true;
+      Sessao.perdeuHost(); // a conexão vai ser refeita: a jogada em trânsito se perdeu
       showInvalidWarning('Conexão com o host perdida. Tentando voltar...');
       setNetStatus('join-net-status', 'Conexão perdida. Tentando voltar à sala...', 'warn');
       clearTimeout(reconnectTimer);
@@ -533,13 +518,8 @@
     function handleVersionMismatch(hostProtocol, hostBuild) {
       nlog('version_mismatch', { mine: AppConfig.PROTOCOL, host: hostProtocol, hostBuild });
       NetLog.count('version_mismatch');
-      clearTimeout(reconnectTimer);
-      if (hostConn) hostConn.__stale = true;
       const code = joinRoomCode;
-      joinRoomCode = '';
-      if (myPeer) { try { myPeer.destroy(); } catch (e) {} }
-      if (gameScreenActive()) G = null;
-      setGuestLobbyMode(false);
+      voltarAoModoLocal('versao_diferente');
       showLobbyAfterGame();
       if (hostProtocol > AppConfig.PROTOCOL) {
         let lastTry = 0;

@@ -6,6 +6,9 @@
 import { criarBancada, criarRede, avancarJuntos } from '../bancada.mjs';
 import { caso, terminar } from './comum.mjs';
 
+// Nenhuma transição deixou um papel inválido (Sessao.conferir, a cada transição)
+const papelValido = (...bs) => bs.flatMap(b => b.sessaoInvalida)[0] || null;
+
 // Começa a partida (troca + prontos), espera a sua vez e joga uma carta pelo botão Jogar
 async function jogarUmaCarta(b) {
   await b.trocarEProntos();
@@ -15,7 +18,7 @@ async function jogarUmaCarta(b) {
     if (!c) { b.clicar('btn-pickup-pile'); await b.avancar(100); continue; } // sem jogada: recolhe e tenta na próxima vez
     b.tocar(c);
     if (!b.ler('selectedHandIds').has(c.id) && !b.ler('selectedOpenIds').has(c.id)) return 'a carta não ficou selecionada';
-    return b.jogar() ? null : 'tocou em Jogar e nada aconteceu (' + (b.avisosDeJogada.at(-1) || 'sem aviso') + ')';
+    return b.jogar() ? papelValido(b) : 'tocou em Jogar e nada aconteceu (' + (b.avisosDeJogada.at(-1) || 'sem aviso') + ')';
   }
   return 'nenhuma carta jogável em 6 vezes';
 }
@@ -54,22 +57,72 @@ await caso('falhou ao entrar → Escalada', async () => {
   return jogarUmaCarta(b);
 });
 
-await caso('convidado numa sala de verdade não abre mesa local', async () => {
+// Host e convidado (duas abas na mesma rede falsa), já na sala
+async function sala() {
   const rede = criarRede();
   const host = await criarBancada({ rede, semente: 11 });
   const conv = await criarBancada({ rede, semente: 22, armazenado: { sh_player_name: 'Convidado' } });
   host.clicar('btn-create-host');
   await avancarJuntos([host, conv], 500);
   const codigo = host.ler('roomCode');
-  if (!codigo) return 'o host não abriu a sala';
+  if (!codigo) throw new Error('o host não abriu a sala');
   conv.ler('joinRoom')(codigo);
+  if (conv.papel() !== 'entrando') throw new Error('convidado começou como ' + conv.papel());
   await avancarJuntos([host, conv], 3000);
-  if (conv.papel() !== 'convidado') return 'convidado ficou como ' + conv.papel();
-  if (host.papel() !== 'host') return 'host ficou como ' + host.papel();
+  if (conv.papel() !== 'convidado') throw new Error('convidado ficou como ' + conv.papel());
+  if (host.papel() !== 'host') throw new Error('host ficou como ' + host.papel());
+  return { host, conv, juntos: (ms) => avancarJuntos([host, conv], ms) };
+}
+
+await caso('convidado numa sala de verdade não abre mesa local', async () => {
+  const { host, conv } = await sala();
   await conv.mesaLocal();
   if (conv.ler('G')) return 'abriu uma mesa local dentro da sala';
   if (!conv.avisosDeJogada.some(m => /sala online/.test(m))) return 'sem o aviso de sair da sala';
-  return null;
+  return papelValido(host, conv);
+});
+
+await caso('convidado sai da sala → mesa local com dono', async () => {
+  const { host, conv, juntos } = await sala();
+  conv.clicar('btn-leave-room');
+  await juntos(500);
+  if (conv.papel() !== 'local') return 'convidado ficou como ' + conv.papel();
+  if (conv.ler('hostConn') || conv.ler('myPeer')) return 'sobrou conexão ou peer';
+  if (conv.ler('myPlayerId') !== 'local_host') return 'id de convidado na mesa local';
+  if (host.ler('clientConns').length) return 'o host não percebeu a saída';
+  await conv.mesaLocal();
+  return conv.ler('G') ? papelValido(host, conv) : 'não abriu a mesa local depois de sair';
+});
+
+await caso('host fecha a sala → convidado volta à mesa local', async () => {
+  const { host, conv, juntos } = await sala();
+  host.ler('leaveRoom')();
+  await juntos(1000);
+  if (host.papel() !== 'local') return 'host ficou como ' + host.papel();
+  if (conv.papel() !== 'local') return 'convidado ficou como ' + conv.papel();
+  return papelValido(host, conv);
+});
+
+await caso('host remove o convidado → convidado volta à mesa local', async () => {
+  const { host, conv, juntos } = await sala();
+  const idConv = conv.ler('myPlayerId');
+  const c = host.ler('clientConns').find(x => x.__playerId === idConv);
+  if (!c) return 'o host não tem a conexão do convidado';
+  host.ler('netSend')(c, { type: 'KICKED' });
+  await juntos(500);
+  if (conv.papel() !== 'local') return 'convidado ficou como ' + conv.papel();
+  return conv.ler('myPeer') ? 'o peer do convidado ficou vivo' : papelValido(host, conv);
+});
+
+await caso('conexão com o host cai → convidado espera e volta sozinho', async () => {
+  const { host, conv, juntos } = await sala();
+  conv.ler('hostConn').close();
+  await juntos(100);
+  if (conv.papel() !== 'entrando') return 'depois da queda ficou como ' + conv.papel();
+  if (!conv.ler('hostLostAt')) return 'não marcou quando o host caiu';
+  await juntos(6000);
+  if (conv.papel() !== 'convidado') return 'não voltou para a sala (' + conv.papel() + ')';
+  return conv.ler('hostLostAt') ? 'continuou marcando o host como perdido' : papelValido(host, conv);
 });
 
 terminar('cenarios/sessao');

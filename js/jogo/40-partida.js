@@ -285,7 +285,7 @@
     function resumeHostMatch(d) {
       document.getElementById('resume-box').style.display = 'none';
       SoundEngine.init();
-      isHost = true;
+      Sessao.retomarComoDono();
       lobbySlots = d.lobbySlots;
       Object.keys(guestSecrets).forEach(k => { delete guestSecrets[k]; });
       Object.assign(guestSecrets, d.guestSecrets || {});
@@ -487,7 +487,7 @@
         if (turnAction) {
           const busy = guestBusyText();
           if (busy) { showInvalidWarning(busy); return; }
-          pendingSend = { at: Date.now(), tc: G ? (G.turnCounter || 0) : 0 };
+          Sessao.marcarEnvio(G ? (G.turnCounter || 0) : 0);
         }
         // tc: a vez em que a jogada foi feita. O host descarta se a mesa já mudou.
         netSend(hostConn, { type: 'ACTION', playerId: myPlayerId, action: { ...action, tc: G ? (G.turnCounter || 0) : 0 } });

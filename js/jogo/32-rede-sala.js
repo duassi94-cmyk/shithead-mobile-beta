@@ -250,10 +250,7 @@
       } else if (data.type === 'ROOM_LOCKED') {
         nlog('room_locked');
         setNetStatus('join-net-status', 'A sala está trancada pelo host. Peça para ele destrancar e tente de novo.', 'error');
-        joinRoomCode = '';
-        if (hostConn) hostConn.__stale = true;
-        setGuestLobbyMode(false);
-        garantirModoLocal(); // não entrou: volta a ser dono da própria mesa
+        voltarAoModoLocal('sala_trancada'); // não entrou: volta a ser dono da própria mesa
         if (currentView === 'room') showView('home', { replace: true });
       } else if (data.type === 'LOBBY_LOCK') {
         const el = document.getElementById('join-net-status');
@@ -276,7 +273,7 @@
         // Resposta à jogada enviada: a vez andou, ou o host recusou (mesa já tinha mudado)
         if (pendingSend && (data.rejected || (state.turnCounter || 0) !== pendingSend.tc || state.phase !== 'PLAY')) {
           if (data.rejected) showInvalidWarning('A mesa mudou antes da sua jogada chegar. Confira e jogue de novo.');
-          pendingSend = null;
+          Sessao.liberarEnvio();
         }
         if (hostAway) setHostAway(false);
         // Cronômetro: o host manda quanto falta; aqui conta no relógio deste aparelho
@@ -303,31 +300,19 @@
         showReaction(sanitizeId(data.playerId), data.emoji, sanitizeId(data.target));
       } else if (data.type === 'KICKED') {
         nlog('kicked');
-        joinRoomCode = '';
-        if (hostConn) hostConn.__stale = true;
-        resetToLocalLobby();
+        voltarAoModoLocal('removido');
         setNetStatus('join-net-status', 'O host removeu você da sala.', 'error');
-        setGuestLobbyMode(false);
         showLobbyAfterGame();
       } else if (data.type === 'ROOM_CLOSED') {
         // O host fechou a sala (botão "Fechar sala")
         nlog('room_closed_by_host');
-        joinRoomCode = '';
-        hostLostAt = 0;
-        clearTimeout(reconnectTimer);
-        if (hostConn) hostConn.__stale = true;
-        if (myPeer) { try { myPeer.destroy(); } catch (e) {} }
-        resetToLocalLobby();
-        setGuestLobbyMode(false);
+        voltarAoModoLocal('sala_fechada');
         setNetStatus('join-net-status', 'O host fechou a sala.', 'warn');
         showLobbyAfterGame();
       } else if (data.type === 'ROOM_FULL') {
         nlog('room_full');
         setNetStatus('join-net-status', 'A sala está cheia (6 jogadores).', 'error');
-        joinRoomCode = '';
-        if (hostConn) hostConn.__stale = true;
-        setGuestLobbyMode(false);
-        garantirModoLocal(); // não entrou: volta a ser dono da própria mesa
+        voltarAoModoLocal('sala_cheia'); // não entrou: volta a ser dono da própria mesa
         if (currentView === 'room') showView('home', { replace: true });
       }
     }

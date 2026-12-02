@@ -9,12 +9,8 @@
     /* ==========================================================================
        7. CONTROLADOR DE ESTADO E INTERFACE (GameApp)
        ========================================================================== */
-    let myPeer = null;
-    let isHost = true;
-    let hostConn = null;
+    // isHost, myPlayerId, roomCode, myPeer, hostConn, pendingSend: js/jogo/05-sessao.js
     let clientConns = [];
-    let myPlayerId = 'local_host';
-    let roomCode = '';
     let myCustomAvatar = Store.get('sh_player_avatar') || null;
 
     let lobbySlots = [
@@ -28,10 +24,7 @@
     let selectedHandIds = new Set();
     let selectedOpenIds = new Set();
     let swapHandId = null;
-    /* Convidado: jogada enviada ao host e ainda sem resposta ({ at, tc }). Enquanto isso a mão
-       fica travada: se o host saiu do app, a jogada espera na fila e trocar de carta na tela
-       não mudaria nada (era o "dama forçada"). hostAway: o host parou de dar sinal. */
-    let pendingSend = null;
+    // Convidado: o host parou de dar sinal (a jogada em trânsito, pendingSend, fica em 05-sessao.js)
     let hostAway = false;
     const HOST_AWAY_MS = 6000; // o host avisa a cada 2,5 s
     const TURN_ACTIONS = ['PLAY_CARDS', 'PICKUP_PILE', 'PLAY_BLIND', 'PASS_TURN'];

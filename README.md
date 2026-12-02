@@ -95,7 +95,7 @@ Site estático, **sem etapa de build**: os arquivos do repositório são os que 
 index.html                        a página (o jogo carrega pela js/ponte.js)
 js/ponte.js                       entrega os módulos ES aos scripts clássicos e põe o jogo na página
 js/arquivos.js                    LISTA ÚNICA dos scripts do jogo, na ordem (página, ponte e sw.js leem dela)
-js/jogo/                          tela, rede e fluxo da partida, em 15 scripts clássicos por assunto
+js/jogo/                          tela, rede e fluxo da partida, em 16 scripts clássicos por assunto
                                   (estado, reações, placar, rede, partida, toque, desenho, tutorial,
                                   telas de entrada, regras, painéis e, por último, os eventos)
 js/nucleo/                        regras, motor da partida, sorteio com semente, histórico (puros)
@@ -122,6 +122,7 @@ sw.js, manifest.json, icons/      modo offline e instalação
 | o que aparece na mesa | `js/jogo/60-desenho.js` (cálculo) e `js/mesa/componentes.js` (peças) |
 | toque, arrastar e seleção de cartas | `js/jogo/50-toque.js` |
 | o que acontece em volta de uma jogada (som, animação, vez dos bots) | `js/jogo/40-partida.js` e `js/mesa/efeitos.js` |
+| o papel do aparelho (local, host, convidado) ao entrar, sair, cair | `js/jogo/05-sessao.js` (só ele escreve `isHost`, `hostConn`...) |
 | salas, conexão e o que cada aparelho vê | `js/jogo/30-rede-conexao.js`, `31-rede-host.js`, `32-rede-sala.js` |
 | telas de entrada, regras, ajustes | `js/jogo/80-telas.js`, `81-regras-ui.js`, `82-paineis.js` |
 | um botão (o que ele faz) | `js/jogo/90-eventos.js` |
@@ -133,7 +134,8 @@ sw.js, manifest.json, icons/      modo offline e instalação
 | Escalada: telas da run, aba Poderes, peças na mesa | `js/escalada-ui/telas.js`, `poderes.js`, `mesa.js` |
 | um arquivo novo de script do jogo | entra só na lista de `js/arquivos.js`, na posição certa |
 
-Cada arquivo começa com um comentário dizendo o que faz e onde mexer.
+Cada arquivo começa com um comentário dizendo o que faz e onde mexer. Quem escreve e quem lê cada
+variável compartilhada de `js/jogo/`: [`guias/mapa-do-estado.md`](guias/mapa-do-estado.md) (gerado do código).
 
 **Rodar localmente:**
 
