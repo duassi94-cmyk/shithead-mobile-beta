@@ -87,7 +87,31 @@ await caso('host com a sala aberta não começa a Escalada', async () => {
   await host.partidaEscalada();
   const G = host.ler('G');
   if (G && G.mode === 'escalada') return 'começou a Escalada com a sala aberta';
+  if (!host.avisosDeJogada.some(m => /Feche a sala/.test(m))) return 'não avisou que a sala está aberta';
   return host.papel() === 'host' ? papelValido(host, conv) : 'host ficou como ' + host.papel();
+});
+
+await caso('criar sala no meio de uma entrada larga a entrada', async () => {
+  const rede = criarRede();
+  const b = await criarBancada({ rede });
+  b.ler('joinRoom')('XKR7W');
+  if (b.papel() !== 'entrando') return 'não começou a entrar';
+  b.clicar('btn-create-host');
+  await b.avancar(3000);
+  if (b.papel() !== 'host') return 'ficou como ' + b.papel();
+  if (b.ler('myPlayerId') !== 'local_host' || b.ler('joinRoomCode') || b.ler('hostConn')) return 'host com sobra de convidado';
+  return papelValido(b);
+});
+
+await caso('host com versão nova → convidado volta ao local e recarrega pelo link da sala', async () => {
+  const { host, conv, juntos } = await sala();
+  const codigo = host.ler('roomCode');
+  const c = host.ler('clientConns')[0];
+  host.ler('netSend')(c, { type: 'UPDATE_REQUIRED', protocol: host.ler('AppConfig').PROTOCOL + 1, build: 'nova' });
+  await juntos(2000);
+  if (conv.papel() !== 'local') return 'convidado ficou como ' + conv.papel();
+  if (!conv.navegacoes.some(u => u.includes('sala=' + codigo))) return 'não recarregou pelo link da sala: ' + JSON.stringify(conv.navegacoes);
+  return papelValido(host, conv);
 });
 
 await caso('convidado sai da sala → mesa local com dono', async () => {

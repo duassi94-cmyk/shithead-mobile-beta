@@ -32,6 +32,7 @@ valor pode mudar. **Sessão** (papel do aparelho): só as transições de `Sessa
 | `hostConn` · sessão | jogo/05-sessao | — | jogo/10-reacoes, jogo/20-placar, jogo/31-rede-host, jogo/32-rede-sala, jogo/40-partida, jogo/90-eventos |
 | `joinRoomCode` · sessão | jogo/05-sessao | — | jogo/20-placar, jogo/30-rede-conexao, jogo/31-rede-host, jogo/32-rede-sala, jogo/60-desenho, jogo/80-telas, jogo/90-eventos |
 | `hostLostAt` · sessão | jogo/05-sessao | — | jogo/31-rede-host |
+| `guestJoinedRoom` · sessão | jogo/05-sessao | — | jogo/60-desenho, jogo/80-telas |
 | `pendingSend` · sessão | jogo/05-sessao | — | jogo/00-estado, jogo/31-rede-host, jogo/32-rede-sala, jogo/60-desenho |
 | `Sessao` (const) | jogo/05-sessao | — | jogo/20-placar, jogo/31-rede-host, jogo/32-rede-sala, jogo/40-partida, jogo/80-telas |
 | `lastReactionAt` | jogo/10-reacoes | — | — |
@@ -53,7 +54,6 @@ valor pode mudar. **Sessão** (papel do aparelho): só as transições de `Sessa
 | `CONN_OPTS` (const) | jogo/30-rede-conexao | — | jogo/31-rede-host |
 | `peerGen` | jogo/30-rede-conexao | jogo/31-rede-host | — |
 | `wakeLock` | jogo/30-rede-conexao | jogo/31-rede-host | — |
-| `guestJoinedRoom` | jogo/30-rede-conexao | jogo/31-rede-host | jogo/60-desenho, jogo/80-telas |
 | `reconnectTimer` | jogo/30-rede-conexao | jogo/31-rede-host | jogo/05-sessao |
 | `NET_CHUNK` (const) | jogo/30-rede-conexao | — | — |
 | `NET_MAX_BYTES` (const) | jogo/30-rede-conexao | — | — |

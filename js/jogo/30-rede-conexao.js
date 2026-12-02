@@ -31,7 +31,6 @@
       return id ? new Peer(id, options) : new Peer(options);
     }
     let wakeLock = null;
-    let guestJoinedRoom = ''; // sala em que o convidado entrou de fato (conexão aberta)
     let reconnectTimer = null;
 
     /* ---- Envio confiável -------------------------------------------------------

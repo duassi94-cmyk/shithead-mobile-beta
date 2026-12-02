@@ -22,10 +22,24 @@
     let hostConn = null;          // convidado: conexão com o host
     let joinRoomCode = '';        // convidado: sala em que está ou está tentando entrar
     let hostLostAt = 0;           // convidado: quando a conexão com o host caiu (0 = conectado)
+    let guestJoinedRoom = '';     // convidado: sala em que entrou de fato (o host aceitou a conexão)
     /* Convidado: jogada enviada ao host e ainda sem resposta ({ at, tc }). Enquanto isso a mão
        fica travada: se o host saiu do app, a jogada espera na fila e trocar de carta na tela
        não mudaria nada (era o "dama forçada"). */
     let pendingSend = null;
+
+    // Larga a sala de outro (conexão, espera, jogada em trânsito) e volta a ser dono da mesa
+    function largarSalaDeOutro() {
+      joinRoomCode = '';
+      guestJoinedRoom = '';
+      hostLostAt = 0;
+      clearTimeout(reconnectTimer);
+      if (hostConn) { hostConn.__stale = true; try { hostConn.close(); } catch (e) {} }
+      hostConn = null;
+      isHost = true;
+      pendingSend = null;
+      myPlayerId = 'local_host';
+    }
 
     const Sessao = {
       /* 'local' | 'host' | 'entrando' | 'convidado'; 'sem-dono' é um estado inválido
@@ -39,21 +53,16 @@
       // Volta a ser dono da própria mesa: larga a sala de outro (conexão, peer, espera).
       // Só resetToLocalLobby (js/jogo/20-placar.js) chama: ela também refaz os lugares da mesa.
       virarLocal() {
-        joinRoomCode = '';
-        hostLostAt = 0;
-        clearTimeout(reconnectTimer);
-        if (hostConn) { hostConn.__stale = true; try { hostConn.close(); } catch (e) {} }
+        largarSalaDeOutro();
         if (myPeer) { try { myPeer.destroy(); } catch (e) {} }
-        hostConn = null;
         myPeer = null;
-        isHost = true;
-        pendingSend = null;
-        myPlayerId = 'local_host';
       },
 
-      // Host: abre (ou reabre, na retomada) a sala com este código. O peer antigo é destruído.
+      // Host: abre (ou reabre, na retomada) a sala com este código. O peer antigo é destruído;
+      // uma entrada em andamento na sala de outro é abandonada (não dá para ser host e convidado).
       abrirSala(codigo) {
         if (myPeer) { try { myPeer.destroy(); } catch (e) {} myPeer = null; }
+        if (!isHost) largarSalaDeOutro();
         isHost = true;
         roomCode = codigo;
       },
@@ -83,6 +92,8 @@
       conectando(conn) { hostConn = conn; },
       // Convidado: a conexão com o host abriu
       conectou() { hostLostAt = 0; },
+      // Convidado: o JOIN foi enviado e a sala está de pé (para inRoom e o código na mesa)
+      entrouNaSala(codigo) { guestJoinedRoom = codigo; },
       // Convidado: a conexão com o host caiu; a jogada em trânsito se perdeu
       perdeuHost() {
         if (!hostLostAt) hostLostAt = Date.now();

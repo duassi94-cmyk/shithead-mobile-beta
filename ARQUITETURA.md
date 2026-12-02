@@ -82,7 +82,7 @@ flowchart TD
 ## 3. Sessão e rede (papel do aparelho)
 
 Só as transições de `Sessao` (`js/jogo/05-sessao.js`) mudam `isHost`, `myPlayerId`, `roomCode`, `myPeer`,
-`hostConn`, `joinRoomCode`, `hostLostAt` e `pendingSend`. `Sessao.papel()` diz o papel; `Sessao.conferir()`
+`hostConn`, `joinRoomCode`, `hostLostAt`, `guestJoinedRoom` e `pendingSend`. `Sessao.papel()` diz o papel; `Sessao.conferir()`
 diz se ele é válido (a bancada de testes confere a cada transição).
 
 ```mermaid
@@ -98,7 +98,8 @@ stateDiagram-v2
 ```
 
 - Toda volta ao local passa por `voltarAoModoLocal` → `resetToLocalLobby` (`js/jogo/20-placar.js`) → `Sessao.virarLocal`: larga conexão, peer e espera, e refaz os lugares da mesa.
-- Partida local (bots, tutorial, Escalada) começa por `garantirModoLocal`: dentro de uma sala online de verdade, recusa com aviso.
+- Partida local (bots, tutorial, Escalada) começa por `garantirModoLocal`: dentro de uma sala online de verdade, recusa com aviso. Bots e Escalada também recusam com a própria sala aberta (`avisarSalaAberta`, `js/jogo/80-telas.js`).
+- Criar sala no meio de uma entrada abandona a entrada (`Sessao.abrirSala`).
 - Mensagens: o host trata em `handleHostReceive`, o convidado em `handleClientReceive` (`js/jogo/32-rede-sala.js`); tudo que chega passa por `js/rede/sanitizar.js`. Mensagens grandes são partidas em pedaços por `netSend`/`netReceive` (`js/jogo/30-rede-conexao.js`).
 
 ## 4. O motor por dentro

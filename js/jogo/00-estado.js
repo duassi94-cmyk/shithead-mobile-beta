@@ -9,7 +9,7 @@
     /* ==========================================================================
        7. CONTROLADOR DE ESTADO E INTERFACE (GameApp)
        ========================================================================== */
-    // isHost, myPlayerId, roomCode, myPeer, hostConn, pendingSend: js/jogo/05-sessao.js
+    // isHost, myPlayerId, roomCode, myPeer, hostConn, joinRoomCode, guestJoinedRoom, pendingSend: js/jogo/05-sessao.js
     let clientConns = [];
     let myCustomAvatar = Store.get('sh_player_avatar') || null;
 

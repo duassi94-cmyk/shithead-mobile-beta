@@ -3,7 +3,7 @@
 Veja antes o diagrama 3 de `ARQUITETURA.md` (papel do aparelho).
 
 **Arquivos:**
-- `js/jogo/05-sessao.js`: o papel (local, host, entrando, convidado). **Só aqui** se escrevem `isHost`, `myPlayerId`, `roomCode`, `myPeer`, `hostConn`, `joinRoomCode`, `hostLostAt` e `pendingSend`. Mudança de papel = uma transição de `Sessao` (crie uma, se precisar).
+- `js/jogo/05-sessao.js`: o papel (local, host, entrando, convidado). **Só aqui** se escrevem `isHost`, `myPlayerId`, `roomCode`, `myPeer`, `hostConn`, `joinRoomCode`, `hostLostAt`, `guestJoinedRoom` e `pendingSend`. Mudança de papel = uma transição de `Sessao` (crie uma, se precisar).
 - `js/jogo/20-placar.js`: `resetToLocalLobby`, `voltarAoModoLocal`, `garantirModoLocal` (voltar a ser dono da própria mesa).
 - `js/jogo/30-rede-conexao.js`: PeerJS (`newPeer`), envio em pedaços (`netSend`/`netReceive`), qualidade da ligação.
 - `js/jogo/31-rede-host.js`: abrir a sala (`createHostRoom`), entrar (`joinRoom`), queda e espera do host (`handleHostLost`).

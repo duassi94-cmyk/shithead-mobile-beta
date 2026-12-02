@@ -21,6 +21,12 @@
     function inRoom() {
       return isHost ? !!roomCode : (!!joinRoomCode && guestJoinedRoom === joinRoomCode);
     }
+    // Partida sozinho com uma sala online aberta: avisa e devolve true (quem chama não começa)
+    function avisarSalaAberta() {
+      if (!inRoom()) return false;
+      showInvalidWarning(isHost ? 'Feche a sala para jogar sozinho.' : 'Você está numa sala online: saia dela para jogar sozinho.');
+      return true;
+    }
     const gameScreenActive = () => document.getElementById('screen-game').classList.contains('active');
 
     function showView(name, { push = true, replace = false } = {}) {
@@ -144,7 +150,7 @@
 
     // Jogar contra bots: começa na hora, com os lugares e as regras guardados
     document.getElementById('btn-play-bots').addEventListener('click', () => {
-      if (!garantirModoLocal() || inRoom()) return;
+      if (!garantirModoLocal() || avisarSalaAberta()) return;
       SoundEngine.init();
       while (lobbySlots.length < 3) document.getElementById('btn-add-bot').click();
       startNewMatch(false, 'normal');

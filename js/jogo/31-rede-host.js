@@ -406,7 +406,7 @@
           lastHostPingAt = Date.now();
           setNetStatus('join-net-status', `✔ Na sala ${code}! Aguardando o host começar.`, 'ok');
           setGuestLobbyMode(true);
-          guestJoinedRoom = code;
+          Sessao.entrouNaSala(code);
           if (!gameScreenActive() && currentView !== 'room') showView('room', { replace: currentView === 'invite' });
         });
         conn.on('data', (d) => { if (!conn.__stale) netReceive(conn, d, handleClientReceive); });

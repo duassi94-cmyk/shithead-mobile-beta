@@ -249,7 +249,7 @@
   function jogar() {
     if (!run || run.fim || run.oferta || run.ofertaReliquias) return;
     // partida só com este aparelho como dono da mesa e fora de uma sala aberta (igual ao "Jogar contra bots")
-    if (!garantirModoLocal() || inRoom()) return;
+    if (!garantirModoLocal() || avisarSalaAberta()) return;
     desarmarCoroa();
     const m = Escalada.montarPartida(run, { euId: myPlayerId, avatarEu: lobbySlots[0] && lobbySlots[0].avatar });
     startNewMatch(false, 'escalada', { rules: m.rules, slots: m.slots, seed: m.seed, escalada: m.escalada });

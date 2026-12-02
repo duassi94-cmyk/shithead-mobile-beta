@@ -8,7 +8,7 @@ import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { RAIZ, lerArquivo } from './comum.mjs';
 
-const SESSAO = ['isHost', 'myPlayerId', 'roomCode', 'myPeer', 'hostConn', 'joinRoomCode', 'hostLostAt', 'pendingSend'];
+const SESSAO = ['isHost', 'myPlayerId', 'roomCode', 'myPeer', 'hostConn', 'joinRoomCode', 'hostLostAt', 'guestJoinedRoom', 'pendingSend'];
 const DONO_SESSAO = 'js/jogo/05-sessao.js';
 const MAPA = 'guias/mapa-do-estado.md';
 

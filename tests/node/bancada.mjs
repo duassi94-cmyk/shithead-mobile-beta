@@ -251,9 +251,10 @@ export async function criarBancada({ rede = criarRede(), busca = '', armazenado 
   }`, ctx)(relogio.agora);
   g.Math.random = aleatorio;
   const avisos = [];
+  const navegacoes = []; // location.replace/assign pedidos pelo jogo (ex.: recarregar para atualizar)
   Object.assign(g, {
     self: g, window: g, globalThis: g, top: g, parent: g, Date: DataFalsa,
-    location: { hostname: 'localhost', pathname: '/', search: busca, hash: '', href: 'http://localhost/' + busca, origin: 'http://localhost', protocol: 'http:', host: 'localhost', reload() {}, replace() {}, assign() {} },
+    location: { hostname: 'localhost', pathname: '/', search: busca, hash: '', href: 'http://localhost/' + busca, origin: 'http://localhost', protocol: 'http:', host: 'localhost', reload() {}, replace: (u) => navegacoes.push(String(u)), assign: (u) => navegacoes.push(String(u)) },
     document: documento, navigator: { userAgent: 'bancada', language: 'pt-BR', onLine: true, maxTouchPoints: 5, vibrate: () => true, clipboard: { writeText: () => Promise.resolve() }, share: undefined, serviceWorker: undefined, wakeLock: undefined },
     localStorage: armazenamentoWeb, sessionStorage: armazenamentoWeb, indexedDB: undefined,
     innerWidth: largura, innerHeight: altura, devicePixelRatio: 2, visualViewport: null,
@@ -285,7 +286,7 @@ export async function criarBancada({ rede = criarRede(), busca = '', armazenado 
 
   const ler = (expr) => vm.runInContext(expr, ctx);
   const b = {
-    g, ctx, rede, erros, avisos, loja, relogio, el: (id) => documento.getElementById(id), ler,
+    g, ctx, rede, erros, avisos, navegacoes, loja, relogio, el: (id) => documento.getElementById(id), ler,
     avancar: (ms = 0) => relogio.avancar(ms, registrarErro),
     clicar(id) { documento.getElementById(id).click(); return b; },
     // avisos de jogada inválida (showInvalidWarning) desde o começo
