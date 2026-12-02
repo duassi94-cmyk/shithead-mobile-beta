@@ -5,14 +5,67 @@ import { Store } from './armazenamento.js';
 import { NetLog } from './netlog.js';
 
 /* ==========================================================================
-   4. MOTOR DE EFEITOS SONOROS WEB AUDIO (SoundEngine)
+   4. MOTOR DE EFEITOS SONOROS WEB AUDIO (SoundEngine): O ÚNICO DONO DO ÁUDIO
    Sons sintetizados na hora (Web Audio, sem arquivos), desbloqueados no 1º toque, com
-   botão de silenciar (sh_sound). Onde mexer: o som de cada momento (select, power2...,
-   playByTag) e o volume de cada um.
+   botão de silenciar (sh_muted). Só este arquivo cria o áudio, liga os sons ao alto-falante
+   e mexe no volume (tests/node/audio.mjs falha se outro arquivo tocar no áudio).
+   Caminho de todo som:  efeito → saida(nome) [ajuste do efeito] → mestre [VOLUME] →
+                          limitador → alto-falante
+   - o mestre é o único volume geral e é conferido a cada som (garantir);
+   - o limitador segura os picos quando vários sons tocam juntos (sem passar do máximo, o
+     celular não abaixa o som sozinho);
+   - cada som se desliga do mestre quando acaba (vozes): numa partida longa o áudio não
+     acumula milhares de ligações (o volume abaixava durante a partida no Android, 2026-12-02);
+   - o áudio interrompido (outro app, ligação, tela apagada) volta no próximo som ou toque.
+   Onde mexer: o som de cada momento (EFEITOS), o ajuste de cada um (AJUSTE), o VOLUME geral.
+   Medir: SoundEngine.medir() (cada efeito, fora de tempo real) e SoundEngine.medirSessao()
+   (volume ao longo de uma sessão, em tempo real; cena som-volume).
    ========================================================================== */
 const SoundEngine = (() => {
-  let ctx = null;
+  let ctx = null;        // o AudioContext do jogo (um só)
+  let mestre = null;     // volume geral
+  let limitador = null;  // segura os picos antes do alto-falante
+  let vozes = 0;         // sons ligados ao mestre agora (diagnóstico)
+  let correcoes = 0;     // vezes que o volume geral precisou ser reposto (diagnóstico)
   let muted = Store.get('sh_muted') === 'true';
+  const VOLUME = 1;      // volume geral (os efeitos já vêm equalizados pelo AJUSTE)
+  const VIDA_DA_VOZ_MS = 4000; // o som mais longo (alarme) dura ~1,3 s; depois disso, desliga
+
+  // Cria o áudio e o caminho fixo até o alto-falante (mestre → limitador → saída)
+  function criarAudio() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    ctx = new AudioCtx();
+    mestre = ctx.createGain();
+    mestre.gain.value = VOLUME;
+    limitador = ctx.createDynamicsCompressor();
+    // limitador: só age acima de −3 dB (os efeitos ficam por volta de −25 dB)
+    limitador.threshold.value = -3;
+    limitador.knee.value = 0;
+    limitador.ratio.value = 20;
+    limitador.attack.value = 0.002;
+    limitador.release.value = 0.12;
+    mestre.connect(limitador);
+    limitador.connect(ctx.destination);
+    // Diagnóstico: cada mudança do áudio vai para o log de conexão (o mesmo do botão
+    // "Baixar log"), para um relato do celular já trazer o que aconteceu com o som
+    anotar('audio_criado');
+    if (ctx.addEventListener) ctx.addEventListener('statechange', () => anotar('audio_estado'));
+  }
+  /* Antes de cada som: o áudio existe, está rodando e o volume geral é o de sempre. Se algo
+     mexeu no volume geral (não deveria: só este arquivo mexe), ele é reposto e anotado. */
+  function garantir() {
+    if (!ctx || ctx.state === 'closed') criarAudio();
+    if (!ctx) return false;
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (Math.abs(mestre.gain.value - VOLUME) > 0.001) {
+      mestre.gain.cancelScheduledValues(ctx.currentTime);
+      mestre.gain.setValueAtTime(VOLUME, ctx.currentTime);
+      correcoes++;
+      anotar('audio_volume_reposto');
+    }
+    return true;
+  }
 
   /* iPhone (Safari 16.4+): a sessão de áudio fica fixa em "ambient", a dos efeitos de jogo.
      No padrão ("auto"), o iOS escolhe sozinho entre misturar com outros sons e tocar como
@@ -25,25 +78,12 @@ const SoundEngine = (() => {
 
   function init() {
     fixarSessao();
-    if (!ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) {
-        ctx = new AudioCtx();
-        // Diagnóstico: cada mudança do áudio vai para o log de conexão (o mesmo do botão
-        // "Baixar log"), para um relato do iPhone já trazer o que aconteceu com o som
-        anotar('audio_criado');
-        if (ctx.addEventListener) ctx.addEventListener('statechange', () => anotar('audio_estado'));
-      }
-    }
-    // 'suspended' (antes do 1º toque) ou 'interrupted' (iOS: ligação, outro app, tela apagada)
-    if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') {
-      ctx.resume().catch(() => {});
-    }
+    garantir();
   }
   // Estado do áudio agora (também para o diagnóstico em Ajustes e para os testes)
   function estado() {
     return { estado: ctx ? ctx.state : 'sem áudio', sessao: navigator.audioSession ? navigator.audioSession.type : 'sem controle',
-      taxa: ctx ? ctx.sampleRate : null, mudo: muted };
+      taxa: ctx ? ctx.sampleRate : null, mudo: muted, volume: mestre ? +mestre.gain.value.toFixed(3) : null, vozes, correcoes };
   }
   function anotar(ev) { try { NetLog.log(ev, estado()); } catch (e) {} }
   // Voltando para o navegador: refixa a sessão e retoma o áudio (o iOS pode ter interrompido)
@@ -52,7 +92,7 @@ const SoundEngine = (() => {
       if (document.hidden || !ctx) return;
       anotar('audio_ao_voltar');
       fixarSessao();
-      if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
+      garantir();
     });
   }
 
@@ -60,10 +100,7 @@ const SoundEngine = (() => {
     muted = !muted;
     Store.set('sh_muted', String(muted));
     updateMuteButtons();
-    if (!muted) {
-      init();
-      select();
-    }
+    if (!muted) tocar(select);
   }
 
   function updateMuteButtons() {
@@ -104,11 +141,23 @@ const SoundEngine = (() => {
     heartbeat: 0.73
   };
   let destino = null; // só na medição: a curva K antes da saída
+  // A saída de um som: o ajuste do efeito, ligada ao mestre; desliga sozinha depois que o som acaba
   function saida(nome) {
     const g = ctx.createGain();
     g.gain.value = AJUSTE[nome] != null ? AJUSTE[nome] : 1;
-    g.connect(destino || ctx.destination);
+    g.connect(destino || mestre);
+    if (!destino) {
+      vozes++;
+      setTimeout(() => { try { g.disconnect(); } catch (e) {} vozes--; }, VIDA_DA_VOZ_MS);
+    }
     return g;
+  }
+  // Toca um efeito: a única porta para um som sair (mudo, áudio pronto, volume geral)
+  function tocar(fn) {
+    if (muted) return;
+    fixarSessao();
+    if (!garantir()) return;
+    fn();
   }
   const EFEITOS = { select, slide, playCard, power2, power7, burn10, jokerSwap, reverseOrder, pickupPile, invalidError, gameOver, gombra, alarm, heartbeat };
   // Renderiza cada efeito fora de tempo real e devolve { nome: { rms, ajuste } } (ajuste = o que deixaria o efeito no ALVO_RMS)
@@ -158,9 +207,6 @@ const SoundEngine = (() => {
   }
 
   function select() {
-    if (muted) return;
-    init();
-    if (!ctx) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -176,9 +222,6 @@ const SoundEngine = (() => {
   }
 
   function slide() {
-    if (muted) return;
-    init();
-    if (!ctx) return;
     somDeslizar('slide');
   }
   // O deslizar da carta, com o ajuste de quem chama (o slide sozinho ou a carta jogada)
@@ -202,9 +245,6 @@ const SoundEngine = (() => {
   }
 
   function playCard() {
-    if (muted) return;
-    init();
-    if (!ctx) return;
     somDeslizar('playCard');
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
@@ -221,9 +261,6 @@ const SoundEngine = (() => {
   }
 
   function power2() {
-    if (muted) return;
-    init();
-    if (!ctx) return;
     const now = ctx.currentTime;
     [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
       const osc = ctx.createOscillator();
@@ -240,9 +277,6 @@ const SoundEngine = (() => {
   }
 
   function power7() {
-    if (muted) return;
-    init();
-    if (!ctx) return;
     const now = ctx.currentTime;
     [330, 277.18].forEach((freq, idx) => {
       const osc = ctx.createOscillator();
@@ -263,9 +297,6 @@ const SoundEngine = (() => {
   }
 
   function burn10() {
-    if (muted) return;
-    init();
-    if (!ctx) return;
     const now = ctx.currentTime;
     const noise = ctx.createBufferSource();
     noise.buffer = createNoiseBuffer(0.45);
@@ -283,9 +314,6 @@ const SoundEngine = (() => {
   }
 
   function jokerSwap() {
-    if (muted) return;
-    init();
-    if (!ctx) return;
     const now = ctx.currentTime;
     [392, 523.25, 440, 587.33, 493.88, 659.25, 783.99].forEach((f, i) => {
       const osc = ctx.createOscillator();
@@ -302,9 +330,6 @@ const SoundEngine = (() => {
   }
 
   function reverseOrder() {
-    if (muted) return;
-    init();
-    if (!ctx) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -321,9 +346,6 @@ const SoundEngine = (() => {
   }
 
   function pickupPile() {
-    if (muted) return;
-    init();
-    if (!ctx) return;
     const now = ctx.currentTime;
     [311.13, 277.18, 233.08].forEach((f, i) => {
       const osc = ctx.createOscillator();
@@ -340,9 +362,6 @@ const SoundEngine = (() => {
   }
 
   function invalidError() {
-    if (muted) return;
-    init();
-    if (!ctx) return;
     const now = ctx.currentTime;
     [155, 130].forEach((f, i) => {
       const osc = ctx.createOscillator();
@@ -359,9 +378,6 @@ const SoundEngine = (() => {
   }
 
   function gameOver() {
-    if (muted) return;
-    init();
-    if (!ctx) return;
     const now = ctx.currentTime;
     [
       { f: 392.0, t: 0.0, d: 0.22 },
@@ -384,9 +400,6 @@ const SoundEngine = (() => {
 
   // Fanfarra "trombone" exagerada para o botão GOMBRA!
   function gombra() {
-    if (muted) return;
-    init();
-    if (!ctx) return;
     const now = ctx.currentTime;
     [
       { f: 196, t: 0.0, d: 0.16 },
@@ -415,9 +428,6 @@ const SoundEngine = (() => {
 
   // Despertador "trrrim-trrrim" para o DORMIU?? (toca só no aparelho de quem demora)
   function alarm() {
-    if (muted) return;
-    init();
-    if (!ctx) return;
     const now = ctx.currentTime;
     for (let burst = 0; burst < 3; burst++) {
       const start = now + burst * 0.42;
@@ -440,9 +450,6 @@ const SoundEngine = (() => {
 
   // "Tum-tum" grave de coração quando o monte fica grande
   function heartbeat() {
-    if (muted) return;
-    init();
-    if (!ctx) return;
     const now = ctx.currentTime;
     [0, 0.22, 0.9, 1.12].forEach((t, i) => {
       const osc = ctx.createOscillator();
@@ -474,9 +481,83 @@ const SoundEngine = (() => {
     }
   }
 
+  /* Volume ao longo de uma sessão, em tempo real e pelo caminho de sempre (mestre e
+     limitador): mede cada efeito, toca uma "partida" de muitos efeitos seguidos e mede de
+     novo. Nada sai no alto-falante: durante a medição, o limitador vai para um medidor (e um
+     ganho 0). Devolve, por efeito, o pico de volume (RMS, dB) no começo e no fim, a variação
+     e o espalhamento entre os efeitos. aoAndar(texto): o progresso, para quem mostra. */
+  async function medirSessao({ rodadas = 2, rajada = 400, aoAndar = () => {} } = {}) {
+    fixarSessao();
+    if (!garantir()) return { erro: 'sem áudio neste navegador' };
+    const mudoAntes = muted;
+    muted = false;
+    const medidor = ctx.createAnalyser();
+    medidor.fftSize = 2048;
+    const zero = ctx.createGain();
+    zero.gain.value = 0;
+    limitador.disconnect();
+    limitador.connect(medidor);
+    medidor.connect(zero);
+    zero.connect(ctx.destination);
+    const esperar = (ms) => new Promise(r => setTimeout(r, ms));
+    const dB = (x) => (x > 0 ? 20 * Math.log10(x) : -120);
+    const buf = new Float32Array(2048);
+    const nomes = Object.keys(EFEITOS);
+    async function nivel(nome) {
+      tocar(EFEITOS[nome]);
+      let pico = 0;
+      const fim = performance.now() + 1500; // o efeito mais longo (alarme) tem ~1,3 s
+      while (performance.now() < fim) {
+        medidor.getFloatTimeDomainData(buf);
+        let soma = 0; for (let i = 0; i < buf.length; i++) soma += buf[i] * buf[i];
+        pico = Math.max(pico, Math.sqrt(soma / buf.length));
+        await esperar(20);
+      }
+      return pico;
+    }
+    try {
+      await esperar(200);
+      const voltas = [];
+      for (let k = 0; k < rodadas; k++) {
+        const v = {};
+        for (const nome of nomes) { aoAndar(`rodada ${k + 1} de ${rodadas}: ${nome}`); v[nome] = await nivel(nome); }
+        voltas.push(v);
+        if (k < rodadas - 1) {
+          for (let i = 0; i < rajada; i++) {
+            if (i % 50 === 0) aoAndar(`partida simulada: ${i} de ${rajada} sons`);
+            tocar(EFEITOS[nomes[i % 11]]);
+            await esperar(25);
+          }
+          await esperar(2000);
+        }
+      }
+      const primeira = voltas[0], ultima = voltas[voltas.length - 1];
+      const porEfeito = nomes.map(nome => ({ efeito: nome, inicio_dB: +dB(primeira[nome]).toFixed(1), fim_dB: +dB(ultima[nome]).toFixed(1),
+        variacao_dB: +(dB(ultima[nome]) - dB(primeira[nome])).toFixed(1) }));
+      const media = porEfeito.reduce((t, x) => t + x.variacao_dB, 0) / porEfeito.length;
+      const inicio = porEfeito.map(x => x.inicio_dB);
+      const res = { rodadas, rajada, porEfeito, variacaoMedia_dB: +media.toFixed(1), queda: media < -1,
+        espalhamento_dB: +(Math.max(...inicio) - Math.min(...inicio)).toFixed(1), estado: estado(), aparelho: navigator.userAgent };
+      try { NetLog.log('audio_medicao', { variacaoMedia_dB: res.variacaoMedia_dB, queda: res.queda, espalhamento_dB: res.espalhamento_dB, vozes, correcoes }); } catch (e) {}
+      return res;
+    } finally {
+      try { limitador.disconnect(); medidor.disconnect(); zero.disconnect(); } catch (e) {}
+      limitador.connect(ctx.destination);
+      muted = mudoAntes;
+    }
+  }
+
   // Sem som nesta página, sem mudar a preferência guardada (cenas de teste)
   const silenciar = () => { muted = true; };
-  return { init, toggleMute, silenciar, estado, updateMuteButtons, select, slide, power2, power7, invalidError, gombra, alarm, heartbeat, playByTag, medir, isReady: () => !!ctx && ctx.state === 'running' };
+  // A API pública: cada som passa por tocar() (o efeito em si não confere mudo nem áudio)
+  const publico = (fn) => () => tocar(fn);
+  return {
+    init, toggleMute, silenciar, estado, updateMuteButtons, medir, medirSessao,
+    select: publico(select), slide: publico(slide), power2: publico(power2), power7: publico(power7),
+    invalidError: publico(invalidError), gombra: publico(gombra), alarm: publico(alarm), heartbeat: publico(heartbeat),
+    playByTag: (tag) => tocar(() => playByTag(tag)),
+    isReady: () => !!ctx && ctx.state === 'running'
+  };
 })();
 
 export { SoundEngine };

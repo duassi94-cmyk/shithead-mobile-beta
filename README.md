@@ -132,6 +132,7 @@ Escalada, nova tela, rede, testar sem navegador, publicar): [`guias/`](guias/REA
 | salas, conexão e o que cada aparelho vê | `js/jogo/30-rede-conexao.js`, `31-rede-host.js`, `32-rede-sala.js` |
 | telas de entrada, regras, ajustes | `js/jogo/80-telas.js`, `81-regras-ui.js`, `82-paineis.js` |
 | um botão (o que ele faz) | `js/jogo/90-eventos.js` |
+| som: um efeito, o volume de um efeito ou o volume geral | `js/servicos/som.js` (o único dono do áudio: `tests/node/audio.mjs` confere) |
 | aparência (cores, tamanhos) | `css/` (visual clássico em base/telas/cartas/ajustes, Taverna em `taverna.css`, posições em `mesa.css`) |
 | Escalada: dados de um poder, relíquia, traço ou boss | `js/nucleo/escalada/catalogo.js` (e a spec, em `docs/`) |
 | Escalada: o que um poder faz na partida | `js/nucleo/escalada/efeitos.js`, ligado ao motor, às regras e à IA só pelos ganchos de `js/nucleo/escalada/ganchos.js` |
