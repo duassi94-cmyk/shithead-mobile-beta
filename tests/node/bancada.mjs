@@ -12,7 +12,7 @@
 //   const b = await criarBancada();
 //   b.clicar('btn-play-bots'); await b.avancar(5000);
 //   b.ler('G').phase   → lê qualquer variável global do jogo (let/const/function)
-//   b.rodar('isHost = false')  → executa código no escopo do jogo
+//   b.ler('isHost = false')  → executa código no escopo do jogo (avisos: console.warn/error do jogo)
 // Ajudantes de cenário: mesaLocal, partidaEscalada, falharEntrada, abrirConvite,
 // trocarEProntos, minhaVez, tocar, jogar, esperarMinhaVez.
 import vm from 'node:vm';
@@ -56,7 +56,6 @@ function criarRelogio() {
     setTimeout: (fn, ms, ...args) => agendar(fn, ms, args, 0),
     setInterval: (fn, ms, ...args) => agendar(fn, ms, args, Math.max(1, +ms || 0)),
     clear: (id) => { fila.delete(id); },
-    pendentes: () => fila.size,
     // Roda, em ordem, tudo que vence até agora+ms (e o que isso agendar no caminho)
     async avancar(ms, aoRodar) {
       const fim = agora + ms;
@@ -152,7 +151,7 @@ function criarDom(registrarErro) {
     elementFromPoint: () => null, elementsFromPoint: () => [], hasFocus: () => true, exitFullscreen: () => Promise.resolve(),
     execCommand: () => false, getSelection: () => qualquer
   };
-  return { documento, elemento, porId };
+  return { documento };
 }
 
 /* ---- Rede falsa (PeerJS) ---------------------------------------------------------- */
@@ -229,7 +228,7 @@ export async function criarBancada({ rede = criarRede(), busca = '', armazenado 
   const erros = [];
   const registrarErro = (e) => erros.push(e);
   const relogio = criarRelogio();
-  const { documento, porId } = criarDom(registrarErro);
+  const { documento } = criarDom(registrarErro);
   const loja = new Map(Object.entries(armazenado));
   const Store = {
     get: (k, fb = null) => (loja.has(k) ? loja.get(k) : fb),
@@ -242,8 +241,7 @@ export async function criarBancada({ rede = criarRede(), busca = '', armazenado 
     removeItem: (k) => loja.delete(k), clear: () => loja.clear(), key: (i) => [...loja.keys()][i] ?? null, get length() { return loja.size; }
   };
   // Math.random previsível (embaralhar, ids): a mesma semente repete o cenário
-  let x = semente >>> 0;
-  const aleatorio = () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
+  const aleatorio = lcg(semente);
 
   const ctx = vm.createContext({});
   const g = vm.runInContext('this', ctx);
@@ -251,7 +249,6 @@ export async function criarBancada({ rede = criarRede(), busca = '', armazenado 
     constructor(...a) { if (a.length) super(...a); else super(agora()); }
     static now() { return agora(); }
   }`, ctx)(relogio.agora);
-  vm.runInContext('Math.random = r => 0', ctx);
   g.Math.random = aleatorio;
   const avisos = [];
   Object.assign(g, {
@@ -288,8 +285,7 @@ export async function criarBancada({ rede = criarRede(), busca = '', armazenado 
 
   const ler = (expr) => vm.runInContext(expr, ctx);
   const b = {
-    g, ctx, rede, erros, avisos, loja, relogio, el: (id) => documento.getElementById(id), dom: porId,
-    ler, rodar: ler,
+    g, ctx, rede, erros, avisos, loja, relogio, el: (id) => documento.getElementById(id), ler,
     avancar: (ms = 0) => relogio.avancar(ms, registrarErro),
     clicar(id) { documento.getElementById(id).click(); return b; },
     // avisos de jogada inválida (showInvalidWarning) desde o começo

@@ -200,7 +200,7 @@ const Core = (() => {
   const label = (c) => c.label + c.suit;
   const topLabel = (S) => (S.discard.length > 0 ? label(S.discard[S.discard.length - 1]) : 'Vazio');
   // Ajudantes do motor que os ganchos da Escalada usam para andar a partida (js/nucleo/escalada/ganchos.js)
-  const M = { label, topLabel, advance: (...a) => advance(...a), collectPile: (...a) => collectPile(...a), fugasAposRecolher: (...a) => fugasAposRecolher(...a) };
+  const M = { label, topLabel, advance, collectPile, fugasAposRecolher };
 
   /* ---- Ações do jogador ------------------------------------------------------
      action: SWAP_CARDS {handId, openId} · READY_SWAP · READY_AUTO (bot assumiu)

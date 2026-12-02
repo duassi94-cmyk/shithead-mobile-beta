@@ -237,8 +237,7 @@ const AIEngine = (() => {
       if (!best.isSpecial || endsGame) openIds = sameOpen.map(c => c.id);
     }
 
-    return { type: 'PLAY_CARDS', handIds, openIds, ...ganchosDe(state).iaOpcoesJogada(state, bot,
-      () => state.players[RulesEngine.getNextActivePlayerIndex(state, botIdx)], totalCards) };
+    return { type: 'PLAY_CARDS', handIds, openIds, ...ganchosDe(state).iaOpcoesJogada(state, bot, next, totalCards) };
   }
 
   /* ------------------------------------------------------------------------

@@ -82,6 +82,14 @@ await caso('convidado numa sala de verdade não abre mesa local', async () => {
   return papelValido(host, conv);
 });
 
+await caso('host com a sala aberta não começa a Escalada', async () => {
+  const { host, conv } = await sala();
+  await host.partidaEscalada();
+  const G = host.ler('G');
+  if (G && G.mode === 'escalada') return 'começou a Escalada com a sala aberta';
+  return host.papel() === 'host' ? papelValido(host, conv) : 'host ficou como ' + host.papel();
+});
+
 await caso('convidado sai da sala → mesa local com dono', async () => {
   const { host, conv, juntos } = await sala();
   conv.clicar('btn-leave-room');

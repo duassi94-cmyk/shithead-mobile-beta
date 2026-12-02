@@ -6,8 +6,8 @@
 //      README existe;
 //   3. toda função citada como "nome · arquivo" nos fluxogramas existe naquele arquivo;
 //   4. todo arquivo de js/arquivos.js aparece no fluxograma de carregamento (ARQUITETURA, seção 1);
-//   5. o que é gerado está em dia: mapa do estado (estado.mjs), sumários e catálogo atual
-//      (ferramentas de docs/, quando a pasta privada existe).
+//   5. o que é gerado está em dia: sumários e catálogo atual (ferramentas de docs/, quando a
+//      pasta privada existe). O mapa do estado é conferido por estado.mjs.
 // A tabela dos ganchos é conferida por ganchos.mjs.
 import { readdirSync, existsSync, statSync } from 'node:fs';
 import { resolve, basename } from 'node:path';
@@ -91,7 +91,7 @@ const rodar = (args, nome) => {
   try { execFileSync(process.execPath, args, { cwd: RAIZ, stdio: 'pipe' }); }
   catch (e) { problemas.push(`${nome} desatualizado: ${String(e.stdout || e.message).trim().split('\n').pop()}`); }
 };
-rodar(['tests/node/estado.mjs'], 'mapa do estado (guias/mapa-do-estado.md)');
+// (o mapa do estado, guias/mapa-do-estado.md, é conferido pelo próprio estado.mjs no tudo.sh)
 if (temDocs && existe('docs/ferramentas/indice.mjs')) rodar(['docs/ferramentas/indice.mjs', '--conferir'], 'sumários');
 if (temDocs && existe('docs/ferramentas/catalogo.mjs')) rodar(['docs/ferramentas/catalogo.mjs', '--conferir'], 'catálogo atual (docs/escalada-catalogo-atual.md)');
 

@@ -30,7 +30,8 @@ for (const a of arquivos.filter(x => x.startsWith('js/jogo/'))) {
 // desestruturado, como "function f({ G = null })": dentro de "({" ainda aberto na linha.
 const escreve = (src, nome) => {
   const re = new RegExp(`(^|[^.\\w$])${nome}\\s*(=(?!=)|\\+\\+|--|[-+*/|&]=)|(\\+\\+|--)${nome}\\b`, 'g');
-  return src.split('\n').some(l => [...l.matchAll(re)].some(m => {
+  if (!src.includes(nome)) return false;
+  return src.split('\n').some(l => l.includes(nome) && [...l.matchAll(re)].some(m => {
     const antes = l.slice(0, m.index), abre = antes.lastIndexOf('(');
     const dentroDeParenteses = (antes.match(/\(/g) || []).length > (antes.match(/\)/g) || []).length;
     return !(dentroDeParenteses && /\{[^}]*$/.test(antes.slice(abre)));

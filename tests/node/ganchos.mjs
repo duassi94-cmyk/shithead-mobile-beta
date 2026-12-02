@@ -22,7 +22,7 @@ const fonte = lerArquivo('js/nucleo/escalada/ganchos.js');
 const bloco = fonte.slice(fonte.indexOf('const ESCALADA = {'), fonte.indexOf('const NEUTRO = {'));
 const linhas = bloco.split('\n');
 for (const nome of NOMES) {
-  const i = linhas.findIndex(l => new RegExp(`^ {2}${nome}(\\s*:|\\()`).test(l));
+  const i = linhas.findIndex(l => new RegExp(`^ {2}${nome}(\\s*:|\\(|,)`).test(l));
   if (i < 0) { problemas.push(`${nome}: não achei a definição em ESCALADA`); continue; }
   if (!/^\s*\/\//.test(linhas[i - 1] || '')) problemas.push(`${nome}: sem o comentário de uma linha acima`);
 }

@@ -60,7 +60,7 @@ b.ler('G'); b.papel(); b.avisosDeJogada;     // estado, papel do aparelho e avis
 ```
 
 Outros ajudantes: `falharEntrada(codigo)`, `abrirConvite()`, `partidaEscalada({ partida, build, reliquias })`,
-`clicar(id)`, `el(id)`, `avancar(ms)`, `rodar(codigo)`; `criarRede()` + `avancarJuntos([host, conv], ms)` para
+`clicar(id)`, `el(id)`, `avancar(ms)`, `ler(codigo)` (lê ou executa no escopo do jogo); `criarRede()` + `avancarJuntos([host, conv], ms)` para
 uma sala com duas abas. O sorteio é fixo: a mesma semente repete a partida.
 Fica de fora: o desenho (`Mesa`, Preact), o som e as medidas da tela (isso continua nos testes do navegador).
 
