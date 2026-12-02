@@ -313,7 +313,7 @@
 
   // API que o jogo (js/jogo/) usa. A aba Poderes e as peças da mesa recebem a run daqui.
   window.EscaladaTela = {
-    render, textoFim, botaoFim, continuar, aoSairDaMesa, estadosDoAssento, limparMeusEstados,
+    render, jogar, textoFim, botaoFim, continuar, aoSairDaMesa, estadosDoAssento, limparMeusEstados,
     aoPegarMonte, opcoesCego, opcoesJogada,
     aposDesenhar: (G, me) => aposDesenhar(G, me, runAtual()),
     renderPoderes: (alvo) => renderPoderes(alvo, runAtual())

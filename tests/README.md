@@ -13,6 +13,7 @@ continuam funcionando do mesmo jeito.
 **Sumário:**
 
 - [Testes em Node (tests/node/)](#testes-em-node-testsnode)
+  - [Testar uma mudança pequena na bancada](#testar-uma-mudança-pequena-na-bancada)
 - [Testes no navegador](#testes-no-navegador)
 - [Motor de regras](#motor-de-regras)
 - [Replay](#replay)
@@ -28,15 +29,37 @@ continuam funcionando do mesmo jeito.
 ## Testes em Node (`tests/node/`)
 
 Rodam no terminal, sem navegador e sem instalar nada (Node 18+): `sh tests/node/tudo.sh` roda todos em
-paralelo (≈30 s) e termina com erro se algum falhar.
+paralelo (≈40 s) e termina com erro se algum falhar.
 
 | Arquivo | Para que serve |
 |---|---|
 | `motor.mjs`, `run.mjs`, `fuzz.mjs`, `catalogo.mjs` | Os mesmos testes do Escalada que rodam no navegador (`escalada-motor.js`, `escalada-run.js`, `escalada-catalogo.js`), aqui no Node. O catálogo precisa de `docs/` (privado); sem ele, é pulado. |
 | `modulos.mjs` | Segue tudo o que a página carrega (index.html, imports, a lista `js/arquivos.js`, `url()` do CSS) e confere que cada arquivo existe e está no cache offline (`sw.js`). |
-| `carga.mjs` | Roda os scripts clássicos do jogo na ordem de `js/arquivos.js`, com um navegador falso, e acusa um nome usado antes de existir (arquivo fora de ordem). |
+| `carga.mjs` | Carrega o jogo na bancada (abaixo), na ordem de `js/arquivos.js`, e acusa um nome usado antes de existir (arquivo fora de ordem). |
+| `bancada.mjs` | **O jogo inteiro sem navegador**: núcleo de verdade, scripts de `js/arquivos.js`, DOM falso que guarda ouvintes (dá para clicar nos botões), relógio falso (`avancar(ms)`) e PeerJS falso (salas inexistentes, duas abas host/convidado). Base dos cenários. |
+| `cenarios/*.mjs` | Casos de uso pela tela, em segundos: `sessao.mjs` (quem é dono da mesa: falhar ao entrar, convite antigo, convidado de verdade) e `mesa.mjs` (troca, Eco "Passar a vez", fechada com o Eco). |
 | `digitais.mjs` | Impressão digital de 100 partidas do Escalada com tudo fixo: numa reorganização, o resumo tem de ficar igual. |
 | `simular.mjs` | Runs inteiras do Escalada só com bots, em vários processos, para balanceamento: `node tests/node/simular.mjs [runs] [limite]`. |
+
+### Testar uma mudança pequena na bancada
+
+Para conferir uma mudança da tela ou da sessão sem abrir o navegador, escreva um caso em
+`tests/node/cenarios/` (ou rode um arquivo solto):
+
+```js
+import { criarBancada } from './tests/node/bancada.mjs';
+const b = await criarBancada();              // { busca: '?sala=XKR7W', armazenado: {...}, semente }
+await b.mesaLocal();                         // botão "Jogar contra bots"
+await b.trocarEProntos();                    // botão Pronto e espera os bots
+await b.esperarMinhaVez();
+b.tocar(b.cartaJogavel()); b.jogar();        // toque na carta e botão Jogar (true = a mesa mudou)
+b.ler('G'); b.papel(); b.avisosDeJogada;     // estado, papel do aparelho e avisos da tela
+```
+
+Outros ajudantes: `falharEntrada(codigo)`, `abrirConvite()`, `partidaEscalada({ partida, build, reliquias })`,
+`clicar(id)`, `el(id)`, `avancar(ms)`, `rodar(codigo)`; `criarRede()` + `avancarJuntos([host, conv], ms)` para
+uma sala com duas abas. O sorteio é fixo: a mesma semente repete a partida.
+Fica de fora: o desenho (`Mesa`, Preact), o som e as medidas da tela (isso continua nos testes do navegador).
 
 ## Testes no navegador
 
