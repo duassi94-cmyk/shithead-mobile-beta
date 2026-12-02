@@ -29,9 +29,15 @@ window.EscUI = (() => {
       else if (k === 'on') Object.entries(v).forEach(([ev, fn]) => e.addEventListener(ev, fn));
       else e.setAttribute(k, v === true ? '' : v);
     }
-    filhos.flat().forEach(f => { if (f != null && f !== false) e.append(f instanceof Node ? f : String(f)); });
-    return e;
+    return anexar(e, ...filhos);
   };
+  /* Põe filhos num elemento que já existe, pulando os vazios (null, undefined, false). O
+     append do navegador escreve "null" na tela: use sempre este (relato de 2026-12-02, a
+     oferta mostrava "nullnull"; tests/cenas.js confere que nenhuma tela mostra null). */
+  function anexar(pai, ...filhos) {
+    filhos.flat().forEach(f => { if (f != null && f !== false) pai.append(f instanceof Node ? f : String(f)); });
+    return pai;
+  }
   const icone = (id, cls = 'ico') => {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     s.setAttribute('class', cls);
@@ -44,5 +50,5 @@ window.EscUI = (() => {
   const botao = (texto, fn, cls = 'btn btn-secondary', ico = null) => el('button', { type: 'button', class: cls, on: { click: fn } }, ico ? icone(ico) : null, texto);
 
   const maiuscula = (t) => t ? t[0].toUpperCase() + t.slice(1) : t;
-  return { MODO, NOME_VALOR, ROMANO, limpo, el, icone, botao, maiuscula };
+  return { MODO, NOME_VALOR, ROMANO, limpo, el, anexar, icone, botao, maiuscula };
 })();

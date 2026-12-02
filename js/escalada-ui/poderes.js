@@ -4,7 +4,7 @@
    o que cada bot copiou) e o glossário dos estados. Aparece na tela da run ("Como funciona
    cada poder") e na aba Poderes da partida. Onde mexer: como os poderes são listados. */
 (() => {
-  const { ROMANO, limpo, el, maiuscula } = window.EscUI;
+  const { ROMANO, limpo, el, anexar, maiuscula } = window.EscUI;
   /* ---- Poderes explicados: na tela da run ("Como funciona cada poder") e na aba Poderes
      da mesa. Cada um com o texto completo do nível atual e para que serve. ------------- */
   function itemPoder(titulo, texto, explica, cls = '') {
@@ -73,33 +73,33 @@
     };
     const botoes = [['naipe', 'Por naipe'], ['forca', 'Por força']].map(([v, txt]) => [v,
       el('button', { type: 'button', class: 'esc-seg-btn', 'aria-pressed': 'false', on: { click: () => { gravarOrdem(v); desenhar(v); } } }, txt)]);
-    sec.append(el('div', { class: 'esc-seus-cab' },
+    anexar(sec, el('div', { class: 'esc-seus-cab' },
       el('h4', { class: 'esc-sub' }, 'Seus poderes', total ? el('span', { class: 'esc-conta' }, ` · ${total}`) : null),
       total > 1 ? el('div', { class: 'esc-seg', role: 'group', 'aria-label': 'Ordenar os poderes' }, ...botoes.map(x => x[1])) : null));
-    if (!total) { sec.append(el('p', { class: 'esc-nota' }, 'Nenhum poder ainda. Vença uma partida para escolher o primeiro.')); return sec; }
-    sec.append(lista);
+    if (!total) { anexar(sec, el('p', { class: 'esc-nota' }, 'Nenhum poder ainda. Vença uma partida para escolher o primeiro.')); return sec; }
+    anexar(sec, lista);
     desenhar(lerOrdem());
     return sec;
   }
   function listaPoderes(r, { me = null, G = null } = {}) {
     const box = el('div', { class: 'esc-poderes' });
-    box.append(seusPoderes(r));
+    anexar(box, seusPoderes(r));
     if (G && me) {
       const agora = el('ul', { class: 'esc-poderes-lista' });
-      if (me.escudos) agora.append(itemPoder(`Escudos: ${me.escudos}`, Mods.explicacao('escudo')));
-      Object.keys(me.estados || {}).forEach(id => { const d = Mods.porId(id); if (d) agora.append(itemPoder(`Você está ${d.nome}`, Mods.explicacao(id))); });
-      if (G.boss) { const b = Mods.porId(G.boss.id); agora.append(itemPoder(`Boss: ${b.nome}`, b.regra, 'Para vencer, escape antes dele.')); }
+      if (me.escudos) anexar(agora, itemPoder(`Escudos: ${me.escudos}`, Mods.explicacao('escudo')));
+      Object.keys(me.estados || {}).forEach(id => { const d = Mods.porId(id); if (d) anexar(agora, itemPoder(`Você está ${d.nome}`, Mods.explicacao(id))); });
+      if (G.boss) { const b = Mods.porId(G.boss.id); anexar(agora, itemPoder(`Boss: ${b.nome}`, b.regra, 'Para vencer, escape antes dele.')); }
       const m = Escalada.montarPartida(r, { euId: myPlayerId });
       m.slots.filter(sl => sl.type === 'bot').forEach(sl => {
         const j = m.escalada.jogadores[sl.id] || {};
         const cop = (j.copiadas || []).map(id => `${Mods.porId(id).nome} ${ROMANO[r.build[id]] || ''}`.trim());
         const tr = (j.tracos || []).map(id => `${Mods.porId(id).nome} (${Mods.porId(id).igualA})`);
-        if (cop.length || tr.length) agora.append(itemPoder(sl.name, [cop.length ? 'Copiou de você: ' + cop.join(', ') : '', tr.length ? 'Traços: ' + tr.join(', ') : ''].filter(Boolean).join('. ') + '.'));
+        if (cop.length || tr.length) anexar(agora, itemPoder(sl.name, [cop.length ? 'Copiou de você: ' + cop.join(', ') : '', tr.length ? 'Traços: ' + tr.join(', ') : ''].filter(Boolean).join('. ') + '.'));
       });
-      if (agora.children.length) box.append(el('h4', { class: 'esc-sub' }, 'Nesta mesa'), agora);
+      if (agora.children.length) anexar(box, el('h4', { class: 'esc-sub' }, 'Nesta mesa'), agora);
     }
     const estados = el('ul', { class: 'esc-poderes-lista' }, ...['gelado', 'marcado', 'desfalcado', 'sobrecarregado'].map(id => itemPoder(Mods.porId(id).nome, Mods.explicacao(id))), itemPoder('Escudo', Mods.explicacao('escudo')));
-    box.append(el('details', { class: 'esc-detalhes' }, el('summary', {}, 'O que são os estados e o escudo'), estados));
+    anexar(box, el('details', { class: 'esc-detalhes' }, el('summary', {}, 'O que são os estados e o escudo'), estados));
     return box;
   }
   // Aba Poderes do painel da mesa (o jogo chama ao abrir a aba: js/jogo/81-regras-ui.js)

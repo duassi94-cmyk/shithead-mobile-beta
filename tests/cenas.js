@@ -136,7 +136,17 @@ self.Cenas = (() => {
       return e && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height > 0 ? null : `${sel} não aparece`;
     } },
     // Uma condição sobre o estado do jogo (vale na bancada também)
-    estado: { layout: false, fn(teste, motivo) { return teste() ? null : motivo; } }
+    estado: { layout: false, fn(teste, motivo) { return teste() ? null : motivo; } },
+    // Nenhum texto quebrado à vista: "null", "undefined", "NaN" (roda em toda cena; relato de
+    // 2026-12-02: a oferta mostrava "nullnull")
+    semTextoQuebrado: { layout: true, fn() {
+      const t = document.body.innerText || '';
+      // "null" grudado também conta ("nullnull"); dentro de uma palavra, não (sem lookbehind: iOS 15.4)
+      const m = t.match(/(^|[^A-Za-zÀ-ú])((?:null)+|undefined|NaN)(?![A-Za-zÀ-ú])/m);
+      if (!m) return null;
+      const i = t.indexOf(m[2], m.index);
+      return `aparece "${m[2]}" na tela: …${t.slice(Math.max(0, i - 30), i + m[2].length + 30).replace(/\s+/g, ' ').trim()}…`;
+    } }
   };
   function descrever(el) {
     if (!el) return 'nada';
@@ -158,7 +168,7 @@ self.Cenas = (() => {
   function conferir(nome) {
     const c = REG.get(nome);
     const layout = temLayout();
-    const resultados = c.conferir.map(([qual, ...args]) => {
+    const resultados = [...c.conferir, ['semTextoQuebrado']].map(([qual, ...args]) => {
       const def = CONFERE[qual];
       if (def.layout && !layout) return { confere: qual, ok: true, pulada: 'sem layout (bancada)' };
       let motivo;
@@ -218,6 +228,14 @@ self.Cenas = (() => {
     () => { limpar(); gravarRun({ build: { eco: 1, nove_ardente: 2 }, oferta: true }); showView('run'); EscaladaTela.render('run'); },
     [['visivel', '.esc-confirmar'], ['toque', '.esc-oferta'], ['estado', () => { const b = $('.esc-confirmar'); return !!b && b.disabled; }, 'Confirmar já vem liberado'],
       ['estado', () => !!$('.esc-build'), 'não mostra as melhorias ativas']]);
+
+  cena('run-inicio', 'Escalada: a tela da run antes da 1ª partida, sem melhorias (relato de 2026-12-02: aparecia "null")',
+    () => { limpar(); gravarRun({}); showView('run'); EscaladaTela.render('run'); },
+    [['visivel', '.esc-comecar'], ['toque', '.esc-comecar']]);
+
+  cena('oferta-primeira', 'Escalada: a 1ª oferta, sem melhorias ainda (relato de 2026-12-02: aparecia "nullnull")',
+    () => { limpar(); gravarRun({ oferta: true }); showView('run'); EscaladaTela.render('run'); },
+    [['visivel', '.esc-confirmar'], ['toque', '.esc-oferta'], ['estado', () => !$('.esc-build'), 'mostra a lista de melhorias ativas sem nenhuma']]);
 
   cena('folha-poderes', 'Escalada: aba Poderes aberta como folha; a alça recebe o toque (para arrastar)',
     () => { mesaEscalada({ build: { eco: 1 } }); suaVez(); openBoard('powers'); },
