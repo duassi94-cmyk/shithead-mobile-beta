@@ -43,6 +43,7 @@ paralelo (≈40 s) e termina com erro se algum falhar.
 | `estado.mjs` | Lê o código (sem rodar): falha se uma variável da sessão (`isHost`, `hostConn`...) for escrita fora de `js/jogo/05-sessao.js` e confere o mapa gerado `guias/mapa-do-estado.md` (`--gerar` refaz). |
 | `ganchos.mjs` | A porta da Escalada (`js/nucleo/escalada/ganchos.js`): versões Escalada e neutra com os mesmos nomes, comentário em cada gancho, todo gancho chamado existe e nenhum `Mods.`/`.escalada` no motor, nas regras e na IA. |
 | `docs.mjs` | A documentação acompanha o código: cabeçalho em todo arquivo de `js/` e `css/` ("Onde mexer" nos de `js/jogo/` e `js/escalada-ui/`), caminhos citados que existem, funções dos fluxogramas de `ARQUITETURA.md` que existem, a lista de `js/arquivos.js` no fluxograma de carregamento e os gerados em dia. |
+| `audio.mjs` | O áudio tem um dono só (`js/servicos/som.js`): nenhum outro arquivo cria áudio, liga som ao alto-falante ou mexe em volume, e todo efeito sai pelo caminho fixo (mestre → limitador). O volume de verdade se mede na cena `som-volume`. |
 | `digitais.mjs` | Impressão digital de 100 partidas do Escalada com tudo fixo: numa reorganização, o resumo tem de ficar igual. |
 | `simular.mjs` | Runs inteiras do Escalada só com bots, em vários processos, para balanceamento: `node tests/node/simular.mjs [runs] [limite]`. |
 
@@ -93,6 +94,7 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `oferta` | Escalada: oferta de melhoria; tocar só marca, Confirmar embaixo, melhorias ativas à vista |
 | `run-inicio` | Escalada: tela da run antes da 1ª partida, sem melhorias (não pode aparecer "null") |
 | `oferta-primeira` | Escalada: a 1ª oferta, sem melhorias ainda (não pode aparecer "null") |
+| `som-volume` | Som: no próprio aparelho, o botão "Medir o som" mede cada efeito antes e depois de 400 sons seguidos (não sai som); mostra se o volume caiu e a diferença entre os efeitos |
 | `folha-poderes` | Escalada: aba Poderes como folha; a alça recebe o toque para arrastar |
 
 ## Testes no navegador

@@ -242,6 +242,43 @@ self.Cenas = (() => {
     [['estado', () => document.getElementById('board-overlay').classList.contains('show') || document.getElementById('board-overlay').classList.contains('docked'), 'a folha não abriu'],
       ['toque', '#board-overlay.show .sheet-grab']]);
 
+  /* Medir o som no próprio aparelho (relato do Android, 2026-12-02): o celular só libera o
+     áudio depois de um toque, por isso a medição começa no botão. Nada sai no alto-falante:
+     SoundEngine.medirSessao mede pelo caminho de sempre (mestre e limitador) num medidor. */
+  function painelSom() {
+    const box = document.createElement('div');
+    box.id = 'cena-som';
+    const st = { position: 'fixed', inset: '12px 12px auto 12px', 'z-index': '9998', padding: '12px', 'border-radius': '12px',
+      background: '#1d140c', color: '#f3ead7', font: '14px/1.4 system-ui, sans-serif', 'max-height': '80vh', overflow: 'auto' };
+    Object.entries(st).forEach(([k, v]) => box.style.setProperty(k, v));
+    const titulo = document.createElement('b'); titulo.textContent = 'Volume dos efeitos ao longo de uma partida';
+    const info = document.createElement('p'); info.textContent = 'Toca cada efeito, depois 400 sons seguidos (uma partida acelerada) e mede de novo. Leva cerca de 1 minuto e não sai som.';
+    const botao = document.createElement('button'); botao.type = 'button'; botao.id = 'cena-som-medir'; botao.textContent = 'Medir o som';
+    Object.entries({ padding: '10px 16px', font: '700 15px system-ui', 'border-radius': '8px', border: '0', background: '#e9b864', color: '#1a120a' })
+      .forEach(([k, v]) => botao.style.setProperty(k, v));
+    const saida = document.createElement('pre'); saida.id = 'cena-som-resultado';
+    saida.style.setProperty('white-space', 'pre-wrap'); saida.style.setProperty('font', '12px/1.35 ui-monospace, monospace');
+    botao.addEventListener('click', async () => {
+      botao.disabled = true;
+      const r = await SoundEngine.medirSessao({ aoAndar: (t) => { saida.textContent = t; } });
+      window.SOM_MEDICAO = r;
+      saida.textContent = r.erro ? r.erro : [
+        r.queda ? '✘ O VOLUME CAIU durante a partida' : '✔ Volume estável durante a partida',
+        `variação média: ${r.variacaoMedia_dB} dB · diferença entre efeitos: ${r.espalhamento_dB} dB`,
+        `sons ligados agora: ${r.estado.vozes} · volume geral reposto: ${r.estado.correcoes}x · áudio: ${r.estado.estado}, ${r.estado.taxa} Hz`,
+        '', 'efeito          começo   fim   variação',
+        ...r.porEfeito.map(x => `${x.efeito.padEnd(14)} ${String(x.inicio_dB).padStart(6)} ${String(x.fim_dB).padStart(6)} ${String(x.variacao_dB).padStart(6)}`),
+        '', 'Tire um print desta tela (o resultado também vai para o log: Ajustes → Baixar log).'
+      ].join('\n');
+      botao.disabled = false;
+    });
+    box.append(titulo, info, botao, saida);
+    document.body.appendChild(box);
+  }
+  cena('som-volume', 'Som: mede o volume de cada efeito antes e depois de uma partida acelerada, no próprio aparelho (botão Medir o som; relato do Android, 2026-12-02)',
+    () => { limpar(); showView('home'); painelSom(); },
+    [['visivel', '#cena-som-medir']]);
+
   /* ---- Na página: ?cena=nome ---------------------------------------------------------- */
   function selo(res) {
     const b = document.createElement('div');

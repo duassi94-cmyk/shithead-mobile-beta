@@ -28,7 +28,7 @@ De baixo para cima. Uma camada só usa as de baixo; o núcleo não sabe que exis
 | Núcleo | `js/nucleo/` (`motor.js`, `regras.js`, `sorteio.js`, `historico.js`) | Regras puras: `Core.apply(S, id, ação)` muda a mesa `S` e devolve eventos. Sem tela, relógio nem rede. |
 | Escalada (regras) | `js/nucleo/escalada/` | Poderes, estados, bosses e a run. Entra no núcleo **só** pelos ganchos (`ganchos.js`). |
 | IA | `js/bots/ia.js` | Decide a jogada dos bots (`AIEngine.decideTurnAction`), simulando em cópias da mesa. |
-| Serviços | `js/servicos/`, `js/rede/`, `js/mesa/` | Armazenamento, som, log, aparência, limpeza do que chega da rede, peças da mesa (Preact). |
+| Serviços | `js/servicos/`, `js/rede/`, `js/mesa/` | Armazenamento, som, log, aparência, limpeza do que chega da rede, peças da mesa (Preact). O som tem um dono só (`js/servicos/som.js`): todo efeito passa por saida → mestre → limitador → alto-falante. |
 | Ponte | `js/ponte.js` + `js/arquivos.js` | Publica os módulos em `window` e carrega, em ordem, os scripts clássicos. |
 | Jogo (tela) | `js/jogo/` | Scripts clássicos num escopo global só: sessão, rede, partida, toque, desenho, telas. |
 | Escalada (tela) | `js/escalada-ui/` | Telas da run, aba Poderes, peças na mesa. O jogo fala com ela só por `window.EscaladaTela`. |
