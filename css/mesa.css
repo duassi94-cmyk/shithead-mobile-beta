@@ -528,7 +528,9 @@ html[data-hand="left"] #screen-game .game-menu { right: auto; left: 0; }
    aro; a selecionada sobe; na sua vez, as cartas balançam (o --i vem do game.js) */
 #screen-game #my-hand-cards.hand-dense .playing-card { position: relative; }
 #screen-game #my-hand-cards.hand-dense .playing-card.playable { box-shadow: 0 0 0 2px var(--tv-brass, rgba(16, 185, 129, 0.75)), -3px 0 6px rgba(0, 0, 0, 0.35); }
-#screen-game #my-hand-cards.hand-dense .playing-card.selected { transform: translateY(-16px); box-shadow: 0 0 0 3px var(--tv-brass-hi, #34d399), 0 0 16px rgba(255, 200, 100, 0.55); z-index: 5; }
+/* a selecionada só sobe: continua sob a vizinha da direita (por cima, cobria a carta seguinte
+   inteira; vídeo do iPhone, 2026-12-01). O ✓ fica acima da vizinha, que não subiu */
+#screen-game #my-hand-cards.hand-dense .playing-card.selected { transform: translateY(-16px); box-shadow: 0 0 0 3px var(--tv-brass-hi, #34d399), 0 0 16px rgba(255, 200, 100, 0.55); }
 #screen-game.my-turn #my-hand-cards.hand-dense .playing-card:not(.selected):not(.dragging-source) {
   animation: fxSway 3.4s ease-in-out infinite;
   animation-delay: calc(var(--i, 0) * -0.45s);

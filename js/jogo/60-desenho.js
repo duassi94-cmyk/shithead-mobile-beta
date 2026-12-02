@@ -283,8 +283,14 @@
       if (!fan || !g) return;
       const cs = getComputedStyle(document.getElementById('my-hand-cards'));
       const maxW = parseFloat(cs.getPropertyValue('--card-w')) || 72;
-      const W = fan.clientWidth, H = fan.clientHeight;
-      if (!W || !H) return;
+      // Altura disponível medida pelo resumo inteiro (do topo das cartas até o fim do botão),
+      // não pela própria fileira: ela cresce com as cartas, e medir a si mesma realimentava o
+      // tamanho (cada desenho encolhia as cartas até sumirem, quando o navegador não estica a
+      // fileira; visto no iPhone, 2026-12-01)
+      const dock = fan.closest('.hand-dock');
+      const W = fan.clientWidth;
+      const H = dock ? dock.getBoundingClientRect().bottom - fan.getBoundingClientRect().top - (parseFloat(getComputedStyle(dock).paddingBottom) || 0) : fan.clientHeight;
+      if (!W || !(H > 0)) return;
       const gap = 6, badge = 8;
       let best = { w: 0, cols: g };
       for (const rows of [1, 2]) {
@@ -294,6 +300,7 @@
         const w = Math.min(maxW, byW, byH);
         if (w > best.w + 0.5) best = { w, cols };
       }
+      if (best.w < 14) return; // sem espaço medido de verdade (ainda escondido): fica o tamanho anterior
       fan.style.setProperty('--sum-cols', String(best.cols));
       fan.style.setProperty('--sum-w', Math.floor(best.w) + 'px');
     }
