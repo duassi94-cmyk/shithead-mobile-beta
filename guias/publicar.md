@@ -9,4 +9,5 @@ O desenvolvimento acontece no ramo `dev`. **Nada vai para o GitHub sem um "sim" 
 3. Mudou o formato das mensagens da sala? Suba `PROTOCOL` em `js/config.js`.
 4. Com o "sim": `git push beta dev:main` (o beta). A oficial só depois de testada no beta, também com um "sim": `git push origin dev:main`.
    O modo Escalada aparece só fora da oficial (`AppConfig.ENV !== 'prod'`).
-5. Anote a publicação no diário (`docs/escalada-diario.md`: build, cache, o que foi).
+5. Atualize `docs/estado-atual.md` (tabela "No ar", o que conferir no aparelho, pendências) e anote a publicação no diário
+   (`docs/escalada-diario.md`: build, cache, o que foi). O `tudo.sh` falha enquanto o estado atual não citar a build e o cache novos.

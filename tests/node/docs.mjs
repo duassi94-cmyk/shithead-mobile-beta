@@ -99,6 +99,17 @@ const rodar = (args, nome) => {
   catch (e) { problemas.push(`${nome} desatualizado: ${String(e.stdout || e.message).trim().split('\n').pop()}`); }
 };
 // (o mapa do estado, guias/mapa-do-estado.md, é conferido pelo próprio estado.mjs no tudo.sh)
+// Estado atual (docs/estado-atual.md, privado): cita a build e o cache que estão no código
+if (temDocs) {
+  if (!existe('docs/estado-atual.md')) problemas.push('docs/estado-atual.md não existe');
+  else {
+    const est = lerArquivo('docs/estado-atual.md');
+    const build = (lerArquivo('js/config.js').match(/BUILD: '([^']+)'/) || [])[1];
+    const cache = (lerArquivo('sw.js').match(/CACHE_PREFIX \+ '([^']+)'/) || [])[1];
+    if (build && !est.includes(build)) problemas.push(`docs/estado-atual.md não cita a build ${build} (atualize o estado atual)`);
+    if (cache && !est.includes('`' + cache + '`')) problemas.push(`docs/estado-atual.md não cita o cache ${cache} (atualize o estado atual)`);
+  }
+}
 if (temDocs && existe('docs/ferramentas/indice.mjs')) rodar(['docs/ferramentas/indice.mjs', '--conferir'], 'sumários');
 if (temDocs && existe('docs/ferramentas/catalogo.mjs')) rodar(['docs/ferramentas/catalogo.mjs', '--conferir'], 'catálogo atual (docs/escalada-catalogo-atual.md)');
 

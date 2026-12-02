@@ -23,4 +23,5 @@ Uma mudança está pronta quando:
 
 1. `sh tests/node/tudo.sh` termina com **TUDO OK** (cerca de 40 s). Numa reorganização (sem mudar regra), o resumo de `digitais` continua igual.
 2. O guia ou o fluxograma que descreve o que você mexeu foi atualizado no mesmo commit. `tests/node/docs.mjs` (dentro do `tudo.sh`) aponta caminho citado que não existe, mapa ou sumário desatualizado e tabela de ganchos incompleta.
-3. Mudança na tela que o Node não vê (desenho, medidas, som): conferida no navegador (veja `tests/README.md`).
+3. Mudança na tela que o Node não vê (desenho, medidas, som): conferida no navegador (veja `tests/README.md`), de preferência com uma cena (`tests/cenas.js`) que fica como teste.
+4. **O estado do código está registrado**: `docs/estado-atual.md` (privado) diz o que está no ar, o que falta conferir e o que está aberto, e o diário (`docs/escalada-diario.md`) conta a mudança. Toda correção, publicação ou relato novo atualiza os dois no mesmo passo; o `docs.mjs` falha se a build do código não estiver no estado atual.
