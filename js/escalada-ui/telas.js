@@ -10,7 +10,7 @@
    returnToLobbyScreen, regras salvas). Fluxograma da run: ARQUITETURA.md, seção 6. */
 (() => {
   const { MODO, ROMANO, limpo, el, icone, botao, maiuscula } = window.EscUI;
-  const { listaPoderes, renderPoderes, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, opcoesCego, opcoesJogada, desarmarCoroa } = window.EscUI;
+  const { listaPoderes, renderPoderes, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, virarFechada, opcoesJogada, desarmarCoroa } = window.EscUI;
   const NOME_RARIDADE = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', mitico: 'Mítico', lendario: 'Lendário', duo: 'Duo' };
   const NOME_NAIPE = { '♠': 'Espadas', '♥': 'Copas', '♦': 'Ouros', '♣': 'Paus' };
   const disponivel = () => AppConfig.ENV !== 'prod';
@@ -139,7 +139,7 @@
       P > 0 ? el('p', { class: 'esc-nota' }, `Sua build está forte (pressão ${P}): ${extra ? `o boss ganha +${extra} ${extra === 1 ? 'traço' : 'traços'}, e ` : ''}as recompensas vêm mais raras.`) : null);
   }
 
-  function listaBuild() {
+  function listaBuild({ nota = true } = {}) {
     const box = el('div', { class: 'esc-build' });
     const ids = Object.keys(run.build);
     if (!ids.length && !run.reliquias.length) {
@@ -158,24 +158,20 @@
     }
     // A mesa aprende os seus truques (spec 2): da partida 11, nas partidas comuns
     const copia = Math.floor(ids.length / 3);
-    if (run.partida >= Escalada.COPIA_DESDE && !Escalada.ehBoss(run.partida) && copia > 0) {
+    if (nota && run.partida >= Escalada.COPIA_DESDE && !Escalada.ehBoss(run.partida) && copia > 0) {
       box.append(el('p', { class: 'esc-nota' }, `A mesa aprendeu seus truques: nesta partida, cada bot copia ${copia} das suas melhorias.`));
     }
     return box;
   }
 
-  function cartaOferta(o, i, tipo) {
+  // Uma opção da oferta. Tocar só escolhe (marca); quem confirma é o botão embaixo (blocoOferta)
+  function cartaOferta(o, i, tipo, aoTocar) {
     const d = Mods.porId(o.id);
     const texto = tipo === 'melhoria' ? limpo(Mods.textoNivel(o.id, o.nivel)) : maiuscula(limpo(d.efeito));
     const exp = tipo === 'melhoria' ? Mods.explicacao(o.id) : '';
     const sub = tipo === 'melhoria'
       ? (o.evoluir ? `Evoluir ${ROMANO[o.evoluir]} → ${ROMANO[o.nivel]}` : `Nova · nível ${ROMANO[o.nivel]}`)
       : (d.boss ? `Do ${Mods.porId(d.boss).nome}` : 'Geral');
-    const escolher = () => {
-      run = tipo === 'melhoria' ? Escalada.escolherMelhoria(run, i) : Escalada.escolherReliquia(run, i);
-      salvar();
-      render('run');
-    };
     // Evolução: o que muda em destaque, e o antes/depois (pedido do Eduardo: deixar claro o que é adicionado)
     const evolui = tipo === 'melhoria' && o.evoluir > 0;
     const muda = evolui ? Mods.textoMuda(o.id, o.evoluir, o.nivel) : '';
@@ -184,7 +180,7 @@
         el('span', { class: 'esc-oferta-antes' }, el('em', {}, `Agora (${ROMANO[o.evoluir]}): `), limpo(Mods.textoNivel(o.id, o.evoluir))),
         el('span', { class: 'esc-oferta-txt' }, el('em', {}, `Com ${ROMANO[o.nivel]}: `), texto)]
       : [el('span', { class: 'esc-oferta-txt' }, texto), exp ? el('span', { class: 'esc-oferta-exp' }, exp) : null];
-    return el('button', { type: 'button', class: 'esc-oferta rar-' + o.raridade + (evolui ? ' esc-evolui' : ''), style: { '--i': i }, on: { click: escolher },
+    return el('button', { type: 'button', class: 'esc-oferta rar-' + o.raridade + (evolui ? ' esc-evolui' : ''), style: { '--i': i }, 'aria-pressed': 'false', on: { click: () => aoTocar(i) },
       'aria-label': evolui ? `${d.nome}, evoluir do nível ${ROMANO[o.evoluir]} para ${ROMANO[o.nivel]}. ${muda}. Com ${ROMANO[o.nivel]}: ${texto}` : null },
       el('span', { class: 'esc-rar' }, NOME_RARIDADE[o.raridade] || ''),
       el('b', {}, d.naipe ? `${d.naipe} ${d.nome}` : d.nome),
@@ -192,6 +188,36 @@
       ...corpo);
   }
 
+
+  /* Oferta (melhoria ou relíquia): as opções, as suas melhorias ativas (para comparar) e,
+     embaixo, Confirmar e Pular. Tocar numa opção só a marca; vale ao confirmar (pedido do
+     Eduardo, 2026-12-02: antes o toque já escolhia, sem chance de rever). */
+  function blocoOferta(box, titulo, intro, opcoes, tipo) {
+    let marcada = null;
+    const aplicar = (i) => {
+      run = tipo === 'melhoria' ? Escalada.escolherMelhoria(run, i) : Escalada.escolherReliquia(run, i);
+      salvar();
+      render('run');
+    };
+    const confirmar = botao('Escolha uma opção', () => { if (marcada != null) aplicar(marcada); }, 'btn btn-success w-full esc-confirmar', 'i-check');
+    confirmar.disabled = true;
+    const lista = el('div', { class: 'esc-ofertas', role: 'group', 'aria-label': tipo === 'melhoria' ? 'Melhorias oferecidas' : 'Relíquias oferecidas' });
+    const marcar = (i) => {
+      marcada = i;
+      [...lista.children].forEach((c, k) => { c.classList.toggle('esc-marcada', k === i); c.setAttribute('aria-pressed', String(k === i)); });
+      const d = Mods.porId(opcoes[i].id);
+      confirmar.disabled = false;
+      confirmar.lastChild.textContent = `Confirmar: ${d.nome}`;
+    };
+    opcoes.forEach((x, i) => lista.append(cartaOferta(x, i, tipo, marcar)));
+    const temBuild = Object.keys(run.build).length || run.reliquias.length;
+    box.append(el('h2', { class: 'esc-titulo' }, titulo), el('p', { class: 'esc-intro' }, intro), lista,
+      temBuild ? el('h3', { class: 'esc-sub' }, 'Suas melhorias ativas') : null,
+      temBuild ? listaBuild({ nota: false }) : null,
+      el('div', { class: 'esc-oferta-rodape' },
+        opcoes.length ? confirmar : null,
+        botao('Pular', () => aplicar(null), 'btn btn-secondary w-full')));
+  }
 
   function renderRun() {
     const box = document.getElementById('esc-run');
@@ -201,18 +227,13 @@
     box.append(cabecalhoRun());
     if (run.ofertaReliquias) {
       const o = run.ofertaReliquias;
-      box.append(el('h2', { class: 'esc-titulo' }, `${Mods.porId(o.boss) ? Mods.porId(o.boss).nome : 'O boss'} foi vencido!`),
-        el('p', { class: 'esc-intro' }, 'Escolha 1 relíquia. Elas são mais fortes que as melhorias e valem até o fim da run.'),
-        el('div', { class: 'esc-ofertas' }, ...o.opcoes.map((x, i) => cartaOferta(x, i, 'reliquia'))),
-        botao('Pular', () => { run = Escalada.escolherReliquia(run, null); salvar(); render('run'); }, 'btn btn-secondary w-full'));
+      blocoOferta(box, `${Mods.porId(o.boss) ? Mods.porId(o.boss).nome : 'O boss'} foi vencido!`,
+        'Escolha 1 relíquia. Elas são mais fortes que as melhorias e valem até o fim da run.', o.opcoes, 'reliquia');
       return;
     }
     if (run.oferta) {
       const o = run.oferta;
-      box.append(el('h2', { class: 'esc-titulo' }, 'Você escapou!'),
-        el('p', { class: 'esc-intro' }, o.opcoes.length ? 'Escolha 1 melhoria.' : 'Todas as melhorias já estão no nível III.'),
-        el('div', { class: 'esc-ofertas' }, ...o.opcoes.map((x, i) => cartaOferta(x, i, 'melhoria'))),
-        botao('Pular', () => { run = Escalada.escolherMelhoria(run, null); salvar(); render('run'); }, 'btn btn-secondary w-full'));
+      blocoOferta(box, 'Você escapou!', o.opcoes.length ? 'Escolha 1 melhoria.' : 'Todas as melhorias já estão no nível III.', o.opcoes, 'melhoria');
       return;
     }
     const boss = Escalada.ehBoss(run.partida) ? Mods.porId(Escalada.bossDaPartida(run, run.partida)) : null;
@@ -317,7 +338,7 @@
   // API que o jogo (js/jogo/) usa. A aba Poderes e as peças da mesa recebem a run daqui.
   window.EscaladaTela = {
     render, jogar, textoFim, botaoFim, continuar, aoSairDaMesa, estadosDoAssento, limparMeusEstados,
-    aoPegarMonte, opcoesCego, opcoesJogada,
+    aoPegarMonte, virarFechada, opcoesJogada,
     aposDesenhar: (G, me) => aposDesenhar(G, me, runAtual()),
     renderPoderes: (alvo) => renderPoderes(alvo, runAtual())
   };

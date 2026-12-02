@@ -83,6 +83,20 @@
 .esc-oferta-txt { font-size: 14px; line-height: 1.35; }
 .esc-rar { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rar); }
 .esc-oferta:focus-visible { outline: 3px solid var(--esc-ouro); outline-offset: 2px; }
+/* Opção marcada (vale ao tocar em Confirmar, embaixo) */
+.esc-oferta.esc-marcada { box-shadow: 0 0 0 3px var(--esc-ouro), 0 6px 18px rgba(0, 0, 0, 0.45); }
+.esc-oferta { position: relative; transition: box-shadow 0.18s, transform 0.18s; }
+.esc-oferta.esc-marcada::after {
+  content: '✓'; position: absolute; top: 8px; right: 10px; width: 24px; height: 24px; border-radius: 50%;
+  font: 800 14px/24px system-ui, sans-serif; text-align: center; color: #1a120a; background: var(--esc-ouro);
+}
+/* Confirmar e Pular ficam presos embaixo enquanto a lista rola */
+.esc-oferta-rodape {
+  position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px; margin-top: 4px;
+  padding: 10px 0 max(10px, env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to bottom, transparent, var(--esc-fundo-tela, rgba(14, 10, 7, 0.96)) 24%);
+}
+.esc-confirmar:disabled { opacity: 0.55; cursor: default; }
 @keyframes esc-entra { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .esc-oferta { animation: none; } }
 html[data-motion="reduced"] .esc-oferta { animation: none; }

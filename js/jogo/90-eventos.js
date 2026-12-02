@@ -53,6 +53,46 @@
     document.getElementById('btn-board-close').addEventListener('click', closeBoardOverlay);
     document.getElementById('board-overlay').addEventListener('click', (e) => { if (e.target.id === 'board-overlay') closeBoardOverlay(); });
 
+    /* Folha de baixo (celular): arrastar para baixo pela alça ou pelo cabeçalho (abas) fecha.
+       A alça era só desenho e não arrastava (teste jogado, 2026-12-02). Só no modo folha
+       (o painel fixo ao lado da mesa não arrasta). Um toque sem arrastar continua sendo toque. */
+    (() => {
+      const ov = document.getElementById('board-overlay');
+      const box = ov.querySelector('.card-box');
+      const SHEET_MQ = window.matchMedia('(max-width: 1099px), (max-height: 599px)');
+      let arr = null; // { id, y0, dy, t0, ativo }
+      const solta = (fechar) => {
+        box.classList.remove('arrastando');
+        box.style.removeProperty('transform');
+        if (fechar) closeBoardOverlay();
+        arr = null;
+      };
+      box.addEventListener('pointerdown', (e) => {
+        if (!ov.classList.contains('show') || ov.classList.contains('docked') || !SHEET_MQ.matches) return;
+        if (!e.target.closest('.sheet-grab, .card-box > .row')) return;
+        arr = { id: e.pointerId, y0: e.clientY, dy: 0, t0: Date.now(), ativo: false };
+      });
+      box.addEventListener('pointermove', (e) => {
+        if (!arr || e.pointerId !== arr.id) return;
+        arr.dy = Math.max(0, e.clientY - arr.y0);
+        if (!arr.ativo && arr.dy > 8) { arr.ativo = true; box.classList.add('arrastando'); try { box.setPointerCapture(e.pointerId); } catch (err) {} }
+        if (arr.ativo) box.style.setProperty('transform', `translateY(${arr.dy}px)`);
+      });
+      const fim = (e) => {
+        if (!arr || e.pointerId !== arr.id) return;
+        if (!arr.ativo) { arr = null; return; }
+        const rapido = arr.dy / Math.max(1, Date.now() - arr.t0) > 0.6; // puxão rápido também fecha
+        solta(arr.dy > Math.min(140, box.offsetHeight * 0.3) || (rapido && arr.dy > 60));
+      };
+      box.addEventListener('pointerup', fim);
+      box.addEventListener('pointercancel', (e) => { if (arr && e.pointerId === arr.id) solta(false); });
+      // depois de arrastar, o soltar não vira clique numa aba (só o clique logo em seguida:
+      // muitas vezes o navegador nem manda clique depois de um arrasto)
+      let arrastouEm = 0;
+      box.addEventListener('click', (e) => { if (Date.now() - arrastouEm < 400) { e.stopPropagation(); e.preventDefault(); arrastouEm = 0; } }, true);
+      box.addEventListener('pointerup', () => { if (box.classList.contains('arrastando')) arrastouEm = Date.now(); }, true);
+    })();
+
     /* Câmera dentro do navegador: abrir o app de câmera do celular faz alguns
        navegadores (ex.: Firefox no Android) descartarem a página por falta de
        memória — ela recarrega e a foto se perde. Aqui a foto é tirada na própria página. */

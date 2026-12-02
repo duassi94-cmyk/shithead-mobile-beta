@@ -286,7 +286,7 @@
               showInvalidWarning('Jogue todas as cartas da mão e as abertas antes de virar as fechadas!', domEl);
               return;
             }
-            sendOrExecuteAction({ type: 'PLAY_BLIND', cardId: card.id, fromRect: dropRect, ...(G.escalada && window.EscaladaTela ? EscaladaTela.opcoesCego(me) : {}) });
+            virarFechada(me, card, dropRect);
             return;
           }
 
@@ -315,6 +315,14 @@
           }
         }
       }
+    }
+
+    // Virar uma fechada. No modo Escalada, quem tem Escudo ou Seguro escolhe antes se vai usá-los
+    // caso a carta não sirva (js/escalada-ui/mesa.js, virarFechada)
+    function virarFechada(me, card, fromRect) {
+      const enviar = (op) => sendOrExecuteAction({ type: 'PLAY_BLIND', cardId: card.id, fromRect, ...op });
+      if (G.escalada && window.EscaladaTela) EscaladaTela.virarFechada(me, card, enviar);
+      else enviar({});
     }
 
     function handleCardTap(card, sourceType, me, isMyTurn, domEl) {
@@ -351,7 +359,7 @@
             showInvalidWarning('Você só pode virar as cartas fechadas quando acabar com a mão e as abertas!', domEl);
             return;
           }
-          sendOrExecuteAction({ type: 'PLAY_BLIND', cardId: card.id, fromRect: domEl.getBoundingClientRect(), ...(G.escalada && window.EscaladaTela ? EscaladaTela.opcoesCego(me) : {}) });
+          virarFechada(me, card, domEl.getBoundingClientRect());
           return;
         }
         if (sourceType === 'hand') {

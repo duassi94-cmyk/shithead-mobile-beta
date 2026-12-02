@@ -546,6 +546,10 @@ html[data-hand="left"] #screen-game .game-menu { right: auto; left: 0; }
 /* Troca de cartas: as da mesa crescem para tocar fácil */
 #screen-game .player-zone.table-swap .my-table-row { --card-w: 44px; --card-h: 62px; }
 #screen-game .player-zone.table-swap .hand-layer-head { min-height: 76px; }
+/* Na troca, a carta escolhida da mão sobe e encostava na parte de baixo das cartas da mesa:
+   o toque na carta da mesa (a da direita, com a do meio escolhida) caía na da mão e desfazia
+   a escolha (teste jogado, 2026-12-02). As cartas da mesa ficam por cima da mão */
+#screen-game .player-zone.table-swap .hand-layer-head { position: relative; z-index: 40; } /* acima das cartas da mão (10+i), abaixo do painel de vez (50) e seus menus */
 /* Sem cartas na mão: as da mesa ocupam a área toda, grandes */
 #screen-game .player-zone.table-only .hand-layer-head {
   flex: 1 1 auto;
@@ -1007,6 +1011,7 @@ html[data-hand="left"] #screen-game.active {
 @keyframes coachRing { 0%, 100% { outline-color: var(--cyan); } 50% { outline-color: transparent; } }
 #screen-game .coach-bubble.coach-low { top: auto; bottom: 4px; }
 
+.board-overlay .sheet-grab { display: none; } /* só no modo folha (abaixo) */
 /* Placar, jogadas e regras: folha que sobe de baixo, com alça (celular e tablet) */
 @media (max-width: 1099px), (max-height: 599px) {
   .board-overlay { align-items: flex-end; padding: 0; }
@@ -1030,6 +1035,11 @@ html[data-hand="left"] #screen-game.active {
     background: rgba(255, 255, 255, 0.28);
   }
   .board-overlay.show .card-box { animation: sheetUp 0.32s cubic-bezier(0.25, 1.2, 0.5, 1); }
+  /* alça e cabeçalho arrastam a folha para baixo (js/jogo/90-eventos.js) */
+  .board-overlay .sheet-grab { display: block; position: absolute; top: 0; left: 0; right: 0; height: 26px; touch-action: none; cursor: grab; }
+  .board-overlay .card-box > .row { touch-action: none; }
+  .board-overlay .card-box { transition: transform 0.22s ease; }
+  .board-overlay .card-box.arrastando { transition: none; }
 }
 @keyframes sheetUp { from { transform: translateY(40%); opacity: 0.4; } to { transform: none; opacity: 1; } }
 html:not([data-panel="off"]) .board-overlay .card-box::before { content: none; }

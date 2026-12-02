@@ -89,4 +89,66 @@ await caso('Eco: fechada desconhecida que não serve vai para a mão e a vez pas
   return b.minhaVez() ? 'a vez não passou' : null;
 });
 
+// Texto de um elemento falso da bancada (o texto fica nos filhos)
+const texto = (e) => (e.children || []).map(c => (typeof c === 'string' ? c : c.nodeType === 3 ? c.textContent : texto(c))).join('') || e.textContent || '';
+// A escolha rápida aberta na mesa (js/escalada-ui/mesa.js, abrirEscolha) e os botões dela
+function escolhaAberta(b) {
+  const box = b.el('screen-game').children.filter(c => c.id === 'esc-escolha' || (c.getAttribute && c.getAttribute('id') === 'esc-escolha')).pop();
+  return box ? box.children.filter(c => c.tagName === 'BUTTON').map(btn => ({ txt: texto(btn), btn })) : null;
+}
+async function fechadaComEscudo({ escudos }) {
+  const b = await criarBancada();
+  await b.partidaEscalada();
+  await b.trocarEProntos();
+  if (!(await b.esperarMinhaVez())) return [b, null, 'a sua vez não chegou'];
+  const G = b.ler('G'), me = b.eu();
+  me.hand.length = 0; me.open.length = 0; me.escudos = escudos;
+  const baixa = carta(3);
+  me.closed = [baixa];
+  G.discard.push(carta(5, '5', '♥'), carta(12, 'Q', '♥'));
+  G.constraint7 = false; G.freePlayAfter2 = false; G.ecoPendente = null;
+  return [b, baixa, null];
+}
+
+await caso('fechada com Escudo: pergunta antes e não gasta se recusar', async () => {
+  const [b, baixa, erro] = await fechadaComEscudo({ escudos: 1 });
+  if (erro) return erro;
+  const me = b.eu(), monte = b.ler('G').discard.length;
+  b.tocar(baixa, 'closed');
+  await b.avancar(50);
+  const ops = escolhaAberta(b);
+  if (!ops) return 'virou sem perguntar';
+  if (b.ler('G').discard.length !== monte) return 'jogou antes de escolher';
+  const nao = ops.find(o => /Não usar/.test(o.txt));
+  if (!nao || !ops.some(o => /Escudo/.test(o.txt))) return 'opções: ' + ops.map(o => o.txt).join(' | ');
+  nao.btn.click();
+  await b.avancar(50);
+  if (!me.hand.some(c => c.id === baixa.id)) return 'não recolheu';
+  return me.escudos === 1 ? null : 'gastou o escudo mesmo recusando';
+});
+
+await caso('fechada com Escudo: usar o Escudo queima as mais baixas', async () => {
+  const [b, baixa, erro] = await fechadaComEscudo({ escudos: 1 });
+  if (erro) return erro;
+  const me = b.eu();
+  b.tocar(baixa, 'closed');
+  await b.avancar(50);
+  const ops = escolhaAberta(b) || [];
+  const usar = ops.find(o => /Usar o Escudo/.test(o.txt));
+  if (!usar) return 'sem a opção do Escudo';
+  usar.btn.click();
+  await b.avancar(50);
+  return me.escudos === 0 ? null : 'o escudo não foi usado';
+});
+
+await caso('fechada sem Escudo nem Seguro: vira direto', async () => {
+  const [b, baixa, erro] = await fechadaComEscudo({ escudos: 0 });
+  if (erro) return erro;
+  const me = b.eu();
+  b.tocar(baixa, 'closed');
+  await b.avancar(50);
+  if (escolhaAberta(b)) return 'perguntou sem ter o que usar';
+  return me.closed.length === 0 ? null : 'não virou';
+});
+
 terminar('cenarios/mesa');

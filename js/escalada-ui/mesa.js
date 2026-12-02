@@ -149,20 +149,33 @@
     abrirEscolha('Pegar o monte', [...ops, { txt: 'Recolher tudo', acao: {} }], (acao) => sendOrExecuteAction({ type: 'PICKUP_PILE', ...acao }));
     return true;
   }
-  /* Carta fechada que não serve: você recolhe na hora, sem tempo para escolher. Então os
-     poderes de recolher entram sozinhos, como um jogador cuidadoso usaria: Seguro com 4
-     cartas ou mais, Escudo sempre que houver, Herança nas 3 mais baixas. */
-  function opcoesCego(me) {
-    if (!G || !G.escalada || !me) return {};
-    const o = {};
+  /* Virar uma carta fechada: se ela não servir, você recolhe na hora. Antes era tudo
+     automático (Seguro, Escudo e Herança), e o Escudo era gasto sem você querer (teste jogado,
+     2026-12-02). Agora: a Herança (sem custo) vale sempre; o Escudo e o Seguro (que gastam)
+     você escolhe ANTES de virar, numa escolha rápida, só quando há um deles para usar.
+     Não pergunta quando não há o que recolher: fechada já conhecida que serve, ou na vez
+     extra do Eco (a desconhecida que não serve vai para a mão). enviar(opções) faz a jogada. */
+  function virarFechada(me, card, enviar) {
+    if (!G || !G.escalada || !me) return enviar({});
+    const heranca = () => (Mods.nivel(me, 'heranca') ? { herancaIds: G.discard.slice().sort((a, b) => a.val - b.val).slice(0, 3).map(c => c.id) } : {});
+    const semRecolher = (card.espiada && RulesEngine.isCardPlayable(G, card, me)) || (G.ecoPendente === me.id && !card.espiada);
     const n = G.discard.length + 1;
-    if (Mods.podeUsar(me, 'seguro_de_monte') && n >= 4) o.seguro = true;
-    if ((me.escudos || 0) > 0) o.escudo = true;
-    if (Mods.nivel(me, 'heranca')) {
-      const fora = new Set(o.escudo ? Mods.cartasDoEscudo(G.discard).map(c => c.id) : []);
-      o.herancaIds = G.discard.filter(c => !fora.has(c.id)).slice().sort((a, b) => a.val - b.val).slice(0, 3).map(c => c.id);
+    const ops = [];
+    if (!semRecolher && (me.escudos || 0) > 0 && G.discard.length >= 1) {
+      const q = Mods.cartasDoEscudo(G.discard);
+      const vals = [...new Set(q.map(c => NOME_VALOR(c.val)))];
+      ops.push({ txt: `Usar o Escudo: queimar ${vals.map(v => 'os ' + v).join(' e ')} (fica ${me.escudos - 1})`, acao: { escudo: true } });
     }
-    return o;
+    if (!semRecolher && Mods.podeUsar(me, 'seguro_de_monte') && n >= 2) ops.push({ txt: `Usar o Seguro: levar só ${Math.ceil(n / 2)} de cima`, acao: { seguro: true } });
+    if (!ops.length) return enviar(semRecolher ? {} : heranca());
+    if (ops.length === 2) ops.push({ txt: 'Usar os dois', acao: { escudo: true, seguro: true } });
+    // a Herança entra em todas (o Escudo fica com as dele; a Herança, com as outras mais baixas)
+    const comHeranca = (acao) => {
+      const h = heranca();
+      if (h.herancaIds && acao.escudo) { const fora = new Set(Mods.cartasDoEscudo(G.discard).map(c => c.id)); h.herancaIds = G.discard.filter(c => !fora.has(c.id)).sort((a, b) => a.val - b.val).slice(0, 3).map(c => c.id); }
+      return { ...acao, ...h };
+    };
+    abrirEscolha('Se a fechada não servir', [...ops, { txt: 'Não usar: recolher tudo', acao: {} }], (acao) => enviar(comHeranca(acao)));
   }
   function abrirEscolha(titulo, ops, fn) {
     let box = document.getElementById('esc-escolha');
@@ -175,5 +188,5 @@
     box.querySelector('button').focus();
   }
 
-  Object.assign(window.EscUI, { desarmarCoroa, estadosDoAssento, desenharMeusEstados, limparMeusEstados, aposDesenhar, armarCoroa, opcoesJogada, aoPegarMonte, opcoesCego, abrirEscolha });
+  Object.assign(window.EscUI, { desarmarCoroa, estadosDoAssento, desenharMeusEstados, limparMeusEstados, aposDesenhar, armarCoroa, opcoesJogada, aoPegarMonte, virarFechada, abrirEscolha });
 })();
