@@ -3,7 +3,7 @@
 
 import { RulesEngine } from '../nucleo/regras.js';
 import { Core } from '../nucleo/motor.js';
-import { Mods } from '../nucleo/modificadores.js';
+import { ganchosDe, ganchosDoJogador } from '../nucleo/escalada/ganchos.js';
 
 /* ==========================================================================
    6. MOTOR DE INTELIGÊNCIA ARTIFICIAL (AIEngine)
@@ -11,59 +11,18 @@ import { Mods } from '../nucleo/modificadores.js';
 const AIEngine = (() => {
   // player (opcional, modo Escalada): um 9 que queima (Nove Ardente) vale quase um 10
   // state (opcional): contra O Coveiro, o 10 de quem está na run é uma carta comum
+  // (ganchos da Escalada: js/nucleo/escalada/ganchos.js)
   function cardStrategicWeight(card, rules, player = null, state = null) {
     if (card.isJoker && rules.pjoker) return 100;
     if (card.val === 15 && rules.p2) return 95;
-    if (card.val === 10 && rules.p10 && !(state && state.escalada && Mods.dezSemPoder(state, player))) return 90;
-    if (player && card.val === 9 && Mods.podeUsar(player, 'nove_ardente')) return 89;
+    if (card.val === 10 && rules.p10 && !ganchosDe(state).dezSemPoder(state, player)) return 90;
+    if (ganchosDoJogador(player).iaQueimaComoDez(player, card)) return 89;
     return card.val;
   }
 
-  /* ---- Modo Escalada: escolhas que só existem com melhorias --------------------
-     Carta fechada: uma espiada que serve; senão, uma que ainda não conhece. */
+  // Carta fechada a virar: qualquer uma (no modo Escalada, prefere uma espiada que serve)
   function escolherFechada(state, bot) {
-    if (!state.escalada) return bot.closed[Math.floor(Math.random() * bot.closed.length)];
-    const boa = bot.closed.find(c => c.espiada && RulesEngine.isCardPlayable(state, c, bot));
-    if (boa) return boa;
-    const novas = bot.closed.filter(c => !c.espiada);
-    const pool = novas.length ? novas : bot.closed;
-    return pool[Math.floor(Math.random() * pool.length)];
-  }
-
-  /* Ao recolher: Seguro de Monte com 4 cartas ou mais; Escudo quando queima 2 cartas
-     ou mais (todas as dos 2 menores valores entre as que vai levar).
-     cego = carta fechada (a virada ainda vai para o monte: escolhe entre as de agora). */
-  function opcoesRecolher(state, bot, cego = false) {
-    if (!state.escalada) return {};
-    const o = {};
-    const n = state.discard.length + (cego ? 1 : 0);
-    // Relíquias que evitam o recolher (só no recolher de propósito): Escudo de Monte, Reflexo
-    if (!cego && n >= 5) {
-      if (Mods.podeUsar(bot, 'escudo_de_monte')) return { queimarMonte: true };
-      if (Mods.podeUsar(bot, 'reflexo')) return { reflexo: true };
-    }
-    if (Mods.podeUsar(bot, 'seguro_de_monte') && n >= 4) o.seguro = true;
-    const k = o.seguro ? Math.ceil(n / 2) : n;
-    const visiveisTodas = state.discard.slice(Math.max(0, state.discard.length - (cego ? k - 1 : k)));
-    let usadas = new Set();
-    if ((bot.escudos || 0) > 0 && (cego || Mods.cartasDoEscudo(visiveisTodas).length >= 2)) {
-      o.escudo = true;
-      usadas = new Set(Mods.cartasDoEscudo(visiveisTodas).map(c => c.id));
-    }
-    // Herança: queima até 3 das piores que sobrarem (só quando vai levar 4 ou mais)
-    if (Mods.nivel(bot, 'heranca') && k >= 4) {
-      const visiveis = state.discard.slice(Math.max(0, state.discard.length - (cego ? k - 1 : k))).filter(c => !usadas.has(c.id));
-      const piores = visiveis.sort((a, b) => cardStrategicWeight(a, state.rules, bot) - cardStrategicWeight(b, state.rules, bot)).slice(0, 3);
-      if (piores.length) o.herancaIds = piores.map(c => c.id);
-    }
-    return o;
-  }
-
-  // Coroa Gelada: usa quando o próximo está perto de escapar (3 cartas ou menos)
-  function opcoesJogada(state, bot, botIdx) {
-    if (!state.escalada || !Mods.podeUsar(bot, 'coroa_gelada')) return {};
-    const next = state.players[RulesEngine.getNextActivePlayerIndex(state, botIdx)];
-    return next && next !== bot && totalCards(next) <= 3 ? { coroa: true } : {};
+    return ganchosDe(state).iaEscolherFechada(state, bot, (c) => RulesEngine.isCardPlayable(state, c, bot));
   }
 
   // Troca inicial do bot (só decide e arruma as cartas; o registro no log é do jogo)
@@ -125,7 +84,8 @@ const AIEngine = (() => {
       freePlayAfter2: false,
       freePlayAfterJoker: false
     };
-    if (state.escalada && bot && card.val === 7) fake.limite7 = Mods.limiteDo7(bot); // Sete Afiado
+    const limite7 = ganchosDe(state).iaLimite7(bot, card); // Sete Afiado (modo Escalada)
+    if (limite7 != null) fake.limite7 = limite7;
     const { cards, fullyKnown } = knownResponderCards(state, next);
     if (cards.some(c => RulesEngine.isCardPlayable(fake, c, next))) return true;
     return fullyKnown ? false : null;
@@ -176,7 +136,7 @@ const AIEngine = (() => {
     if (bot.hand.length === 0 && bot.open.length === 0) {
       if (bot.closed.length > 0) {
         const chosen = escolherFechada(state, bot);
-        return { type: 'PLAY_BLIND', cardId: chosen.id, ...opcoesRecolher(state, bot, true) };
+        return { type: 'PLAY_BLIND', cardId: chosen.id, ...ganchosDe(state).iaOpcoesRecolher(state, bot, true, cardStrategicWeight) };
       }
       return null;
     }
@@ -187,7 +147,7 @@ const AIEngine = (() => {
 
     if (validCards.length === 0) {
       if (state.ecoPendente === bot.id) return { type: 'PASS_TURN' }; // Eco: a vez extra é opcional
-      return { type: 'PICKUP_PILE', ...opcoesRecolher(state, bot) };
+      return { type: 'PICKUP_PILE', ...ganchosDe(state).iaOpcoesRecolher(state, bot, false, cardStrategicWeight) };
     }
 
     // Agrupa as jogadas possíveis por valor
@@ -229,8 +189,7 @@ const AIEngine = (() => {
 
         // Eco (modo Escalada): cobrir o topo com o mesmo valor dá jogada extra
         const topo = state.discard.length ? state.discard[state.discard.length - 1] : null;
-        if (state.escalada && Mods.nivel(bot, 'eco') && topo && !topo.isJoker && !sample.isJoker
-          && sample.val === topo.val && sample.val !== 15) score -= 6;
+        if (ganchosDe(state).iaEco(bot, topo, sample)) score -= 6;
 
         // Jogada que termina todas as minhas cartas = ótimo
         if (deckEmpty && allOfRank.length === totalCards(bot)) score -= 200;
@@ -250,7 +209,7 @@ const AIEngine = (() => {
       if (!best || score < best.score) best = { score, sample, allOfRank, isSpecial };
     });
 
-    const so1 = Mods.so1Carta(bot); // Gelado (modo Escalada): 1 carta por jogada
+    const so1 = ganchosDoJogador(bot).so1Carta(bot); // Gelado (modo Escalada): 1 carta por jogada
     const finishing = deckEmpty && best.allOfRank.length === totalCards(bot);
     const playAll = !so1 && (level > 1 || stalled) && (!best.isSpecial || finishing);
     let groupToPlay = best.sample.isJoker ? [best.sample] : (playAll ? best.allOfRank : [best.sample]);
@@ -274,7 +233,8 @@ const AIEngine = (() => {
       if (!best.isSpecial || endsGame) openIds = sameOpen.map(c => c.id);
     }
 
-    return { type: 'PLAY_CARDS', handIds, openIds, ...opcoesJogada(state, bot, botIdx) };
+    return { type: 'PLAY_CARDS', handIds, openIds, ...ganchosDe(state).iaOpcoesJogada(state, bot,
+      () => state.players[RulesEngine.getNextActivePlayerIndex(state, botIdx)], totalCards) };
   }
 
   /* ------------------------------------------------------------------------
@@ -329,7 +289,7 @@ const AIEngine = (() => {
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(c);
     });
-    const so1 = Mods.so1Carta(bot); // Gelado (modo Escalada): só jogadas de 1 carta
+    const so1 = ganchosDoJogador(bot).so1Carta(bot); // Gelado (modo Escalada): só jogadas de 1 carta
     groups.forEach((cards) => {
       const sizes = new Set(so1 ? [1] : [1, cards.length]);
       sizes.forEach(n => {

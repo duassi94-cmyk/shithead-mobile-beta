@@ -1,5 +1,5 @@
 #!/bin/sh
-# Todos os testes em Node, em paralelo: motor, run, catálogo, módulos, carga, estado, fuzz (5 x 200)
+# Todos os testes em Node, em paralelo: motor, run, catálogo, módulos, carga, estado, ganchos, fuzz (5 x 200)
 # e os cenários da tela (cenarios/*.mjs, na bancada: jogo inteiro sem navegador).
 # Uso: sh tests/node/tudo.sh   → resumo de cada um; termina com erro se algum falhar
 # (pelo código de saída de cada teste: um que quebre com exceção também conta como falha).
@@ -14,12 +14,13 @@ rodar 3 catalogo.mjs
 rodar 4 modulos.mjs
 rodar 5 carga.mjs
 rodar 6 estado.mjs
+rodar 7 ganchos.mjs
 for w in 1 2 3 4 5; do rodar "f$w" fuzz.mjs 200 $((w * 7919)); done
 rodar z digitais.mjs 100
 for c in cenarios/*.mjs; do case $c in */comum.mjs) ;; *) rodar "c$(basename "$c" .mjs)" "$c";; esac; done
 falhou=0
 for p in $PIDS; do wait "$p" || falhou=1; done
-cat "$T"/1 "$T"/2 "$T"/3 "$T"/4 "$T"/5 "$T"/6 "$T"/f* "$T"/c* "$T"/z
+cat "$T"/1 "$T"/2 "$T"/3 "$T"/4 "$T"/5 "$T"/6 "$T"/7 "$T"/f* "$T"/c* "$T"/z
 rm -rf "$T"
 if [ "$falhou" -ne 0 ]; then echo "FALHOU"; exit 1; fi
 echo "TUDO OK"

@@ -3,7 +3,7 @@
 
 import { AppConfig } from '../config.js';
 import { Rng } from './sorteio.js';
-import { Mods } from './modificadores.js';
+import { ganchosDe, ganchosDoJogador } from './escalada/ganchos.js';
 
 /* ==========================================================================
    5. MOTOR DE REGRAS E BARALHO (RulesEngine)
@@ -79,9 +79,9 @@ const RulesEngine = (() => {
     const r = state.rules;
     // 1º lance da partida: quem ganhou a saída abre obrigatoriamente com a sua menor carta
     if (state.openingVal != null) return card.val === state.openingVal;
-    if (player && Mods.cartaBloqueadaPorEstado(state, card, player)) return false; // Gelado: sem 2 nem 10
+    if (player && ganchosDoJogador(player).cartaBloqueada(state, card, player)) return false; // Gelado: sem 2 nem 10
     if (card.isJoker && r.pjoker) return true;
-    if (card.val === 10 && r.p10 && !(state.escalada && Mods.dezSemPoder(state, player))) return true; // O Coveiro
+    if (card.val === 10 && r.p10 && !ganchosDe(state).dezSemPoder(state, player)) return true; // O Coveiro
     if (card.val === 15 && r.p2 && state.seteSem2 && state.constraint7 && r.p7) return false; // Cetro de Gelo
     if (card.val === 15 && r.p2) return true;
 
@@ -134,7 +134,7 @@ const RulesEngine = (() => {
     if (state.openingVal != null && card.val !== state.openingVal) {
       return `Primeiro lance: abra com a sua menor carta (${state.openingLabel || state.openingVal}).`;
     }
-    if (player && Mods.cartaBloqueadaPorEstado(state, card, player)) {
+    if (player && ganchosDoJogador(player).cartaBloqueada(state, card, player)) {
       return 'Você está Gelado: nesta vez, nada de 2 nem 10.';
     }
     if (card.val === 15 && state.seteSem2 && state.constraint7 && r.p7) {

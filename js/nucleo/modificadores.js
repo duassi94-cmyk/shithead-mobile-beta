@@ -11,10 +11,11 @@
      estados.js   Marcado, Gelado, Desfalcado, Sobrecarregado e o tamanho da mão (T)
      bosses.js    níveis efetivos (relíquias), traços dos bots e regras fixas dos bosses
      efeitos.js   o que cada melhoria faz nos pontos de encaixe do motor
-   Sem modo Escalada nada disto muda a partida: o motor só chama estas funções com
-   state.escalada, e os ajudantes leem com padrão (T = 3, sem estados).
-   Para acrescentar algo: dado → catalogo.js; texto → textos.js; efeito → efeitos.js
-   (e o ponto de encaixe no motor); depois exponha aqui, se o motor ou a tela precisar.
+     ganchos.js   a ÚNICA porta para o motor, as regras e a IA (eles não usam Mods)
+   Sem modo Escalada nada disto muda a partida: o motor chama os ganchos, e fora da
+   Escalada eles são neutros (o padrão da partida comum).
+   Para acrescentar algo: dado → catalogo.js; texto → textos.js; efeito → efeitos.js,
+   chamado por um gancho de ganchos.js. Exponha aqui só o que as telas e os testes usam.
    ========================================================================== */
 import * as catalogo from './escalada/catalogo.js';
 import * as textos from './escalada/textos.js';

@@ -4,7 +4,7 @@
 import { AppConfig } from '../config.js';
 import { Rng } from './sorteio.js';
 import { RulesEngine } from './regras.js';
-import { Mods } from './modificadores.js';
+import { ganchosDe, ganchosDaConfig, ganchosDoJogador } from './escalada/ganchos.js';
 
 /* ==========================================================================
    MOTOR DE REGRAS PURO (Core)
@@ -82,14 +82,14 @@ const Core = (() => {
         [seats[i], seats[k]] = [seats[k], seats[i]];
       }
     }
-    const cfgDe = (slot) => (escalada ? ((escalada.jogadores || {})[slot.id] || {}) : null);
-    // Escalada: Dois na Manga e Coringa Particular separam as cartas extras antes de distribuir
-    const reservas = escalada ? Mods.reservarExtras(deck, seats, cfgDe, rules) : {};
+    const H = ganchosDaConfig(escalada); // modo Escalada (js/nucleo/escalada/ganchos.js) ou neutro
+    const cfgDe = (slot) => H.cfgDoLugar(escalada, slot);
+    const reservas = H.reservarExtras(deck, seats, cfgDe, rules); // cartas extras de alguns poderes
     const players = seats.map((slot, idx) => {
       const cfg = cfgDe(slot);
       const closed = deck.splice(0, 3);
       const open = deck.splice(0, 3);
-      const hand = deck.splice(0, cfg ? Mods.maoInicial(cfg) : 3);
+      const hand = deck.splice(0, H.maoInicial(cfg));
       const player = {
         id: slot.id,
         seatNumber: idx + 1,
@@ -103,7 +103,7 @@ const Core = (() => {
         readySwap: slot.type === 'bot',
         escaped: false
       };
-      if (cfg) Mods.prepararJogador(player, cfg);
+      H.prepararJogador(player, cfg);
       if (reservas[slot.id]) player.hand.push(...reservas[slot.id]);
       return player;
     });
@@ -129,11 +129,7 @@ const Core = (() => {
       escapeOrder: [],
       sessionLosses: {}
     };
-    if (escalada) {
-      state.escalada = true;
-      if (escalada.boss) state.boss = { ...escalada.boss };
-      Mods.aposDistribuir(state); // Dois na Manga, Coração Quente, fechadas espiadas
-    }
+    H.aposDistribuir(state, escalada);
     return { state, seed: rng.seed, lobby };
   }
 
@@ -203,6 +199,8 @@ const Core = (() => {
 
   const label = (c) => c.label + c.suit;
   const topLabel = (S) => (S.discard.length > 0 ? label(S.discard[S.discard.length - 1]) : 'Vazio');
+  // Ajudantes do motor que os ganchos da Escalada usam para andar a partida (js/nucleo/escalada/ganchos.js)
+  const M = { label, topLabel, advance: (...a) => advance(...a), collectPile: (...a) => collectPile(...a), fugasAposRecolher: (...a) => fugasAposRecolher(...a) };
 
   /* ---- Ações do jogador ------------------------------------------------------
      action: SWAP_CARDS {handId, openId} · READY_SWAP · READY_AUTO (bot assumiu)
@@ -216,6 +214,7 @@ const Core = (() => {
     if (pIdx === -1 || !action) return { ok: false, events: E };
     const player = S.players[pIdx];
     const t = action.type;
+    const H = ganchosDe(S); // modo Escalada (js/nucleo/escalada/ganchos.js) ou neutro
 
     if (t === 'SWAP_CARDS' && S.phase === 'SWAP') {
       const hIdx = player.hand.findIndex(c => c.id === action.handId);
@@ -254,10 +253,10 @@ const Core = (() => {
 
     if (S.phase !== 'PLAY' || pIdx !== S.turnIdx) return { ok: false, events: E };
 
-    // Eco (Escalada): a jogada extra é opcional. Passar encerra a vez sem recolher; o monte
-    // fica como está para o próximo (a jogada livre do Eco II/III não passa adiante)
+    // Passar a vez: só quando um gancho deixa (Eco: a jogada extra é opcional). Encerra a vez
+    // sem recolher; o monte fica como está para o próximo (a jogada livre não passa adiante)
     if (t === 'PASS_TURN') {
-      if (!S.escalada || S.ecoPendente !== player.id) return { ok: false, events: E };
+      if (!H.podePassar(S, player)) return { ok: false, events: E };
       E.push({ type: 'turnLog', entry: { player: player.name, persona: player.persona || 'human', action: 'PASS_TURN', discardTopBefore: topLabel(S), discardCountBefore: S.discard.length } });
       S.freePlayAfter2 = false;
       S.bannerText = `${player.name} passou a vez.`;
@@ -268,9 +267,10 @@ const Core = (() => {
     if (t === 'PICKUP_PILE') {
       const check = RulesEngine.canPlayerPickupPile(S, player);
       if (!check.allowed) return { ok: false, events: E };
-      if (S.escalada && (action.queimarMonte || action.reflexo)) return pickupEspecial(S, E, player, action);
-      // Escalada: Seguro de Monte, Escudo e Herança ({ seguro, escudo, herancaIds }); opção inválida recusa a ação
-      const plano = S.escalada ? Mods.planoRecolher(S, player, action) : null;
+      const especial = H.recolherEspecial(S, E, player, action, M); // no lugar de recolher (Escudo de Monte, Reflexo)
+      if (especial) return especial;
+      // Plano do recolher (Seguro de Monte, Escudo, Herança); opção inválida recusa a ação
+      const plano = H.planoRecolher(S, player, action, false);
       if (plano && !plano.ok) return { ok: false, events: E };
       const count = S.discard.length;
       E.push({ type: 'turnLog', entry: {
@@ -284,13 +284,13 @@ const Core = (() => {
       } });
       const got = collectPile(S, player, count, E, plano);
       S.bannerText = `${player.name} recolheu o monte (${got} cartas)!`;
-      if (S.escalada) S.bannerText += Mods.textoAposRecolher(S, player, E);
+      S.bannerText += H.textoAposRecolher(S, player, E);
       E.push({ type: 'pickup', playerId, count: got });
       const fx = { kind: 'PICKUP', actorId: player.id, count: got, sfxTag: 'PICKUP' };
       E.push({ type: 'flight', fx });
       E.push({ type: 'botReact', playerId, kind: 'PICKUP', count: got });
       if (fugasAposRecolher(S, E, player, fx)) return { ok: true, events: E };
-      const revide = S.escalada ? Mods.revideAplica(S, player, E) : false; // Revide (C1)
+      const revide = H.revide(S, player, E); // quem recolheu joga em seguida (Revide)
       if (revide) S.bannerText += ` ${player.name} revida e joga em seguida!`;
       advance(S, E, revide, fx);
       return { ok: true, events: E };
@@ -303,30 +303,13 @@ const Core = (() => {
       const chosen = player.closed.splice(cIdx, 1)[0];
       if (RulesEngine.isCardPlayable(S, chosen)) {
         playCards(S, E, player, [chosen], 'BLIND_SUCCESS', [], []);
-      } else if (S.escalada && S.ecoPendente === player.id && !chosen.espiada) {
-        // Eco: na vez extra (opcional), a fechada desconhecida que não serve vai para a mão
-        // e a vez passa, sem recolher o monte. A espiada (já conhecida) segue a regra normal.
-        chosen.public = true;
-        player.hand.push(chosen);
-        S.freePlayAfter2 = false;
-        E.push({ type: 'turnLog', entry: { player: player.name, persona: player.persona || 'human', action: 'ECO_BLIND_MISS', cardFlipped: label(chosen), discardTopBefore: topLabel(S) } });
-        E.push({ type: 'efeito', playerId, id: 'eco_fechada', nivel: Mods.nivel(player, 'eco') });
-        S.bannerText = `${player.name} virou ${chosen.label}${chosen.isJoker ? '' : chosen.suit}, que não servia: com o Eco, a carta foi para a mão e a vez passou.`;
-        advance(S, E, false, { kind: 'PASS', actorId: player.id });
-      } else if (Mods.redeSalva(S, player, chosen)) {
-        // Rede de Segurança: a carta volta (agora conhecida) e a pessoa escolhe outra
-        player.closed.splice(cIdx, 0, chosen);
-        chosen.espiada = true;
-        Mods.usar(player, 'rede_de_seguranca');
-        E.push({ type: 'turnLog', entry: { player: player.name, persona: player.persona || 'human', action: 'BLIND_RETRY', cardFlipped: label(chosen) } });
-        E.push({ type: 'efeito', playerId, id: 'rede_de_seguranca', nivel: Mods.nivel(player, 'rede_de_seguranca'), card: chosen });
-        S.bannerText = `${player.name} virou ${chosen.label}${chosen.suit}, que não servia: a Rede de Segurança devolveu a carta!`;
-        advance(S, E, true, { kind: 'RETRY', actorId: player.id });
+      } else if (H.fechadaInvalida(S, E, player, chosen, cIdx, M)) {
+        // resolvida por um gancho (Eco: vai para a mão; Rede de Segurança: volta para a mesa)
       } else {
         const topBefore = topLabel(S);
         S.discard.push(chosen);
         const count = S.discard.length;
-        const plano = S.escalada ? Mods.planoRecolher(S, player, action, true) : null;
+        const plano = H.planoRecolher(S, player, action, true);
         E.push({ type: 'turnLog', entry: {
           player: player.name,
           persona: player.persona || 'human',
@@ -337,14 +320,14 @@ const Core = (() => {
         } });
         const got = collectPile(S, player, count, E, plano);
         S.bannerText = `${player.name} revelou ${chosen.label}${chosen.suit} inválido e recolheu tudo!`;
-        if (S.escalada) S.bannerText += Mods.textoAposRecolher(S, player, E);
+        S.bannerText += H.textoAposRecolher(S, player, E);
         E.push({ type: 'blindFail', playerId, card: chosen });
         E.push({ type: 'pickup', playerId, count: got });
         const fx = { kind: 'PICKUP', actorId: player.id, count: got, sfxTag: 'PICKUP' };
         E.push({ type: 'flight', fx });
         E.push({ type: 'botReact', playerId, kind: 'PICKUP', count: got });
         if (fugasAposRecolher(S, E, player, fx)) return { ok: true, events: E };
-        const revide = S.escalada ? Mods.revideAplica(S, player, E) : false; // Revide (C1)
+        const revide = H.revide(S, player, E); // quem recolheu joga em seguida (Revide)
         if (revide) S.bannerText += ` ${player.name} revida e joga em seguida!`;
         advance(S, E, revide, fx);
       }
@@ -358,23 +341,17 @@ const Core = (() => {
       const openChosen = player.open.filter(c => openIds.includes(c.id));
       const allChosen = [...handChosen, ...openChosen];
       if (allChosen.length === 0) return { ok: false, events: E };
-      // Escalada: carta que não está na mão nem nas abertas (ex.: uma fechada espiada com o
-      // Olho Mágico) não entra em jogada; a fechada só sai virada, sozinha (PLAY_BLIND)
-      if (S.escalada && (handChosen.length !== handIds.length || openChosen.length !== openIds.length)) return { ok: false, events: E };
+      // Ganchos: carta que não está na mão nem nas abertas (fechada espiada) não entra; Gelado: 1 carta
+      if (!H.validarJogada(S, player, { handIds, openIds, handChosen, openChosen, allChosen })) return { ok: false, events: E };
       const firstVal = allChosen[0].val;
       if (!allChosen.every(c => c.val === firstVal)) return { ok: false, events: E };
-      if (allChosen.length > 1 && Mods.so1Carta(player)) return { ok: false, events: E }; // Gelado: 1 carta
       if (!RulesEngine.isCardPlayable(S, allChosen[0])) return { ok: false, events: E };
       if (handChosen.length > 0 && openChosen.length > 0) {
         if (S.deck.length > 0 || handChosen.length !== player.hand.length) return { ok: false, events: E };
       }
       if (handChosen.length === 0 && player.hand.length > 0) return { ok: false, events: E };
       if (openChosen.length > 0 && S.deck.length > 0) return { ok: false, events: E }; // mesa só depois do baralho acabar
-      if (action.coroa) { // Coroa Gelada (modo Escalada): o próximo perde a vez
-        if (!S.escalada || !Mods.podeUsar(player, 'coroa_gelada')) return { ok: false, events: E };
-        Mods.usar(player, 'coroa_gelada');
-        S.coroaPendente = player.id;
-      }
+      if (action.coroa && !H.usarCoroa(S, player)) return { ok: false, events: E }; // Coroa Gelada: o próximo perde a vez
       const handBefore = player.hand.map(label);
       const openBefore = player.open.map(label);
       player.hand = player.hand.filter(c => !handIds.includes(c.id));
@@ -395,17 +372,16 @@ const Core = (() => {
       if (!p.escaped && p.hand.length === 0 && p.open.length === 0 && p.closed.length === 0 && S.deck.length === 0) {
         p.escaped = true;
         (S.escapeOrder || (S.escapeOrder = [])).push(p.id); // ordem de saída (1º, 2º, ...)
-        // Escalada: vitória limpa = escapar sem que ninguém mais tenha tirado uma carta da própria mesa
-        if (S.escalada) (S.vitoriaLimpa || (S.vitoriaLimpa = {}))[p.id] = S.players.every(o => o === p || o.open.length + o.closed.length >= (o.mesaInicial || 0));
+        ganchosDe(S).aoEscapar(S, p); // vitória limpa (Escalada)
       }
     });
   }
 
-  /* Escalada: ao recolher, alguém pode ficar sem cartas (o Escudo e a Herança queimam o
+  /* Ao recolher, alguém pode ficar sem cartas (ganchos: o Escudo e a Herança queimam o
      que foi levado; o Marcado faz quem marcou queimar a menor carta). Essa pessoa escapa,
      e se sobrar 1 jogador a partida acaba. Devolve true quando acabou. */
   function fugasAposRecolher(S, E, player, fx) {
-    if (!S.escalada || S.deck.length > 0) return false;
+    if (!ganchosDe(S).recolherPodeEsvaziar() || S.deck.length > 0) return false;
     marcarFugas(S);
     const ativos = S.players.filter(p => !p.escaped);
     if (ativos.length > 1) return false;
@@ -418,10 +394,10 @@ const Core = (() => {
   }
 
   function collectPile(S, player, count, E = null, plano = null) {
-    let got = count;
-    if (plano) {
-      got = Mods.executarRecolher(S, player, plano, E);
-    } else {
+    const H = ganchosDe(S);
+    let got = H.recolher(S, player, plano, E); // com plano (Seguro, Escudo, Herança): parte fica ou queima
+    if (got == null) {
+      got = count;
       S.discard.forEach(c => { c.public = true; });
       player.hand.push(...S.discard);
       S.discard = [];
@@ -432,61 +408,13 @@ const Core = (() => {
     S.constraint7 = false;
     S.freePlayAfterJoker = false;
     S.freePlayAfter2 = false;
-    if (S.escalada) {
-      Mods.aoRecolher(S, player, E);         // Marcado: quem marcou queima a menor carta
-      Mods.aoRecolherRasteira(S, player, E); // Rasteira: recolheu logo depois → Desfalcado
-      Mods.aoRecolherXeque(S, player, count, E); // Xeque (C1): quem jogou antes queima a menor carta
-      Mods.aoRecolherBoss(S, player, E);     // Barão do Monte e Bolsa do Barão
-    }
+    H.aoRecolher(S, player, count, E); // Marcado, Rasteira, Xeque, Barão do Monte
     return got;
-  }
-
-  /* Modo Escalada: no lugar de recolher o monte (1x por partida cada):
-     - Escudo de Monte (queimarMonte): o monte é queimado;
-     - Reflexo: quem recolhe é o jogador anterior.
-     Em seguida a vez passa normalmente. */
-  function pickupEspecial(S, E, player, action) {
-    const count = S.discard.length;
-    const id = action.queimarMonte ? 'escudo_de_monte' : 'reflexo';
-    if (!Mods.podeUsar(player, id)) return { ok: false, events: E };
-    const prev = S.players[Mods.vizinho(S, S.players.indexOf(player), -1)];
-    if (id === 'reflexo' && (!prev || prev === player)) return { ok: false, events: E };
-    Mods.usar(player, id);
-    E.push({ type: 'turnLog', entry: {
-      player: player.name, persona: player.persona || 'human',
-      action: id === 'reflexo' ? 'PICKUP_REFLECTED' : 'PILE_BURNED_RELIC',
-      handBefore: player.hand.map(label), openBefore: player.open.map(label),
-      discardTopBefore: topLabel(S), discardCountBefore: count
-    } });
-    E.push({ type: 'efeito', playerId: player.id, id, nivel: 1, alvos: id === 'reflexo' ? [prev.id] : [] });
-    let fx;
-    if (id === 'escudo_de_monte') {
-      S.burnedCount = (S.burnedCount || 0) + count;
-      S.discard = [];
-      S.discardPlayGroups = [];
-      S.constraint7 = false;
-      S.freePlayAfterJoker = false;
-      S.freePlayAfter2 = false;
-      S.rasteira = null;
-      Mods.aoQueimar(S, null, E);
-      S.bannerText = `${player.name} usou o Escudo de Monte: o monte foi queimado!`;
-      fx = { kind: 'PLAY', actorId: player.id, cards: [], sfxTag: 'BURN10', burned: true };
-      E.push({ type: 'flight', fx }); // som, chamas e brasa no "Fora" (antes não aparecia nada)
-    } else {
-      const plano = Mods.planoRecolher(S, prev, {});
-      const got = collectPile(S, prev, count, E, plano);
-      S.bannerText = `${player.name} usou o Reflexo: ${prev.name} recolheu o monte (${got} cartas)!`;
-      E.push({ type: 'pickup', playerId: prev.id, count: got });
-      fx = { kind: 'PICKUP', actorId: prev.id, count: got, sfxTag: 'PICKUP' };
-      E.push({ type: 'flight', fx });
-      if (fugasAposRecolher(S, E, prev, fx)) return { ok: true, events: E };
-    }
-    advance(S, E, false, fx);
-    return { ok: true, events: E };
   }
 
   function playCards(S, E, player, cardsPlayed, sourceAction, handBefore, openBefore) {
     const r = S.rules;
+    const H = ganchosDe(S);
     S.openingVal = null; // o lance de abertura já foi feito
     S.openingLabel = null;
     const sample = cardsPlayed[0];
@@ -539,31 +467,28 @@ const Core = (() => {
       if (r.burn48) burned = true;
     }
 
-    if (sample.val === 10 && r.p10 && !(S.escalada && Mods.dezSemPoder(S, player))) { // O Coveiro: o seu 10 não queima
+    if (sample.val === 10 && r.p10 && !H.dezSemPoder(S, player)) { // O Coveiro: o seu 10 não queima
       burned = true;
       sfxTag = 'BURN10';
       if (r.after10 === 'again') playAgain = true;
     }
 
-    // Escalada: Nove Ardente e Trinca Fatal também queimam
-    const extra = S.escalada ? Mods.queimaExtra(S, player, sample, countPlayed, E) : null;
+    // Queimas extras dos ganchos (Nove Ardente, Pá do Coveiro, Trinca Fatal)
+    const extra = H.queimaExtra(S, player, sample, countPlayed, E);
     if (extra) {
       burned = true;
       sfxTag = 'BURN10';
       if (extra.deNovo) playAgain = true;
     }
 
-    const ecoDisparou = !!S.escalada && !burned && !playAgain && Mods.ecoAplica(S, player, sample, topoAntes, E);
+    const ecoDisparou = !burned && !playAgain && H.ecoAplica(S, player, sample, topoAntes, E);
     if (ecoDisparou) playAgain = true;
     const ecoLivre = !!S.ecoLivre; // Eco II/III: a jogada extra é livre
     if (ecoLivre) delete S.ecoLivre;
 
     if (sample.val === 7 && r.p7 && !burned) {
       S.constraint7 = true;
-      if (S.escalada) {
-        S.limite7 = Mods.limiteDo7Mesa(S, player);            // Sete Afiado e Rainha do Gelo
-        S.seteSem2 = !!Mods.nivel(player, 'cetro_de_gelo');   // Cetro de Gelo: não dá para fugir com o 2
-      }
+      H.aoJogarSete(S, player); // Sete Afiado, Rainha do Gelo, Cetro de Gelo
       sfxTag = 'POWER7';
     }
 
@@ -595,10 +520,10 @@ const Core = (() => {
       S.freePlayAfterJoker = false;
       S.freePlayAfter2 = false;
       sfxTag = 'BURN10';
-      if (S.escalada) Mods.aoQueimar(S, player, E);
+      H.aoQueimar(S, player, E);
     }
 
-    const tamanho = Mods.tamanhoMao(player); // 3, salvo no modo Escalada
+    const tamanho = ganchosDoJogador(player).tamanhoMao(player); // 3, salvo no modo Escalada
     if (!playAgain && S.deck.length > 0 && player.hand.length < tamanho) {
       const needed = Math.min(tamanho - player.hand.length, S.deck.length);
       player.hand.push(...S.deck.splice(0, needed));
@@ -628,7 +553,7 @@ const Core = (() => {
     E.push({ type: 'flight', fx, useFromRect: true });
     E.push({ type: 'botReact', playerId: player.id, kind: burned ? 'BURN' : (reversed ? 'REVERSE' : (sample.isJoker ? 'JOKER' : null)) });
     if (player.escaped) playAgain = false;
-    if (S.escalada) Mods.aposJogada(S, player, sample, burned, playAgain, E); // Ponta de Faca, Gelo Fino, Rasteira
+    H.aposJogada(S, player, sample, burned, playAgain, E); // Ponta de Faca, Gelo Fino, Rasteira
     advance(S, E, playAgain, fx);
     // Eco: a vez extra é opcional (PASS_TURN); vale até a próxima ação
     if (ecoDisparou && S.phase === 'PLAY' && S.players[S.turnIdx] === player) S.ecoPendente = player.id;
@@ -657,7 +582,7 @@ const Core = (() => {
     if (S.phase !== 'PLAY' || S.deck.length === 0) return;
     const p = S.players[S.turnIdx];
     if (!p || p.escaped) return;
-    const tamanho = Mods.tamanhoMao(p);
+    const tamanho = ganchosDoJogador(p).tamanhoMao(p);
     const target = samePlayerAgain ? (p.hand.length === 0 ? Math.min(tamanho, S.rules.draw2 || 1) : 0) : tamanho;
     const need = Math.min(target - p.hand.length, S.deck.length);
     if (need <= 0) return;
@@ -687,21 +612,16 @@ const Core = (() => {
   }
 
   function advance(S, E, samePlayerAgain, fx) {
-    if (S.ecoPendente) delete S.ecoPendente; // a vez opcional do Eco acaba com qualquer ação
+    const H = ganchosDe(S);
+    if (S.ecoPendente) delete S.ecoPendente; // a vez opcional (Eco) acaba com qualquer ação
     if (!samePlayerAgain) {
-      if (S.escalada) Mods.tickEstados(S.players[S.turnIdx], E); // a vez dessa pessoa acabou
+      H.aoFimDaVez(S, S.players[S.turnIdx], E); // a vez dessa pessoa acabou (estados)
       S.turnIdx = RulesEngine.getNextActivePlayerIndex(S, S.turnIdx);
-      // Coroa Gelada: este jogador perde a vez (conta como uma vez dele para os estados)
-      if (S.escalada && S.pularVez && S.players[S.turnIdx].id === S.pularVez) {
-        const pulado = S.players[S.turnIdx];
-        S.pularVez = null;
-        Mods.tickEstados(pulado, E);
-        E.push({ type: 'efeito', playerId: pulado.id, id: 'perdeu_a_vez', nivel: 0 });
-        S.turnIdx = RulesEngine.getNextActivePlayerIndex(S, S.turnIdx);
-      }
+      // Quem recebe a vez pode perdê-la (Coroa Gelada; conta como uma vez dele para os estados)
+      if (H.perdeAVez(S, E)) S.turnIdx = RulesEngine.getNextActivePlayerIndex(S, S.turnIdx);
     }
     refillAtTurnStart(S, E, samePlayerAgain);
-    if (S.escalada) Mods.aoBaralhoAcabar(S, E);
+    H.aoBaralhoAcabar(S, E);
     updateStall(S);
     E.push({ type: 'turnAdvanced', fx });
   }
@@ -724,7 +644,7 @@ const Core = (() => {
         id: p.id, name: p.name, type: p.type, persona: p.persona, seatNumber: p.seatNumber,
         readySwap: true, escaped: p.escaped,
         hand: cards(p.hand), open: cards(p.open), closed: cards(p.closed),
-        ...Mods.copiarCampos(p)
+        ...ganchosDoJogador(p).copiarCampos(p)
       })),
       phase: S.phase,
       turnIdx: S.turnIdx,
@@ -739,16 +659,7 @@ const Core = (() => {
       stall: null,
       mode: 'sim'
     };
-    if (S.escalada) {
-      sim.escalada = true;
-      if (S.limite7 != null) sim.limite7 = S.limite7;
-      sim.rasteira = S.rasteira ? { ...S.rasteira } : null;
-      sim.xeque = S.xeque ? { ...S.xeque } : null;
-      if (S.ecoPendente) sim.ecoPendente = S.ecoPendente;
-      if (S.boss) sim.boss = { ...S.boss };
-      if (S.seteSem2) sim.seteSem2 = true;
-      if (S.pularVez) sim.pularVez = S.pularVez;
-    }
+    ganchosDe(S).copiarParaSimulacao(S, sim); // o que a Escalada guarda na mesa
     return sim;
   }
 

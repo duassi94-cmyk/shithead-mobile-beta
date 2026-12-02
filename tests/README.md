@@ -39,6 +39,7 @@ paralelo (≈40 s) e termina com erro se algum falhar.
 | `bancada.mjs` | **O jogo inteiro sem navegador**: núcleo de verdade, scripts de `js/arquivos.js`, DOM falso que guarda ouvintes (dá para clicar nos botões), relógio falso (`avancar(ms)`) e PeerJS falso (salas inexistentes, duas abas host/convidado). Base dos cenários. |
 | `cenarios/*.mjs` | Casos de uso pela tela, em segundos: `sessao.mjs` (papel do aparelho: falhar ao entrar, convite antigo, e com duas abas: entrar, sair, sala fechada, removido, queda e volta; cada transição confere `Sessao.conferir()`) e `mesa.mjs` (troca, Eco "Passar a vez", fechada com o Eco). |
 | `estado.mjs` | Lê o código (sem rodar): falha se uma variável da sessão (`isHost`, `hostConn`...) for escrita fora de `js/jogo/05-sessao.js` e confere o mapa gerado `guias/mapa-do-estado.md` (`--gerar` refaz). |
+| `ganchos.mjs` | A porta da Escalada (`js/nucleo/escalada/ganchos.js`): versões Escalada e neutra com os mesmos nomes, comentário em cada gancho, todo gancho chamado existe e nenhum `Mods.`/`.escalada` no motor, nas regras e na IA. |
 | `digitais.mjs` | Impressão digital de 100 partidas do Escalada com tudo fixo: numa reorganização, o resumo tem de ficar igual. |
 | `simular.mjs` | Runs inteiras do Escalada só com bots, em vários processos, para balanceamento: `node tests/node/simular.mjs [runs] [limite]`. |
 

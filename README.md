@@ -128,7 +128,7 @@ sw.js, manifest.json, icons/      modo offline e instalação
 | um botão (o que ele faz) | `js/jogo/90-eventos.js` |
 | aparência (cores, tamanhos) | `css/` (visual clássico em base/telas/cartas/ajustes, Taverna em `taverna.css`, posições em `mesa.css`) |
 | Escalada: dados de um poder, relíquia, traço ou boss | `js/nucleo/escalada/catalogo.js` (e a spec, em `docs/`) |
-| Escalada: o que um poder faz na partida | `js/nucleo/escalada/efeitos.js` (e o ponto de encaixe no motor) |
+| Escalada: o que um poder faz na partida | `js/nucleo/escalada/efeitos.js`, ligado ao motor, às regras e à IA só pelos ganchos de `js/nucleo/escalada/ganchos.js` |
 | Escalada: textos dos poderes | `js/nucleo/escalada/textos.js` |
 | Escalada: curva, ofertas, vidas | `js/nucleo/escalada/run.js` |
 | Escalada: telas da run, aba Poderes, peças na mesa | `js/escalada-ui/telas.js`, `poderes.js`, `mesa.js` |
