@@ -1,0 +1,15 @@
+/* Painel das cenas (tests/cenas.html) */
+body { margin: 0; padding: 16px; font: 14px/1.4 system-ui, sans-serif; background: #15100b; color: #f3ead7; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
+h1 { font-size: 20px; margin: 0; }
+#resumo { margin: 0; flex: 1; }
+button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 0; background: #e9b864; color: #1a120a; font-weight: 700; cursor: pointer; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border-bottom: 1px solid #3a2c1e; padding: 6px 8px; text-align: left; vertical-align: top; }
+th { font-size: 12px; color: #c8b391; }
+td.ok { color: #6fbf8e; }
+td.falha { color: #ff8a7a; }
+td.rodando { color: #c8b391; }
+td small { display: block; color: #c8b391; font-size: 12px; }
+#palco { position: fixed; left: -10000px; top: 0; }
+#palco iframe { border: 0; background: #000; }

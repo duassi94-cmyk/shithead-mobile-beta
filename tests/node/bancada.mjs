@@ -114,7 +114,7 @@ function criarDom(registrarErro) {
       click: () => { if (!el.disabled) disparar(ouvintes, evento('click', el)); },
       disparar: (tipo, extra) => disparar(ouvintes, evento(tipo, el, extra)),
       ouvintes,
-      setAttribute: (k, v) => { attrs[k] = String(v); }, getAttribute: (k) => (k in attrs ? attrs[k] : null),
+      setAttribute: (k, v) => { attrs[k] = String(v); if (k === 'id') { el.id = String(v); porId.set(el.id, el); } }, getAttribute: (k) => (k in attrs ? attrs[k] : null),
       removeAttribute: (k) => { delete attrs[k]; }, hasAttribute: (k) => k in attrs, toggleAttribute: (k, f) => { const on = f === undefined ? !(k in attrs) : !!f; on ? (attrs[k] = '') : delete attrs[k]; return on; },
       appendChild: (c) => { el.children.push(c); if (c && typeof c === 'object') c.parentNode = c.parentElement = el; return c; },
       append: (...cs) => cs.forEach(c => el.appendChild(c)), prepend: (...cs) => { el.children.unshift(...cs); },
@@ -151,7 +151,40 @@ function criarDom(registrarErro) {
     elementFromPoint: () => null, elementsFromPoint: () => [], hasFocus: () => true, exitFullscreen: () => Promise.resolve(),
     execCommand: () => false, getSelection: () => qualquer
   };
-  return { documento };
+  /* Consulta de verdade para os testes (o querySelector do jogo devolve sempre um elemento, para
+     o jogo não quebrar): percorre a árvore a partir do body e dos elementos com id. Seletores
+     simples: tag, #id, .classe (várias), [atributo] e descendente com espaço. */
+  const raizes = () => [corpo, ...porId.values()];
+  const filhos = (e) => (e && Array.isArray(e.children) ? e.children.filter(c => c && typeof c === 'object' && c.nodeType === 1) : []);
+  function casa(e, simples) {
+    const m = simples.match(/^([a-zA-Z0-9-]*)((?:[#.][\w-]+|\[[\w-]+(?:="[^"]*")?\])*)$/);
+    if (!m) return false;
+    if (m[1] && e.tagName !== m[1].toUpperCase()) return false;
+    for (const p of m[2].match(/[#.][\w-]+|\[[^\]]+\]/g) || []) {
+      if (p[0] === '#' && e.id !== p.slice(1) && e.getAttribute('id') !== p.slice(1)) return false;
+      if (p[0] === '.' && !e.classList.contains(p.slice(1))) return false;
+      if (p[0] === '[') { const [k, v] = p.slice(1, -1).split('='); const a = e.getAttribute(k); if (a == null || (v != null && a !== v.replace(/"/g, ''))) return false; }
+    }
+    return true;
+  }
+  function todos(sel) {
+    const partes = sel.trim().split(/\s+/);
+    const vistos = new Set(), out = [];
+    const descer = (e, i, dentro) => {
+      if (!e || vistos.has(e + '|' + i)) return;
+      const ok = casa(e, partes[i]);
+      if (ok && i === partes.length - 1 && dentro && !out.includes(e)) out.push(e);
+      filhos(e).forEach(f => { descer(f, i, true); if (ok && i < partes.length - 1) descer(f, i + 1, true); });
+    };
+    raizes().forEach(r0 => { descer(r0, 0, true); });
+    return out;
+  }
+  // Texto de um elemento (o texto fica nos filhos: strings, nós de texto e elementos)
+  const texto = (e) => (Array.isArray(e && e.children) && e.children.length
+    ? e.children.map(c => (typeof c === 'string' ? c : c && c.nodeType === 3 ? c.textContent : texto(c))).join('')
+    : (e && e.textContent) || '');
+  documento.__consulta = todos; // as cenas (tests/cenas.js) usam esta, quando existe
+  return { documento, todos, texto };
 }
 
 /* ---- Rede falsa (PeerJS) ---------------------------------------------------------- */
@@ -228,7 +261,7 @@ export async function criarBancada({ rede = criarRede(), busca = '', armazenado 
   const erros = [];
   const registrarErro = (e) => erros.push(e);
   const relogio = criarRelogio();
-  const { documento } = criarDom(registrarErro);
+  const { documento, todos, texto } = criarDom(registrarErro);
   const loja = new Map(Object.entries(armazenado));
   const Store = {
     get: (k, fb = null) => (loja.has(k) ? loja.get(k) : fb),
@@ -287,6 +320,16 @@ export async function criarBancada({ rede = criarRede(), busca = '', armazenado 
   const ler = (expr) => vm.runInContext(expr, ctx);
   const b = {
     g, ctx, rede, erros, avisos, navegacoes, loja, relogio, el: (id) => documento.getElementById(id), ler,
+    // Consultas de verdade (o querySelector do jogo nunca devolve null): achar('.esc-oferta'),
+    // acharTodos('#esc-escolha button'), comTexto('button', /Não usar/), texto(elemento)
+    acharTodos: (sel) => todos(sel), achar: (sel) => todos(sel)[0] || null, texto,
+    comTexto: (sel, re) => todos(sel).find(e => (re instanceof RegExp ? re : new RegExp(re)).test(texto(e))) || null,
+    // Monta uma cena de tests/cenas.js e confere o que dá sem layout (as de toque e medida são puladas)
+    cena(nome) {
+      if (!g.Cenas) vm.runInContext(lerArquivo('tests/cenas.js'), ctx, { filename: 'tests/cenas.js' });
+      g.Cenas.montar(nome);
+      return g.Cenas.conferir(nome);
+    },
     avancar: (ms = 0) => relogio.avancar(ms, registrarErro),
     clicar(id) { documento.getElementById(id).click(); return b; },
     // avisos de jogada inválida (showInvalidWarning) desde o começo

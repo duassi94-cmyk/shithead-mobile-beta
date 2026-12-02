@@ -53,6 +53,7 @@ flowchart TD
 ```
 
 - Os scripts de `js/jogo/` dividem o escopo global: ao carregar, um arquivo só pode usar o que os anteriores definiram (`tests/node/carga.mjs` confere).
+- Com `?cena=nome` (fora da oficial), a ponte carrega também `tests/cenas.js` no fim da lista, desliga o som e roda a cena (veja `guias/reproduzir-relato.md`). No computador (ambiente local) e nas cenas, a página roda sem service worker.
 - O Service Worker (`sw.js`) guarda tudo para o modo offline, lendo a mesma lista (`tests/node/modulos.mjs` confere).
 
 ## 2. Ciclo de uma jogada
@@ -226,4 +227,5 @@ flowchart TD
 | Ordem de carga e cache | `carga.mjs`, `modulos.mjs` | idem |
 | Estado compartilhado e sessão | `estado.mjs` | idem |
 | Tela, sessão e rede (sem navegador) | `tests/node/cenarios/*.mjs` na bancada | idem |
+| Situações prontas (relatos) | `tests/cenas.js`: lógica na bancada (`cenarios/cenas.mjs`); toque e medidas no navegador | `tests/cenas.html` |
 | Desenho, medidas, som | testes do navegador | veja `tests/README.md` |

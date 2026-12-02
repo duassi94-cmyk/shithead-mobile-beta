@@ -89,13 +89,8 @@ await caso('Eco: fechada desconhecida que não serve vai para a mão e a vez pas
   return b.minhaVez() ? 'a vez não passou' : null;
 });
 
-// Texto de um elemento falso da bancada (o texto fica nos filhos)
-const texto = (e) => (e.children || []).map(c => (typeof c === 'string' ? c : c.nodeType === 3 ? c.textContent : texto(c))).join('') || e.textContent || '';
 // A escolha rápida aberta na mesa (js/escalada-ui/mesa.js, abrirEscolha) e os botões dela
-function escolhaAberta(b) {
-  const box = b.el('screen-game').children.filter(c => c.id === 'esc-escolha' || (c.getAttribute && c.getAttribute('id') === 'esc-escolha')).pop();
-  return box ? box.children.filter(c => c.tagName === 'BUTTON').map(btn => ({ txt: texto(btn), btn })) : null;
-}
+const escolhaAberta = (b) => (b.achar('#esc-escolha') ? b.acharTodos('#esc-escolha button').map(btn => ({ txt: b.texto(btn), btn })) : null);
 async function fechadaComEscudo({ escudos }) {
   const b = await criarBancada();
   await b.partidaEscalada();

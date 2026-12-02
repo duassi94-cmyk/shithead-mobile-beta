@@ -2,6 +2,7 @@
 // para funcionar no Safari do iOS 15.4+. Veja js/ponte.js.
 
 import { Store } from './armazenamento.js';
+import { NetLog } from './netlog.js';
 
 /* ==========================================================================
    4. MOTOR DE EFEITOS SONOROS WEB AUDIO (SoundEngine)
@@ -26,17 +27,30 @@ const SoundEngine = (() => {
     fixarSessao();
     if (!ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) ctx = new AudioCtx();
+      if (AudioCtx) {
+        ctx = new AudioCtx();
+        // Diagnóstico: cada mudança do áudio vai para o log de conexão (o mesmo do botão
+        // "Baixar log"), para um relato do iPhone já trazer o que aconteceu com o som
+        anotar('audio_criado');
+        if (ctx.addEventListener) ctx.addEventListener('statechange', () => anotar('audio_estado'));
+      }
     }
     // 'suspended' (antes do 1º toque) ou 'interrupted' (iOS: ligação, outro app, tela apagada)
     if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') {
       ctx.resume().catch(() => {});
     }
   }
+  // Estado do áudio agora (também para o diagnóstico em Ajustes e para os testes)
+  function estado() {
+    return { estado: ctx ? ctx.state : 'sem áudio', sessao: navigator.audioSession ? navigator.audioSession.type : 'sem controle',
+      taxa: ctx ? ctx.sampleRate : null, mudo: muted };
+  }
+  function anotar(ev) { try { NetLog.log(ev, estado()); } catch (e) {} }
   // Voltando para o navegador: refixa a sessão e retoma o áudio (o iOS pode ter interrompido)
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden || !ctx) return;
+      anotar('audio_ao_voltar');
       fixarSessao();
       if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
     });
@@ -460,7 +474,9 @@ const SoundEngine = (() => {
     }
   }
 
-  return { init, toggleMute, updateMuteButtons, select, slide, power2, power7, invalidError, gombra, alarm, heartbeat, playByTag, medir, isReady: () => !!ctx && ctx.state === 'running' };
+  // Sem som nesta página, sem mudar a preferência guardada (cenas de teste)
+  const silenciar = () => { muted = true; };
+  return { init, toggleMute, silenciar, estado, updateMuteButtons, select, slide, power2, power7, invalidError, gombra, alarm, heartbeat, playByTag, medir, isReady: () => !!ctx && ctx.state === 'running' };
 })();
 
 export { SoundEngine };

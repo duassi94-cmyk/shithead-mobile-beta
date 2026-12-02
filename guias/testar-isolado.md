@@ -9,5 +9,10 @@ com DOM, relógio e PeerJS falsos. Um caso leva frações de segundo.
 4. Confira: `b.ler('G')`, `b.papel()`, `b.avisosDeJogada`, `b.el(id).textContent`, `b.sessaoInvalida`.
 5. Prove que o caso pega: desfaça a mudança e veja-o falhar.
 
+Consultas prontas da bancada: `b.achar('#esc-escolha')`, `b.acharTodos('#esc-escolha button')`,
+`b.comTexto('button', /Não usar/)`, `b.texto(el)`. Uma situação que já é uma cena de `tests/cenas.js` se monta
+com `b.cena('fechada-escudo')`: ele devolve o resultado das conferências de estado. Para o que depende de desenho
+(toque, medidas), use a cena no navegador (`reproduzir-relato.md`).
+
 `node tests/node/cenarios/mesa.mjs` roda um arquivo; `sh tests/node/tudo.sh` roda tudo. A lista completa de ajudantes está em
 `tests/README.md` ("Testar uma mudança pequena na bancada"). Fica de fora: desenho, medidas e som (testes do navegador).

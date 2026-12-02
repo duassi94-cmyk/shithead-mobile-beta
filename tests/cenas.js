@@ -1,0 +1,255 @@
+'use strict';
+/* tests/cenas.js · CENAS: situações prontas da mesa para reproduzir e conferir um relato
+   Cada cena monta, num passo, uma situação específica (mesa, mão, fase, Escalada, telas) e
+   diz o que conferir nela. Onde mexer: as cenas no fim deste arquivo (cena(...)); as
+   conferências em CONFERE.
+   Roda em dois lugares, com o mesmo código (é um script clássico: usa as globais do jogo,
+   como G, renderGame e startNewMatch, de js/jogo/):
+     - na página: http://localhost:8765/?cena=fileira-selecionada (beta também; nunca na
+       oficial). A ponte (js/ponte.js) carrega este arquivo depois do jogo; som desligado,
+       sem service worker. O resultado aparece num selo no canto e em window.CENA.
+       O painel tests/cenas.html roda todas, em vários tamanhos de tela.
+     - na bancada (Node, tests/node/bancada.mjs): b.cena('nome'). Sem layout de verdade, as
+       conferências de toque e medida são puladas; as de lógica rodam.
+   Guia: guias/reproduzir-relato.md. */
+self.Cenas = (() => {
+  const CASA = { decks: 1, jokers: 1, p2: true, draw2: 1, p7: true, p10: true, after10: 'next', pjoker: true,
+    multijoker: 'once', p48: true, mode48: 'sequence', burn48: false, count48: 8, bigPile: null };
+  const SEMENTE = 'c0ffee00c0ffee00c0ffee00c0ffee00';
+  const REG = new Map();
+  // Há layout de verdade (navegador)? Na bancada o DOM é falso e tudo mede 0
+  const temLayout = () => !!(document.body && document.body.getBoundingClientRect && document.documentElement.clientWidth > 0 &&
+    typeof document.elementFromPoint === 'function' && document.body.getBoundingClientRect().width > 0);
+
+  // Consulta ao DOM. Na bancada, document.__consulta é a de verdade (o querySelector falso do
+  // jogo nunca devolve null); no navegador, a de sempre
+  const $$ = (sel) => (document.__consulta ? document.__consulta(sel) : [...document.querySelectorAll(sel)]);
+  const $ = (sel) => $$(sel)[0] || null;
+
+  /* ---- Ajudantes para montar ------------------------------------------------------- */
+  const eu = () => G && G.players.find(p => p.id === myPlayerId);
+  let n = 0;
+  const carta = (val, label = String(val), suit = '♠') => ({ label, val, suit, isRed: suit === '♥' || suit === '♦', isJoker: false, id: 'cena' + (++n) });
+  // Volta ao estado limpo entre cenas (na página, uma cena por carregamento; na sequência, várias)
+  function limpar() {
+    const dock = document.getElementById('hand-dock');
+    if (dock && dock.style) dock.style.removeProperty('display');
+    const esc = document.getElementById('esc-escolha');
+    if (esc && esc.remove) esc.remove();
+    const ov = document.getElementById('board-overlay');
+    if (ov && ov.classList) ov.classList.remove('show');
+    if (typeof G !== 'undefined' && G) { G.phase = 'ABANDONED'; }
+  }
+  // Partida local contra bots, com sorteio fixo, sem som
+  function mesaLocal() {
+    limpar();
+    if (!garantirModoLocal()) throw new Error('não deu para abrir a mesa local');
+    while (lobbySlots.length < 3) lobbySlots.push({ id: 'bot_x' + lobbySlots.length, name: 'Bot', type: 'bot', persona: 'easy' });
+    startNewMatch(false, 'normal', { seed: SEMENTE, rules: { ...CASA } });
+    return G;
+  }
+  // Partida da Escalada (Trilha), entrando pelo mesmo caminho do botão Jogar da tela da run
+  function mesaEscalada({ partida = 1, build = {}, reliquias = [] } = {}) {
+    limpar();
+    gravarRun({ partida, build, reliquias });
+    EscaladaTela.render('run');
+    EscaladaTela.jogar();
+    if (!G || G.mode !== 'escalada') throw new Error('a partida da Escalada não começou');
+    return G;
+  }
+  function gravarRun({ partida = 1, build = {}, reliquias = [], oferta = false } = {}) {
+    let run = { ...Escalada.novaRun({ modo: 'trilha', estilo: 'casa', regras: { ...CASA }, semente: SEMENTE, agora: 0 }), partida, build, reliquias };
+    if (oferta) run = { ...run, oferta: Escalada.sortearOferta(run) };
+    Store.set(Escalada.chaveRun('trilha'), JSON.stringify(run));
+    return run;
+  }
+  // Pula a troca: a partida já está em jogo e é a sua vez (os bots esperam)
+  function suaVez() {
+    G.players.forEach(p => { p.readySwap = true; });
+    G.phase = 'PLAY';
+    G.turnIdx = G.players.indexOf(eu());
+    G.openingVal = null;
+    G.openingLabel = null;
+    G.constraint7 = false; G.freePlayAfter2 = false; G.freePlayAfterJoker = false;
+    if (!G.discard.length) G.discard.push(carta(4, '4', '♣'));
+    renderGame();
+  }
+  // Mais cartas na mão (do baralho, e se faltar, inventadas)
+  function maoCom(qtd) {
+    const me = eu();
+    while (me.hand.length < qtd) me.hand.push(G.deck.length ? G.deck.shift() : carta(5 + (me.hand.length % 9)));
+    renderGame();
+  }
+  const cartasDaMao = () => $$('#my-hand-cards .playing-card');
+  // A carta do meio da mão como aparece na tela (sem desenho, na bancada: a do meio da mão)
+  function selecionarMeio() {
+    const cs = cartasDaMao();
+    const id = cs.length ? cs[Math.floor(cs.length / 2)].dataset.cardId : eu().hand[Math.floor(eu().hand.length / 2)].id;
+    selectedHandIds.clear();
+    selectedHandIds.add(id);
+    renderGame();
+    return id;
+  }
+
+  /* ---- Conferências ------------------------------------------------------------------
+     Cada uma devolve null (ok) ou o motivo. layout: true = só onde há layout (navegador). */
+  const CONFERE = {
+    // Cada elemento recebe o próprio toque no centro e nos 4 cantos (8 px para dentro):
+    // nada por cima dele pega o toque (ex.: a carta da mão subindo sobre a da mesa)
+    toque: { layout: true, fn(sel) {
+      const els = $$(sel).filter(e => e.getBoundingClientRect().width > 0);
+      if (!els.length) return `nenhum ${sel} à vista`;
+      const falhas = [];
+      els.forEach((e, i) => {
+        if (e.scrollIntoView) e.scrollIntoView({ block: 'center', inline: 'center' }); // como o dedo: primeiro rola até ela
+        const r = e.getBoundingClientRect();
+        const pts = { centro: [r.left + r.width / 2, r.top + r.height / 2], 'canto sup. esq.': [r.left + 8, r.top + 8],
+          'canto sup. dir.': [r.right - 8, r.top + 8], 'canto inf. esq.': [r.left + 8, r.bottom - 8], 'canto inf. dir.': [r.right - 8, r.bottom - 8] };
+        Object.entries(pts).forEach(([onde, [x, y]]) => {
+          const hit = document.elementFromPoint(x, y);
+          if (!hit || (hit !== e && !e.contains(hit))) falhas.push(`${sel} nº ${i + 1}, ${onde}: o toque cai em ${descrever(hit)}`);
+        });
+      });
+      return falhas.length ? falhas.slice(0, 4).join('; ') : null;
+    } },
+    // A carta selecionada sobe, mas a vizinha da direita continua por cima dela
+    vizinhaPorCima: { layout: true, fn() {
+      const cs = cartasDaMao();
+      const k = cs.findIndex(c => c.classList.contains('selected'));
+      if (k < 0 || k === cs.length - 1) return 'sem carta selecionada com vizinha à direita';
+      const a = cs[k].getBoundingClientRect(), v = cs[k + 1].getBoundingClientRect();
+      if (v.left >= a.right) return null; // não se tocam
+      const hit = document.elementFromPoint((Math.max(a.left, v.left) + Math.min(a.right, v.right)) / 2, v.top + v.height * 0.6);
+      return hit && cs[k + 1].contains(hit) ? null : `a selecionada cobre a vizinha da direita (o toque cai em ${descrever(hit)})`;
+    } },
+    // Desenhar de novo não muda a medida (ex.: o resumo encolhendo a cada desenho)
+    estavel: { layout: true, fn(medir, minimo = 0) {
+      const vals = [];
+      for (let i = 0; i < 5; i++) { renderGame(); vals.push(medir()); }
+      if (new Set(vals).size > 1) return `muda a cada desenho: ${vals.join(' → ')}`;
+      if (parseFloat(vals[0]) < minimo) return `pequeno demais: ${vals[0]} (mínimo ${minimo})`;
+      return null;
+    } },
+    // Elemento à vista (tamanho > 0)
+    visivel: { layout: true, fn(sel) {
+      const e = $(sel);
+      return e && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height > 0 ? null : `${sel} não aparece`;
+    } },
+    // Uma condição sobre o estado do jogo (vale na bancada também)
+    estado: { layout: false, fn(teste, motivo) { return teste() ? null : motivo; } }
+  };
+  function descrever(el) {
+    if (!el) return 'nada';
+    const c = el.closest && el.closest('.playing-card');
+    if (c) return `a carta ${c.getAttribute('aria-label') || c.dataset.cardId}`;
+    return el.id ? '#' + el.id : (el.className && String(el.className).split(' ')[0] ? '.' + String(el.className).split(' ')[0] : el.tagName);
+  }
+
+  /* ---- Registro e execução ------------------------------------------------------------ */
+  // cena(nome, o que reproduz, montar(), [[conferência, ...argumentos], ...])
+  function cena(nome, descricao, montar, conferir) { REG.set(nome, { nome, descricao, montar, conferir }); }
+  function montar(nome) {
+    const c = REG.get(nome);
+    if (!c) throw new Error(`cena desconhecida: ${nome} (veja Cenas.lista())`);
+    c.montar();
+    return c;
+  }
+  // Monta e confere. Devolve { cena, ok, resultados: [{ confere, ok, motivo, pulada }] }
+  function conferir(nome) {
+    const c = REG.get(nome);
+    const layout = temLayout();
+    const resultados = c.conferir.map(([qual, ...args]) => {
+      const def = CONFERE[qual];
+      if (def.layout && !layout) return { confere: qual, ok: true, pulada: 'sem layout (bancada)' };
+      let motivo;
+      try { motivo = def.fn(...args); } catch (e) { motivo = 'quebrou: ' + e.message; }
+      return { confere: qual + (typeof args[0] === 'string' ? ' ' + args[0] : ''), ok: !motivo, motivo: motivo || undefined };
+    });
+    return { cena: nome, ok: resultados.every(r => r.ok), resultados };
+  }
+
+  /* ---- As cenas --------------------------------------------------------------------- */
+  cena('troca-mao', 'Troca antes da partida, com a carta do meio da mão escolhida: toda carta da mesa recebe o toque (relato de 2026-12-02)',
+    () => { mesaLocal(); const me = eu(); swapHandId = me.hand[Math.floor(me.hand.length / 2)].id; renderGame(); },
+    [['toque', '#my-table-cards .open-over'], ['estado', () => G.phase === 'SWAP' && !!swapHandId, 'não ficou na troca com uma carta escolhida']]);
+
+  cena('troca-mao-cheia', 'Troca com 6 cartas na mão (Bolso Fundo) e a do meio escolhida',
+    () => { mesaLocal(); maoCom(6); const me = eu(); swapHandId = me.hand[3].id; renderGame(); },
+    [['toque', '#my-table-cards .open-over']]);
+
+  cena('leque-selecionada', 'Sua vez, leque de 3 cartas, a do meio selecionada',
+    () => { mesaLocal(); suaVez(); selecionarMeio(); },
+    [['vizinhaPorCima'], ['estado', () => selectedHandIds.size === 1, 'nenhuma carta selecionada']]);
+
+  cena('fileira-selecionada', 'Mão em fileira (11 cartas), a do meio selecionada: não cobre a da direita (vídeo do iPhone, 2026-12-01)',
+    () => { mesaLocal(); suaVez(); maoCom(11); selecionarMeio(); },
+    [['vizinhaPorCima']]); // (no tablet, 11 cartas ainda cabem no leque: vale a mesma conferência)
+
+  const larguraResumo = () => document.getElementById('dock-fan').style.getPropertyValue('--sum-w') || '';
+  cena('resumo', 'Resumo da mão (11 cartas): tamanho das cartas estável (vídeo do iPhone, 2026-12-01)',
+    () => { mesaLocal(); suaVez(); maoCom(11); setHandOpen(false); renderGame(); },
+    [['visivel', '#dock-fan .sum-grp'], ['estavel', larguraResumo, 20]]);
+
+  cena('resumo-sem-grade', 'O mesmo resumo com o botão do resumo sem grade (como o Safari do iPhone pode desenhar)',
+    () => { mesaLocal(); suaVez(); maoCom(11); setHandOpen(false); document.getElementById('hand-dock').style.setProperty('display', 'block'); renderGame(); },
+    [['estavel', larguraResumo, 20]]);
+
+  cena('escalada-estados', 'Escalada: Gelado e 2 escudos junto da mão, no leque e no resumo',
+    () => {
+      mesaEscalada({ build: { eco: 1 } }); suaVez();
+      const me = eu(); me.escudos = 2; Mods.aplicarEstado(G, me, 'gelado', {}, null); renderGame();
+      setHandOpen(false); renderGame();
+    },
+    [['visivel', '#meus-estados-resumo'], ['toque', '#meus-estados-resumo .meu-estado'], ['estavel', larguraResumo, 20]]);
+
+  cena('fechada-escudo', 'Escalada: só a fechada e 1 escudo. Virar pergunta antes se usa o Escudo (relato de 2026-12-02)',
+    () => {
+      mesaEscalada(); suaVez();
+      const me = eu(); me.hand.length = 0; me.open.length = 0; me.escudos = 1;
+      me.closed = [carta(3)]; G.discard.push(carta(12, 'Q', '♥')); G.deck.length = 0; G.ecoPendente = null;
+      renderGame();
+      handleCardTap(me.closed[0], 'closed', me, true, document.createElement('div'));
+    },
+    [['estado', () => !!document.getElementById('esc-escolha'), 'virou sem perguntar sobre o Escudo'],
+      ['estado', () => eu().escudos === 1 && eu().closed.length === 1, 'gastou o escudo ou virou antes de escolher'],
+      ['toque', '#esc-escolha button']]);
+
+  cena('oferta', 'Escalada: oferta de melhoria com 2 ativas. Tocar só marca; Confirmar embaixo (pedido de 2026-12-02)',
+    () => { limpar(); gravarRun({ build: { eco: 1, nove_ardente: 2 }, oferta: true }); showView('run'); EscaladaTela.render('run'); },
+    [['visivel', '.esc-confirmar'], ['toque', '.esc-oferta'], ['estado', () => { const b = $('.esc-confirmar'); return !!b && b.disabled; }, 'Confirmar já vem liberado'],
+      ['estado', () => !!$('.esc-build'), 'não mostra as melhorias ativas']]);
+
+  cena('folha-poderes', 'Escalada: aba Poderes aberta como folha; a alça recebe o toque (para arrastar)',
+    () => { mesaEscalada({ build: { eco: 1 } }); suaVez(); openBoard('powers'); },
+    [['estado', () => document.getElementById('board-overlay').classList.contains('show') || document.getElementById('board-overlay').classList.contains('docked'), 'a folha não abriu'],
+      ['toque', '#board-overlay.show .sheet-grab']]);
+
+  /* ---- Na página: ?cena=nome ---------------------------------------------------------- */
+  function selo(res) {
+    const b = document.createElement('div');
+    b.setAttribute('role', 'status');
+    b.textContent = `${res.ok ? '✔' : '✘'} cena ${res.cena}` + (res.ok ? '' : ': ' + res.resultados.filter(r => !r.ok).map(r => r.motivo).join(' | '));
+    const st = { position: 'fixed', left: '8px', right: '8px', bottom: '8px', 'z-index': '9999', padding: '8px 10px', 'border-radius': '10px',
+      font: '700 13px/1.3 system-ui, sans-serif', color: '#fff', background: res.ok ? '#166534' : '#991b1b', 'pointer-events': 'none' };
+    Object.entries(st).forEach(([k, v]) => b.style.setProperty(k, v));
+    document.body.appendChild(b);
+  }
+  async function pelaUrl() {
+    const nome = new URLSearchParams(location.search).get('cena');
+    if (!nome) return null;
+    let res;
+    try {
+      montar(nome);
+      await new Promise(r => setTimeout(r, 600)); // animações de entrada e medidas
+      res = conferir(nome);
+    } catch (e) {
+      res = { cena: nome, ok: false, resultados: [{ confere: 'montar', ok: false, motivo: e.message }] };
+    }
+    window.CENA = res;
+    selo(res);
+    try { if (window.parent !== window) window.parent.postMessage({ tipo: 'cena', ...res, largura: innerWidth, altura: innerHeight }, location.origin); } catch (e) {}
+    return res;
+  }
+
+  return { lista: () => [...REG.values()].map(({ nome, descricao }) => ({ nome, descricao })), montar, conferir, pelaUrl, temLayout, CONFERE };
+})();

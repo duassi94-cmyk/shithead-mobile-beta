@@ -14,6 +14,7 @@ continuam funcionando do mesmo jeito.
 
 - [Testes em Node (tests/node/)](#testes-em-node-testsnode)
   - [Testar uma mudança pequena na bancada](#testar-uma-mudança-pequena-na-bancada)
+- [Cenas (reproduzir um relato)](#cenas-reproduzir-um-relato)
 - [Testes no navegador](#testes-no-navegador)
 - [Motor de regras](#motor-de-regras)
 - [Replay](#replay)
@@ -37,6 +38,7 @@ paralelo (≈40 s) e termina com erro se algum falhar.
 | `modulos.mjs` | Segue tudo o que a página carrega (index.html, imports, a lista `js/arquivos.js`, `url()` do CSS) e confere que cada arquivo existe e está no cache offline (`sw.js`). |
 | `carga.mjs` | Carrega o jogo na bancada (abaixo), na ordem de `js/arquivos.js`, e acusa um nome usado antes de existir (arquivo fora de ordem). |
 | `bancada.mjs` | **O jogo inteiro sem navegador**: núcleo de verdade, scripts de `js/arquivos.js`, DOM falso que guarda ouvintes (dá para clicar nos botões), relógio falso (`avancar(ms)`) e PeerJS falso (salas inexistentes, duas abas host/convidado). Base dos cenários. |
+| `cenarios/cenas.mjs` | Todas as cenas de `tests/cenas.js` na bancada: cada uma monta sem erro, e as conferências de estado passam (as de toque e medida rodam no navegador, no painel de cenas). |
 | `cenarios/*.mjs` | Casos de uso pela tela, em segundos: `sessao.mjs` (papel do aparelho: falhar ao entrar, convite antigo, e com duas abas: entrar, sair, sala fechada, removido, queda e volta; cada transição confere `Sessao.conferir()`) e `mesa.mjs` (troca, Eco "Passar a vez", fechada com o Eco). |
 | `estado.mjs` | Lê o código (sem rodar): falha se uma variável da sessão (`isHost`, `hostConn`...) for escrita fora de `js/jogo/05-sessao.js` e confere o mapa gerado `guias/mapa-do-estado.md` (`--gerar` refaz). |
 | `ganchos.mjs` | A porta da Escalada (`js/nucleo/escalada/ganchos.js`): versões Escalada e neutra com os mesmos nomes, comentário em cada gancho, todo gancho chamado existe e nenhum `Mods.`/`.escalada` no motor, nas regras e na IA. |
@@ -59,10 +61,36 @@ b.tocar(b.cartaJogavel()); b.jogar();        // toque na carta e botão Jogar (t
 b.ler('G'); b.papel(); b.avisosDeJogada;     // estado, papel do aparelho e avisos da tela
 ```
 
+Consultas de verdade (o `querySelector` do jogo, na bancada, nunca devolve `null`): `achar(sel)`, `acharTodos(sel)`,
+`comTexto(sel, /texto/)`, `texto(el)`. Cenas prontas: `b.cena('nome')` (veja "Cenas" abaixo).
 Outros ajudantes: `falharEntrada(codigo)`, `abrirConvite()`, `partidaEscalada({ partida, build, reliquias })`,
 `clicar(id)`, `el(id)`, `avancar(ms)`, `ler(codigo)` (lê ou executa no escopo do jogo); `criarRede()` + `avancarJuntos([host, conv], ms)` para
 uma sala com duas abas. O sorteio é fixo: a mesma semente repete a partida.
 Fica de fora: o desenho (`Mesa`, Preact), o som e as medidas da tela (isso continua nos testes do navegador).
+
+## Cenas (reproduzir um relato)
+
+`tests/cenas.js` monta, num passo, uma situação da mesa e diz o que conferir. Rode o jogo com
+`python3 tests/ferramentas/servidor.py` (sem cache) e abra:
+
+- `http://localhost:8765/?cena=nome`: uma cena, com um selo embaixo que diz se passou e por quê (também em `window.CENA`). Funciona no celular pela rede e no beta; nunca na oficial.
+- `http://localhost:8765/tests/cenas.html`: o painel roda todas em 4 tamanhos de tela (iPhone em pé e deitado, tablet). `?cenas=a,b` e `?telas=384x740` escolhem quais. O resultado fica em `window.PAINEL`.
+
+O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduzir-relato.md`. Quadros de um vídeo:
+`sh tests/ferramentas/quadros.sh VIDEO saida [início duração]`.
+
+| Cena | O que reproduz |
+|---|---|
+| `troca-mao` | troca antes da partida com a carta do meio da mão escolhida: toda carta da mesa recebe o toque |
+| `troca-mao-cheia` | a mesma troca com 6 cartas na mão |
+| `leque-selecionada` | sua vez, leque de 3 cartas, a do meio selecionada |
+| `fileira-selecionada` | mão em fileira (11 cartas): a selecionada não cobre a da direita |
+| `resumo` | resumo da mão (11 cartas): o tamanho das cartas fica estável |
+| `resumo-sem-grade` | o mesmo resumo desenhado sem a grade (como o Safari do iPhone pode fazer) |
+| `escalada-estados` | Escalada: Gelado e 2 escudos junto da mão, no leque e no resumo |
+| `fechada-escudo` | Escalada: virar a fechada pergunta antes de gastar o Escudo |
+| `oferta` | Escalada: oferta de melhoria; tocar só marca, Confirmar embaixo, melhorias ativas à vista |
+| `folha-poderes` | Escalada: aba Poderes como folha; a alça recebe o toque para arrastar |
 
 ## Testes no navegador
 

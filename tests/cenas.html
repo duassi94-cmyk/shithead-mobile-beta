@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cenas de teste · Shithead!</title>
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="cenas-painel.css">
+</head>
+<body>
+  <!-- Painel das cenas (tests/cenas.js): roda cada cena em molduras do tamanho de cada tela e
+       mostra o que passou. Abra em http://localhost:8765/tests/cenas.html (ou no beta).
+       ?cenas=resumo,oferta escolhe as cenas; ?telas=384x740,844x390 escolhe os tamanhos.
+       O resultado também fica em window.PAINEL (para ferramentas). -->
+  <header>
+    <h1>Cenas de teste</h1>
+    <p id="resumo">Carregando…</p>
+    <button id="rodar" type="button">Rodar de novo</button>
+  </header>
+  <table>
+    <thead id="cab"></thead>
+    <tbody id="linhas"></tbody>
+  </table>
+  <div id="palco" aria-hidden="true"></div>
+  <script src="cenas.js"></script>
+  <script src="cenas-painel.js"></script>
+</body>
+</html>

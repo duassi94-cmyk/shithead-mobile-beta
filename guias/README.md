@@ -13,6 +13,7 @@ O mapa geral (camadas e fluxogramas) está em [`../ARQUITETURA.md`](../ARQUITETU
 | criar um arquivo de script do jogo | [novo-arquivo-js.md](novo-arquivo-js.md) |
 | mexer em salas, conexão, entrar e sair | [mexer-na-rede.md](mexer-na-rede.md) |
 | testar uma mudança pequena sem navegador | [testar-isolado.md](testar-isolado.md) |
+| reproduzir um bug visto no celular (vídeo, toque, tela, som) | [reproduzir-relato.md](reproduzir-relato.md) |
 | publicar no beta ou na oficial | [publicar.md](publicar.md) |
 | saber quem escreve e quem lê uma variável de `js/jogo/` | [mapa-do-estado.md](mapa-do-estado.md) (gerado) |
 

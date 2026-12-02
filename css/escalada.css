@@ -92,11 +92,16 @@
 }
 /* Confirmar e Pular ficam presos embaixo enquanto a lista rola */
 .esc-oferta-rodape {
-  position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px; margin-top: 4px;
+  position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 4px;
   padding: 10px 0 max(10px, env(safe-area-inset-bottom, 0px));
   background: linear-gradient(to bottom, transparent, var(--esc-fundo-tela, rgba(14, 10, 7, 0.96)) 24%);
 }
 .esc-confirmar:disabled { opacity: 0.55; cursor: default; }
+.esc-oferta-rodape > .btn:only-child { grid-column: 1 / -1; }
+.esc-oferta-rodape > .btn-secondary { width: auto; padding-left: 18px; padding-right: 18px; }
+/* Tela baixa (celular deitado): o rodapé preso cobria um terço das opções (cena "oferta",
+   844×390); ali ele fica no fim da lista */
+@media (max-height: 500px) { .esc-oferta-rodape { position: static; background: none; } }
 @keyframes esc-entra { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .esc-oferta { animation: none; } }
 html[data-motion="reduced"] .esc-oferta { animation: none; }

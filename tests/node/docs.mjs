@@ -5,7 +5,8 @@
 //   2. todo caminho citado (js/, css/, tests/, guias/...) em ARQUITETURA.md, guias/ e nos
 //      README existe;
 //   3. toda função citada como "nome · arquivo" nos fluxogramas existe naquele arquivo;
-//   4. todo arquivo de js/arquivos.js aparece no fluxograma de carregamento (ARQUITETURA, seção 1);
+//   4. todo arquivo de js/arquivos.js aparece no fluxograma de carregamento (ARQUITETURA, seção 1),
+//      e toda cena de tests/cenas.js aparece na tabela de cenas de tests/README.md;
 //   5. o que é gerado está em dia: sumários e catálogo atual (ferramentas de docs/, quando a
 //      pasta privada existe). O mapa do estado é conferido por estado.mjs.
 // A tabela dos ganchos é conferida por ganchos.mjs.
@@ -85,6 +86,12 @@ const ctx = vm.createContext({});
 vm.runInContext('var self = this;' + lerArquivo('js/arquivos.js'), ctx);
 const sec1 = arq.slice(arq.indexOf('## 1.'), arq.indexOf('## 2.'));
 for (const f of ctx.ARQUIVOS.JOGO) if (!sec1.includes(basename(f))) problemas.push(`ARQUITETURA.md, seção 1: falta ${f} no fluxograma de carregamento`);
+
+// 4b. Toda cena de tests/cenas.js aparece na tabela "Cenas" de tests/README.md
+const nomesCenas = [...lerArquivo('tests/cenas.js').matchAll(/^\s*cena\('([\w-]+)'/gm)].map(m => m[1]);
+const readmeTestes = lerArquivo('tests/README.md');
+for (const n of nomesCenas) if (!readmeTestes.includes('`' + n + '`')) problemas.push(`tests/README.md: falta a cena ${n} na tabela "Cenas"`);
+if (!nomesCenas.length) problemas.push('tests/cenas.js: nenhuma cena encontrada');
 
 // 5. Gerados em dia
 const rodar = (args, nome) => {

@@ -146,10 +146,11 @@ variável compartilhada de `js/jogo/`: [`guias/mapa-do-estado.md`](guias/mapa-do
 **Rodar localmente:**
 
 ```bash
-python3 -m http.server 8765
+python3 tests/ferramentas/servidor.py
 ```
 
-Depois abra http://localhost:8765/. Uma cópia rodando no computador usa salas separadas das oficiais e das do beta.
+Depois abra http://localhost:8765/. É o servidor do Python que manda o navegador não guardar os arquivos: cada recarga pega o que acabou de mudar. No computador o jogo roda sem service worker (`?sw=1` liga, para testar o modo offline). Uma cópia rodando no computador usa salas separadas das oficiais e das do beta.
+As **cenas de teste** (situações prontas da mesa, para reproduzir um relato) ficam em http://localhost:8765/tests/cenas.html; veja [`guias/reproduzir-relato.md`](guias/reproduzir-relato.md).
 
 **Testes:** ficam em [`tests/`](https://github.com/duassi94-cmyk/shithead-mobile-beta/blob/main/tests/README.md). Os do navegador cobrem o layout em vários tamanhos de tela, o motor de regras comparado com partidas de referência, o replay de partidas pelo log, simulações e a segurança da sala. Os de Node rodam todos com um comando (Node 18+, sem instalar nada):
 

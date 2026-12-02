@@ -45,7 +45,12 @@ import { Efeitos } from './mesa/efeitos.js';
 // Dentro de uma moldura de outro site (iframe): o jogo não abre ali. Evita que uma página
 // alheia "vista" o jogo e capture toques (o GitHub Pages não deixa mandar o cabeçalho
 // que bloqueia isso no servidor). Mostra um link para abrir o jogo direto.
-const FRAMED = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
+// Cenas de teste (tests/cenas.js, ?cena=nome): só fora da oficial. O painel tests/cenas.html
+// abre cada cena numa moldura do próprio site; só essa moldura (mesma origem, com ?cena=) é aceita.
+const CENA = AppConfig.ENV !== 'prod' && /[?&]cena=/.test(location.search);
+const FRAMED = (() => {
+  try { return window.top !== window.self && !(CENA && window.top.location.origin === location.origin); } catch (e) { return true; }
+})();
 if (FRAMED) {
   document.body.textContent = '';
   const a = document.createElement('a');
@@ -67,8 +72,12 @@ Object.assign(window, {
   PlayHistory: { MAX: HISTORY_MAX, before: historyBefore, add: addHistory, text: historyText }
 }, Sanitizar);
 
-// Registro do Service Worker (modo offline e atualização dos arquivos)
-if ('serviceWorker' in navigator) {
+// Registro do Service Worker (modo offline e atualização dos arquivos). No computador (local)
+// e nas cenas, sem ele: cada recarga pega os arquivos novos, sem limpar cache (?sw=1 liga)
+const SEM_SW = CENA || (AppConfig.ENV === 'local' && !/[?&]sw=1/.test(location.search));
+if (SEM_SW && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+} else if ('serviceWorker' in navigator) {
   const register = () => navigator.serviceWorker.register('sw.js').catch(() => {});
   if (document.readyState === 'complete') register();
   else window.addEventListener('load', register);
@@ -80,10 +89,15 @@ if ('serviceWorker' in navigator) {
 const { JOGO } = self.ARQUIVOS;
 // async = false: baixam em paralelo e executam na ordem da lista, depois desta ponte
 if (!FRAMED) {
-  for (const src of JOGO) {
+  for (const src of [...JOGO, ...(CENA ? ['tests/cenas.js'] : [])]) {
     const s = document.createElement('script');
     s.src = src;
     s.async = false;
     document.body.appendChild(s);
+  }
+  // Cena: sem som (sem gravar a preferência) e roda depois que o jogo terminou de carregar
+  if (CENA) {
+    SoundEngine.silenciar();
+    window.addEventListener('load', () => { if (self.Cenas) self.Cenas.pelaUrl(); });
   }
 }
