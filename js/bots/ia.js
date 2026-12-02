@@ -7,6 +7,10 @@ import { ganchosDe, ganchosDoJogador } from '../nucleo/escalada/ganchos.js';
 
 /* ==========================================================================
    6. MOTOR DE INTELIGÊNCIA ARTIFICIAL (AIEngine)
+   Decide a jogada de cada bot (decideTurnAction) e a troca inicial (performInitialSwap), por
+   persona (fácil, médio, difícil); o difícil simula continuações em cópias da mesa (cloneForSim).
+   Onde mexer: peso das cartas (cardStrategicWeight), pontuação das jogadas, modo destravar.
+   Escalada: só pelos ganchos ia* de js/nucleo/escalada/ganchos.js.
    ========================================================================== */
 const AIEngine = (() => {
   // player (opcional, modo Escalada): um 9 que queima (Nove Ardente) vale quase um 10

@@ -157,6 +157,9 @@ Depois abra http://localhost:8765/. Uma cópia rodando no computador usa salas s
 sh tests/node/tudo.sh
 ```
 
+**Definição de pronto:** toda mudança termina com `sh tests/node/tudo.sh` em TUDO OK e com o guia ou fluxograma que
+descreve o que mudou atualizado no mesmo commit (o `tests/node/docs.mjs` aponta o que ficou para trás). Detalhes em [`guias/`](guias/README.md).
+
 **Publicação:** o desenvolvimento acontece no ramo `dev`. Cada versão vai primeiro para o **beta** e, depois de testada, para a **oficial**. A cada publicação, o número de build em `js/config.js` e o nome do cache em `sw.js` mudam, para os aparelhos receberem a versão nova.
 
 ## Licenças

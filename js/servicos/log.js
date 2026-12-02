@@ -7,6 +7,9 @@ import { NetLog } from './netlog.js';
 
 /* ==========================================================================
    3. MÓDULO DE LOG DE SESSÃO PARA AJUSTE DE IA (LoggerModule)
+   Guarda cada partida (regras, lugares, jogadas, semente e ações para o replay) no
+   IndexedDB do aparelho, com o resumo do lobby e o botão "Baixar Log".
+   Onde mexer: o que entra no log de cada jogada e quantas partidas ficam guardadas.
    ========================================================================== */
 const LoggerModule = (() => {
   // Gravação: IndexedDB (LogDB) com uma chave para o cabeçalho da sessão e uma por

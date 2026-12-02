@@ -4,8 +4,10 @@
    oferta de melhoria e de relíquia), o fim da run, e a ligação com a partida (jogar, aplicar
    o resultado, continuar). Guarda a run (Store) e publica window.EscaladaTela, a API que o
    jogo (js/jogo/) usa. A regra da run mora em js/nucleo/escalada/run.js (pura).
+   Onde mexer: telas da run (renderInicio, renderRun, renderFim), entrar na partida (jogar),
+   o texto e o resultado do fim da partida (textoFim, aplicarResultado).
    Script clássico carregado depois de js/jogo/ (usa startNewMatch, showView, askDialog,
-   returnToLobbyScreen, regras salvas). Spec: docs/modo-escalada-mvp.md, 10.5. */
+   returnToLobbyScreen, regras salvas). Fluxograma da run: ARQUITETURA.md, seção 6. */
 (() => {
   const { MODO, ROMANO, limpo, el, icone, botao, maiuscula } = window.EscUI;
   const { listaPoderes, renderPoderes, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, opcoesCego, opcoesJogada, desarmarCoroa } = window.EscUI;

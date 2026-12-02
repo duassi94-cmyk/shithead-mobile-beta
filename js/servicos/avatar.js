@@ -5,6 +5,8 @@ import { AppConfig } from '../config.js';
 
 /* ==========================================================================
    2. MÓDULO DE AVATARES E PROCESSAMENTO DE IMAGEM (AvatarModule)
+   Avatares padrão (desenhos dos bots e da pessoa) e a foto do perfil, reduzida para caber
+   no armazenamento e nas mensagens da sala. Onde mexer: os desenhos padrão e o tamanho da foto.
    ========================================================================== */
 const AvatarModule = (() => {
   const svgToDataUrl = (svgStr) => 'data:image/svg+xml;utf8,' + encodeURIComponent(svgStr.trim());

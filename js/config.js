@@ -3,6 +3,9 @@
 
 /* ==========================================================================
    1. CONFIGURAÇÕES E CONSTANTES DO SISTEMA (AppConfig)
+   Versão, build e protocolo (suba a cada publicação: guias/publicar.md), ambiente (local,
+   beta, oficial), cartas, limites da foto do perfil e as personas dos bots. Onde mexer: esses
+   valores. (Os estilos de regras prontos ficam em js/jogo/81-regras-ui.js.)
    ========================================================================== */
 const AppConfig = Object.freeze({
   VERSION: 'shithead-mobile-v5',

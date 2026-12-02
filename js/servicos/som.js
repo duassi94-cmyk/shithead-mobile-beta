@@ -5,6 +5,9 @@ import { Store } from './armazenamento.js';
 
 /* ==========================================================================
    4. MOTOR DE EFEITOS SONOROS WEB AUDIO (SoundEngine)
+   Sons sintetizados na hora (Web Audio, sem arquivos), desbloqueados no 1º toque, com
+   botão de silenciar (sh_sound). Onde mexer: o som de cada momento (select, power2...,
+   playByTag) e o volume de cada um.
    ========================================================================== */
 const SoundEngine = (() => {
   let ctx = null;

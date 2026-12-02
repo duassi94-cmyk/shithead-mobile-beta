@@ -7,6 +7,9 @@ import { ganchosDe, ganchosDoJogador } from './escalada/ganchos.js';
 
 /* ==========================================================================
    5. MOTOR DE REGRAS E BARALHO (RulesEngine)
+   Monta o baralho (buildDeck) e responde o que vale agora: carta jogável (isCardPlayable),
+   o aviso de jogada inválida (getInvalidMoveReason), recolher, quem joga em seguida.
+   Onde mexer: o que pode ser jogado (guias/nova-regra.md). O que a jogada faz: motor.js.
    ========================================================================== */
 const RulesEngine = (() => {
   // Número aleatório criptográfico em [0, n): sem previsibilidade no embaralhamento
