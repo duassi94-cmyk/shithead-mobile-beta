@@ -39,10 +39,9 @@ const Mods = {
   // efeitos das melhorias (pontos de encaixe do motor)
   maoInicial: efeitos.maoInicial, reservarExtras: efeitos.reservarExtras, aposDistribuir: efeitos.aposDistribuir,
   queimaExtra: efeitos.queimaExtra, limiteDo7: efeitos.limiteDo7, limiteDo7Mesa: efeitos.limiteDo7Mesa,
-  geloFinoAplica: efeitos.geloFinoAplica, aposJogada: efeitos.aposJogada, cartasDoEscudo: efeitos.cartasDoEscudo,
+  aposJogada: efeitos.aposJogada, cartasDoEscudo: efeitos.cartasDoEscudo,
   planoRecolher: efeitos.planoRecolher, executarRecolher: efeitos.executarRecolher,
-  aoRecolherRasteira: efeitos.aoRecolherRasteira, aoRecolherBoss: efeitos.aoRecolherBoss, redeSalva: efeitos.redeSalva,
-  ecoAplica: efeitos.ecoAplica, aoRecolherXeque: efeitos.aoRecolherXeque, revideAplica: efeitos.revideAplica,
+  ecoAplica: efeitos.ecoAplica, revideAplica: efeitos.revideAplica,
   // textos para quem joga
   textoNivel: textos.textoNivel, explicacao: textos.explicacao, textoMuda: textos.textoMuda,
   textoAposRecolher: textos.textoAposRecolher,

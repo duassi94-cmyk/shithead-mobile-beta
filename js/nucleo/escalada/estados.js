@@ -6,7 +6,8 @@
    Onde mexer: duração ou efeito de um estado, T, o que a cópia para simulação leva. */
 import { dezSemPoder } from './bosses.js';
 import { POR_ID, T_MAX, T_MIN, T_PADRAO } from './catalogo.js';
-import { nivel, tirarMenorCarta } from './jogador.js';
+import { tirarMenorCarta } from './jogador.js';
+import { PODERES } from './poderes/index.js';
 
 /* ==========================================================================
    Ajudantes puros (o motor chama; nenhum toca em tela, som ou rede)
@@ -25,13 +26,12 @@ function vulneravel(player) {
   return contarEstados(player) >= 2;
 }
 
-// Tamanho da mão: o T do jogador (padrão 3), com Bolso Fundo II/III (+1/+2),
+// Tamanho da mão: o T do jogador (padrão 3), com os poderes que mudam o T (Bolso Fundo II/III: +1/+2),
 // Desfalcado (−1) e Sobrecarregado (+1 ou mais), sempre entre 1 e 6
 function tamanhoMao(player) {
   if (!player || (player.T == null && !player.estados && !player.mods)) return T_PADRAO;
   let t = player.T == null ? T_PADRAO : player.T;
-  const bolso = nivel(player, 'bolso_fundo');
-  if (bolso >= 2) t += bolso - 1;
+  t += PODERES.soma('tamanhoExtra', player);
   if (temEstado(player, 'desfalcado')) t -= 1;
   if (temEstado(player, 'sobrecarregado')) t += (player.estados.sobrecarregado.mais || 1);
   return clampT(t);

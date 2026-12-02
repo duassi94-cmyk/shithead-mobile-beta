@@ -1,0 +1,130 @@
+// Módulo ES (sem etapa de build): importa só com caminho relativo, sem import map,
+// para funcionar no Safari do iOS 15.4+. Veja js/ponte.js.
+
+/* Modo Escalada · MECANISMO DO RECOLHER COM PLANO (Seguro de Monte, Escudo, Herança)
+   Um mecanismo comum que alguns poderes ligam, e não um poder: quem recolhe pode levar só
+   parte do monte e queimar cartas do que leva. Também a escolha da IA para isso.
+   Onde mexer: as regras do Seguro, do Escudo e da Herança ao recolher. */
+import { efeito, nivel, podeUsar, usar } from './jogador.js';
+
+/* Plano de quem recolhe, a partir da ação { seguro, escudo, herancaIds }:
+   - Seguro de Monte: leva só a metade de cima (arredondada para cima; o monte precisa ter
+     2 cartas ou mais);
+   - Escudo: gasta 1 para queimar TODAS as cartas dos 2 menores valores entre as que vai
+     levar (Coringa fora). Ex.: três 3, dois 4 e dois 5 → queima os 3 e os 4;
+   - Herança: até 3 cartas à escolha entre as que vai levar (fora as do Escudo).
+   estrito (PICKUP_PILE): opção que não vale recusa a ação, sem mexer na mesa.
+   tolerante (carta fechada que não serviu): opção que não vale é ignorada. */
+// Escudo: todas as cartas dos 2 menores valores (o Coringa não conta)
+function cartasDoEscudo(cartas) {
+  const valores = [...new Set(cartas.filter(c => !c.isJoker).map(c => c.val))].sort((a, b) => a - b).slice(0, 2);
+  return cartas.filter(c => !c.isJoker && valores.includes(c.val));
+}
+function planoRecolher(state, player, action = {}, tolerante = false) {
+  const n = state.discard.length;
+  let seguro = !!action.seguro;
+  if (seguro && !(podeUsar(player, 'seguro_de_monte') && n >= 2)) {
+    if (!tolerante) return { ok: false };
+    seguro = false;
+  }
+  const k = seguro ? Math.ceil(n / 2) : n;
+  const levar = state.discard.slice(n - k);
+  const ficar = state.discard.slice(0, n - k);
+  let escudo = [];
+  if (action.escudo) {
+    const cartas = cartasDoEscudo(levar);
+    if ((player.escudos || 0) > 0 && cartas.length) escudo = cartas;
+    else if (!tolerante) return { ok: false };
+  }
+  // Herança: até 3 cartas das que vai levar, queimadas sem custo (fora as do Escudo)
+  let heranca = [];
+  const hIds = Array.isArray(action.herancaIds) ? action.herancaIds : [];
+  if (hIds.length) {
+    const unicos = new Set(hIds);
+    const noEscudo = new Set(escudo.map(c => c.id));
+    const cartas = levar.filter(c => unicos.has(c.id) && !noEscudo.has(c.id));
+    const valido = nivel(player, 'heranca') > 0 && unicos.size === hIds.length && hIds.length <= 3 && cartas.length === hIds.length;
+    if (valido) heranca = cartas;
+    else if (!tolerante) return { ok: false };
+  }
+  return {
+    ok: true, seguro, levar, ficar, escudo, heranca,
+    levados: levar.length - escudo.length - heranca.length
+  };
+}
+
+// Grupos do monte (quem jogou o quê) depois de levar as cartas de cima: ficam as k de baixo
+function gruposDeBaixo(grupos, k) {
+  const out = [];
+  let resta = k;
+  for (const g of grupos) {
+    if (resta <= 0) break;
+    const cards = g.cards.slice(0, resta);
+    resta -= cards.length;
+    out.push({ ...g, cards });
+  }
+  return out;
+}
+
+/* Executa o plano (o motor já zerou as regras ativas do monte). Devolve quantas cartas foram
+   para a mão. aoUsarEscudo(state, player, E): o que os poderes fazem quando um escudo é gasto
+   (Coração Quente III), passado por quem chama (../efeitos.js) para este mecanismo não
+   depender da lista de poderes. */
+function executarRecolher(state, player, plano, E = null, aoUsarEscudo = () => {}) {
+  const fora = new Set([...plano.escudo, ...(plano.heranca || [])].map(c => c.id));
+  plano.levar.forEach(c => { c.public = true; });
+  player.hand.push(...plano.levar.filter(c => !fora.has(c.id)));
+  if (plano.escudo.length) {
+    player.escudos -= 1;
+    state.burnedCount = (state.burnedCount || 0) + plano.escudo.length;
+    E && E.push({ type: 'efeito', playerId: player.id, id: 'escudo', cards: plano.escudo.slice() });
+    aoUsarEscudo(state, player, E);
+  }
+  if (plano.heranca && plano.heranca.length) {
+    state.burnedCount = (state.burnedCount || 0) + plano.heranca.length;
+    efeito(E, player, 'heranca', { cards: plano.heranca.slice() });
+  }
+  if (plano.seguro) {
+    usar(player, 'seguro_de_monte');
+    efeito(E, player, 'seguro_de_monte', { ficaram: plano.ficar.length });
+  }
+  if (!plano.ficar.length) {
+    state.discard = [];
+    state.discardPlayGroups = [];
+  } else {
+    state.discardPlayGroups = gruposDeBaixo(state.discardPlayGroups || [], plano.ficar.length);
+    state.discard = plano.ficar;
+  }
+  return plano.levados;
+}
+
+/* IA, ao recolher: Escudo de Monte ou Reflexo com 5 cartas ou mais (só no recolher de
+   propósito); Seguro de Monte com 4 ou mais; Escudo quando queima 2 cartas ou mais (todas
+   as dos 2 menores valores entre as que vai levar); Herança: queima até 3 das piores.
+   cego = carta fechada (a virada ainda vai para o monte: escolhe entre as de agora).
+   peso(carta, regras, bot): o peso estratégico da IA (as piores têm peso menor). */
+function iaOpcoesRecolher(state, bot, cego, peso) {
+  const o = {};
+  const n = state.discard.length + (cego ? 1 : 0);
+  if (!cego && n >= 5) {
+    if (podeUsar(bot, 'escudo_de_monte')) return { queimarMonte: true };
+    if (podeUsar(bot, 'reflexo')) return { reflexo: true };
+  }
+  if (podeUsar(bot, 'seguro_de_monte') && n >= 4) o.seguro = true;
+  const k = o.seguro ? Math.ceil(n / 2) : n;
+  const visiveisTodas = state.discard.slice(Math.max(0, state.discard.length - (cego ? k - 1 : k)));
+  let usadas = new Set();
+  const doEscudo = (bot.escudos || 0) > 0 ? cartasDoEscudo(visiveisTodas) : [];
+  if ((bot.escudos || 0) > 0 && (cego || doEscudo.length >= 2)) {
+    o.escudo = true;
+    usadas = new Set(doEscudo.map(c => c.id));
+  }
+  if (nivel(bot, 'heranca') && k >= 4) {
+    const visiveis = visiveisTodas.filter(c => !usadas.has(c.id));
+    const piores = visiveis.sort((a, b) => peso(a, state.rules, bot) - peso(b, state.rules, bot)).slice(0, 3);
+    if (piores.length) o.herancaIds = piores.map(c => c.id);
+  }
+  return o;
+}
+
+export { cartasDoEscudo, planoRecolher, executarRecolher, iaOpcoesRecolher };
