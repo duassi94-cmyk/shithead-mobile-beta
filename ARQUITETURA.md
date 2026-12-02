@@ -1,0 +1,228 @@
+# Arquitetura do Shithead! Mobile
+
+Como o jogo está montado **hoje**: as camadas, quem chama quem e o caminho de cada coisa que acontece.
+Cada caixa dos fluxogramas cita a função e o arquivo, para você ir direto ao ponto sem ler o resto.
+Receitas de mudanças comuns ficam em [`guias/`](guias/README.md); o mapa das variáveis compartilhadas,
+em [`guias/mapa-do-estado.md`](guias/mapa-do-estado.md) (gerado do código).
+
+<!-- indice -->
+**Sumário:**
+
+- [Camadas](#camadas)
+- [1. Carregamento da página](#1-carregamento-da-página)
+- [2. Ciclo de uma jogada](#2-ciclo-de-uma-jogada)
+- [3. Sessão e rede (papel do aparelho)](#3-sessão-e-rede-papel-do-aparelho)
+- [4. O motor por dentro](#4-o-motor-por-dentro)
+- [5. Ganchos da Escalada](#5-ganchos-da-escalada)
+- [6. Ciclo de uma run da Escalada](#6-ciclo-de-uma-run-da-escalada)
+- [7. Desenho da mesa](#7-desenho-da-mesa)
+- [Testes por camada](#testes-por-camada)
+<!-- /indice -->
+
+## Camadas
+
+De baixo para cima. Uma camada só usa as de baixo; o núcleo não sabe que existe tela, som ou rede.
+
+| Camada | Onde | O que faz |
+|---|---|---|
+| Núcleo | `js/nucleo/` (`motor.js`, `regras.js`, `sorteio.js`, `historico.js`) | Regras puras: `Core.apply(S, id, ação)` muda a mesa `S` e devolve eventos. Sem tela, relógio nem rede. |
+| Escalada (regras) | `js/nucleo/escalada/` | Poderes, estados, bosses e a run. Entra no núcleo **só** pelos ganchos (`ganchos.js`). |
+| IA | `js/bots/ia.js` | Decide a jogada dos bots (`AIEngine.decideTurnAction`), simulando em cópias da mesa. |
+| Serviços | `js/servicos/`, `js/rede/`, `js/mesa/` | Armazenamento, som, log, aparência, limpeza do que chega da rede, peças da mesa (Preact). |
+| Ponte | `js/ponte.js` + `js/arquivos.js` | Publica os módulos em `window` e carrega, em ordem, os scripts clássicos. |
+| Jogo (tela) | `js/jogo/` | Scripts clássicos num escopo global só: sessão, rede, partida, toque, desenho, telas. |
+| Escalada (tela) | `js/escalada-ui/` | Telas da run, aba Poderes, peças na mesa. O jogo fala com ela só por `window.EscaladaTela`. |
+
+## 1. Carregamento da página
+
+```mermaid
+flowchart TD
+  A[index.html] --> B["js/ambiente.js<br/>ambiente: local, beta ou oficial"]
+  A --> C["js/arquivos.js<br/>lista única + preload"]
+  A --> D["js/ponte.js (módulo ES)"]
+  D --> E["importa js/config.js, js/servicos/*, js/nucleo/*,<br/>js/bots/ia.js, js/rede/*, js/mesa/*"]
+  E --> F["publica em window: Core, RulesEngine, AIEngine, Mods,<br/>Escalada, Store, SoundEngine, Mesa..."]
+  F --> G["carrega ARQUIVOS.JOGO em ordem (async=false)"]
+  G --> J0["js/jogo/00-estado.js · 05-sessao.js · 10-reacoes.js · 15-limpeza-visual.js"]
+  J0 --> J1["js/jogo/20-placar.js · 30-rede-conexao.js · 31-rede-host.js · 32-rede-sala.js"]
+  J1 --> J2["js/jogo/40-partida.js · 50-toque.js · 60-desenho.js · 70-tutorial.js"]
+  J2 --> J3["js/jogo/80-telas.js · 81-regras-ui.js · 82-paineis.js · 90-eventos.js"]
+  J3 --> K["js/escalada-ui/base.js · poderes.js · mesa.js · telas.js"]
+  K --> L["window.EscaladaTela pronto"]
+  M[sw.js] -. importScripts .-> C
+```
+
+- Os scripts de `js/jogo/` dividem o escopo global: ao carregar, um arquivo só pode usar o que os anteriores definiram (`tests/node/carga.mjs` confere).
+- O Service Worker (`sw.js`) guarda tudo para o modo offline, lendo a mesma lista (`tests/node/modulos.mjs` confere).
+
+## 2. Ciclo de uma jogada
+
+Do toque na carta até a vez do bot. O mesmo caminho vale para você, para os bots e (no host) para os convidados.
+
+```mermaid
+flowchart TD
+  T["toque/arraste<br/>handleCardTap · js/jogo/50-toque.js"] --> SEL["seleção: selectedHandIds / selectedOpenIds"]
+  SEL --> BTN["botão Jogar<br/>js/jogo/90-eventos.js"]
+  BTN --> ALP["attemptLocalPlay · js/jogo/40-partida.js<br/>confere a jogada e mostra o aviso (showInvalidWarning)"]
+  ALP --> SOE{"sendOrExecuteAction<br/>isHost?"}
+  SOE -- "sim (local ou host)" --> EPA["executePlayerAction<br/>grava para o replay"]
+  SOE -- "não (convidado)" --> NET["Sessao.marcarEnvio + netSend ACTION ao host<br/>(o host faz o resto e devolve STATE_SYNC)"]
+  EPA --> APA["applyPlayerAction"]
+  APA --> CORE["Core.apply(G, id, ação) · js/nucleo/motor.js"]
+  CORE --> EV["eventos: turnLog, flight, pickup, efeito, gameOver, turnAdvanced..."]
+  EV --> RCE["runCoreEvents · js/jogo/40-partida.js"]
+  RCE --> LOG["LoggerModule (log)"]
+  RCE --> FX["triggerFlightVisual + SoundEngine + Efeitos"]
+  RCE --> BC["broadcastState (host → convidados)"]
+  RCE --> RG["renderGame · js/jogo/60-desenho.js"]
+  RCE --> BOT["scheduleBotIfNeeded<br/>setTimeout → AIEngine.decideTurnAction"]
+  BOT --> EPA
+```
+
+## 3. Sessão e rede (papel do aparelho)
+
+Só as transições de `Sessao` (`js/jogo/05-sessao.js`) mudam `isHost`, `myPlayerId`, `roomCode`, `myPeer`,
+`hostConn`, `joinRoomCode`, `hostLostAt` e `pendingSend`. `Sessao.papel()` diz o papel; `Sessao.conferir()`
+diz se ele é válido (a bancada de testes confere a cada transição).
+
+```mermaid
+stateDiagram-v2
+  [*] --> local
+  local --> host: abrirSala (createHostRoom · 31-rede-host)
+  host --> local: fecharSala (leaveRoom · 80-telas)
+  local --> entrando: comecarEntrada (joinRoom · 31-rede-host)
+  entrando --> convidado: conectando + conectou (conn open)
+  convidado --> entrando: perdeuHost (handleHostLost · 31-rede-host)
+  entrando --> local: virarLocal (sala inexistente, trancada, cheia)
+  convidado --> local: virarLocal (saiu, removido, sala fechada, versão diferente)
+```
+
+- Toda volta ao local passa por `voltarAoModoLocal` → `resetToLocalLobby` (`js/jogo/20-placar.js`) → `Sessao.virarLocal`: larga conexão, peer e espera, e refaz os lugares da mesa.
+- Partida local (bots, tutorial, Escalada) começa por `garantirModoLocal`: dentro de uma sala online de verdade, recusa com aviso.
+- Mensagens: o host trata em `handleHostReceive`, o convidado em `handleClientReceive` (`js/jogo/32-rede-sala.js`); tudo que chega passa por `js/rede/sanitizar.js`. Mensagens grandes são partidas em pedaços por `netSend`/`netReceive` (`js/jogo/30-rede-conexao.js`).
+
+## 4. O motor por dentro
+
+`Core.apply(S, playerId, ação)` em `js/nucleo/motor.js`. `H` = os ganchos da partida (`ganchosDe(S)`): na partida comum, neutros.
+
+```mermaid
+flowchart TD
+  A["Core.apply"] --> SW{"fase SWAP?"}
+  SW -- sim --> SWA["SWAP_CARDS / READY_SWAP → startIfReady"]
+  SW -- não --> V{"PLAY e é a vez?"}
+  V -- não --> NO["{ ok: false }"]
+  V -- sim --> T{"tipo"}
+  T -- PASS_TURN --> PT["H.podePassar → advance"]
+  T -- PICKUP_PILE --> PK["H.recolherEspecial? senão H.planoRecolher<br/>collectPile (H.recolher, H.aoRecolher)<br/>H.textoAposRecolher · fugasAposRecolher · H.revide"]
+  T -- PLAY_BLIND --> PB{"a fechada serve?"}
+  PB -- sim --> PC
+  PB -- não --> PBF["H.fechadaInvalida? senão recolhe o monte"]
+  T -- PLAY_CARDS --> VJ["H.validarJogada · mesmo valor · regras de mão/mesa<br/>RulesEngine.isCardPlayable · H.usarCoroa"]
+  VJ --> PC["playCards: inverter (4/8 iguais), 10 queima (H.dezSemPoder),<br/>H.queimaExtra, H.ecoAplica, 7 (H.aoJogarSete), 2, Coringa,<br/>queima (H.aoQueimar), compra até H.tamanhoMao, marcarFugas (H.aoEscapar),<br/>fim da partida, H.aposJogada"]
+  PC --> ADV
+  PK --> ADV
+  PBF --> ADV
+  ADV["advance: H.aoFimDaVez · próxima vez · H.perdeAVez<br/>refillAtTurnStart · H.aoBaralhoAcabar · updateStall · evento turnAdvanced"]
+```
+
+- O que vale jogar: `RulesEngine.isCardPlayable` e o texto do aviso `getInvalidMoveReason` (`js/nucleo/regras.js`).
+- A IA simula em `Core.cloneForSim(S)` (com `H.copiarParaSimulacao`).
+
+## 5. Ganchos da Escalada
+
+Os únicos pontos em que o motor, as regras e a IA conversam com a Escalada (`js/nucleo/escalada/ganchos.js`).
+Cada gancho tem a versão `ESCALADA` e a `NEUTRO` (o padrão da partida comum). `tests/node/ganchos.mjs` confere
+esta tabela, os comentários e que não sobrou `Mods.`/`.escalada` no motor, nas regras e na IA.
+
+| Gancho | Quem chama | Escalada | Neutro |
+|---|---|---|---|
+| `cfgDoLugar` | `deal` | config `{ T, mods, estados, escudos }` do lugar | `null` |
+| `reservarExtras` | `deal` | cartas extras separadas (Dois na Manga, Coringa Particular) | `{}` |
+| `maoInicial` | `deal` | T do lugar | 3 |
+| `prepararJogador` | `deal` | grava T, melhorias, estados, escudos | nada |
+| `aposDistribuir` | `deal` | marca `S.escalada`, boss, efeitos do início | nada |
+| `podePassar` | `apply` PASS_TURN | vez extra do Eco | `false` |
+| `recolherEspecial` | `apply` PICKUP_PILE | Escudo de Monte, Reflexo | `null` |
+| `planoRecolher` | `apply` recolher/fechada | Seguro, Escudo, Herança | `null` |
+| `recolher` | `collectPile` | recolhe seguindo o plano | `null` (recolhe tudo) |
+| `aoRecolher` | `collectPile` | Marcado, Rasteira, Xeque, Barão | nada |
+| `textoAposRecolher` | `apply` | texto da faixa | `''` |
+| `revide` | `apply` | Revide: joga em seguida | `false` |
+| `recolherPodeEsvaziar` | `fugasAposRecolher` | `true` | `false` |
+| `fechadaInvalida` | `apply` PLAY_BLIND | Eco (vai para a mão), Rede de Segurança | `false` |
+| `validarJogada` | `apply` PLAY_CARDS | espiada não entra; Gelado: 1 carta | `true` |
+| `usarCoroa` | `apply` PLAY_CARDS | Coroa Gelada | `false` (recusa) |
+| `dezSemPoder` | `playCards`, regras, IA | O Coveiro | `false` |
+| `queimaExtra` | `playCards` | Nove Ardente, Pá do Coveiro, Trinca Fatal | `null` |
+| `ecoAplica` | `playCards` | Eco | `false` |
+| `aoJogarSete` | `playCards` | Sete Afiado, Rainha do Gelo, Cetro de Gelo | nada |
+| `aoQueimar` | `playCards` | estados que acabam com a queima | nada |
+| `aposJogada` | `playCards` | Ponta de Faca, Gelo Fino, Rasteira | nada |
+| `aoEscapar` | `marcarFugas` | vitória limpa | nada |
+| `aoFimDaVez` | `advance` | estados contam uma vez | nada |
+| `perdeAVez` | `advance` | Coroa Gelada | `false` |
+| `aoBaralhoAcabar` | `advance` | estados até o baralho acabar | nada |
+| `copiarParaSimulacao` | `cloneForSim` | campos da Escalada na mesa | nada |
+| `tamanhoMao` | `playCards`, `refillAtTurnStart` (por jogador) | T, Bolso Fundo, Desfalcado, Sobrecarregado | 3 |
+| `so1Carta` | IA (por jogador) | Gelado | `false` |
+| `cartaBloqueada` | regras (por jogador) | Gelado: sem 2 nem 10 | `false` |
+| `copiarCampos` | `cloneForSim` (por jogador) | T, mods, estados, escudos, usos | `{}` |
+| `iaQueimaComoDez` | IA, peso da carta (por jogador) | Nove Ardente | `false` |
+| `iaEscolherFechada` | IA | espiada que serve, senão desconhecida | qualquer uma |
+| `iaOpcoesRecolher` | IA | Escudo de Monte, Reflexo, Seguro, Escudo, Herança | `{}` |
+| `iaOpcoesJogada` | IA | Coroa Gelada | `{}` |
+| `iaEco` | IA | prefere cobrir o topo com o mesmo valor | `false` |
+| `iaLimite7` | IA | Sete Afiado | `null` |
+
+Escolha do objeto: `ganchosDe(S)` pela mesa; `ganchosDaConfig(cfg)` na distribuição; `ganchosDoJogador(p)`
+pelos dados da pessoa (quando não há mesa de verdade à mão, como na mesa de mentira da IA).
+
+## 6. Ciclo de uma run da Escalada
+
+`Escalada` = `js/nucleo/escalada/run.js` (regras da run, sem tela); tela = `js/escalada-ui/telas.js`.
+
+```mermaid
+flowchart TD
+  I["Início → Escalada<br/>EscaladaTela.render('escalada')"] --> N["Começar run<br/>Escalada.novaRun (perfil em MODOS)"]
+  N --> R["tela da run<br/>renderRun"]
+  R --> J["Jogar<br/>EscaladaTela.jogar → garantirModoLocal"]
+  J --> MP["Escalada.montarPartida<br/>curva, bossDaPartida, traços, cópia da build"]
+  MP --> SNM["startNewMatch(…, 'escalada') · js/jogo/40-partida.js<br/>→ Core.deal com a config da Escalada"]
+  SNM --> P["partida (seção 2), com os ganchos"]
+  P --> F["fim: Continuar ou sair<br/>aoSairDaMesa → aplicarResultado"]
+  F --> RES["Escalada.resultado<br/>vidas, pontos, vitória limpa"]
+  RES --> OF{"oferta?"}
+  OF -- melhoria --> SO["sortearOferta → escolherMelhoria"]
+  OF -- relíquia (boss) --> SR["sortearReliquias → escolherReliquia"]
+  OF -- "sem vidas" --> FIM["registrarFim (recorde) → tela de fim"]
+  SO --> R
+  SR --> R
+```
+
+- A run fica no aparelho (`Store`, chave `Escalada.chaveRun(modo)`); os recordes, em `Escalada.CHAVE_META`.
+- Conteúdo (poderes, relíquias, traços, bosses): `catalogo.js`; textos: `textos.js`; o que fazem na partida: `efeitos.js`, `estados.js` e `bosses.js`, ligados ao motor por `ganchos.js`.
+
+## 7. Desenho da mesa
+
+```mermaid
+flowchart TD
+  RG["renderGame · js/jogo/60-desenho.js"] --> SAN["sanitizeUIState (15-limpeza-visual)"]
+  RG --> OPP["adversários: Mesa.seats"]
+  RG --> PILE["monte e queimadas: Mesa.pile"]
+  RG --> MINE["minha mesa: Mesa.table · minha mão: Mesa.hand"]
+  RG --> SUM["resumo da mão: Mesa.summary · painel: Mesa.miniTable"]
+  RG --> BAR["botões Pronto / Jogar / Passar a vez / Recolher"]
+  RG --> ESC["EscaladaTela.aposDesenhar (escalada-ui/mesa.js)<br/>estados, escudos, Coroa"]
+  OPP & PILE & MINE & SUM --> MESA["js/mesa/componentes.js (Preact + htm)"]
+```
+
+## Testes por camada
+
+| Camada | Teste | Comando |
+|---|---|---|
+| Núcleo e Escalada | motor, run, catálogo, fuzz, digitais | `sh tests/node/tudo.sh` |
+| Ganchos | `tests/node/ganchos.mjs` | idem |
+| Ordem de carga e cache | `carga.mjs`, `modulos.mjs` | idem |
+| Estado compartilhado e sessão | `estado.mjs` | idem |
+| Tela, sessão e rede (sem navegador) | `tests/node/cenarios/*.mjs` na bancada | idem |
+| Desenho, medidas, som | testes do navegador | veja `tests/README.md` |

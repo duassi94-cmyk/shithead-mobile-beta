@@ -96,11 +96,12 @@ index.html                        a página (o jogo carrega pela js/ponte.js)
 js/ponte.js                       entrega os módulos ES aos scripts clássicos e põe o jogo na página
 js/arquivos.js                    LISTA ÚNICA dos scripts do jogo, na ordem (página, ponte e sw.js leem dela)
 js/jogo/                          tela, rede e fluxo da partida, em 16 scripts clássicos por assunto
-                                  (estado, reações, placar, rede, partida, toque, desenho, tutorial,
+                                  (estado, sessão, reações, placar, rede, partida, toque, desenho, tutorial,
                                   telas de entrada, regras, painéis e, por último, os eventos)
 js/nucleo/                        regras, motor da partida, sorteio com semente, histórico (puros)
 js/nucleo/modificadores.js        modo Escalada (só no beta): a fachada Mods; as partes ficam em
-js/nucleo/escalada/                 catálogo, textos, jogador, estados, bosses, efeitos e run
+js/nucleo/escalada/                 catálogo, textos, jogador, estados, bosses, efeitos, run e ganchos
+                                    (ganchos.js: a única porta da Escalada no motor, nas regras e na IA)
 js/escalada-ui/                   telas da Escalada e peças dela na mesa (base, poderes, mesa, telas)
 js/bots/                          inteligência dos bots
 js/rede/                          limpeza de tudo que chega pela rede, servidores TURN
@@ -110,8 +111,13 @@ css/                              base, telas, cartas, ajustes (visual clássico
                                   taverna (visual padrão, por cima) e escalada, nesta ordem
 vendor/, vendor/fontes/           bibliotecas copiadas (PeerJS, QRCode, Preact + htm), fontes e licenças
 tests/                            testes no navegador e em Node (veja tests/README.md)
+ARQUITETURA.md, guias/            camadas, fluxogramas e receitas de mudanças comuns
 sw.js, manifest.json, icons/      modo offline e instalação
 ```
+
+**Como o código funciona:** [`ARQUITETURA.md`](ARQUITETURA.md) tem as camadas e os fluxogramas (carregamento, jogada, sessão e rede,
+motor, ganchos da Escalada, run, desenho). **Receitas** para as mudanças comuns (nova regra, novo poder, nova subida da
+Escalada, nova tela, rede, testar sem navegador, publicar): [`guias/`](guias/README.md), com a definição de pronto.
 
 **Mapa do código: onde mexer para cada ajuste**
 
