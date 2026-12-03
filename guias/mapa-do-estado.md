@@ -103,6 +103,7 @@ valor pode mudar. **Sessão** (papel do aparelho): só as transições de `Sessa
 | `lastHandKey` | jogo/60-desenho | — | — |
 | `LANDSCAPE_MQ` (const) | jogo/60-desenho | — | jogo/50-toque |
 | `lugarDaCarta` (const) | jogo/60-desenho | — | — |
+| `relayout` (const) | jogo/60-desenho | — | — |
 | `lastTipTurn` | jogo/70-tutorial | jogo/90-eventos | — |
 | `COACH_TARGET` (const) | jogo/70-tutorial | — | — |
 | `LOBBY_VIEWS` (const) | jogo/80-telas | — | — |

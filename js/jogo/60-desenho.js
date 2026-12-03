@@ -214,16 +214,65 @@
       if (lugarDaCarta.size > 400) lugarDaCarta.clear();
       return out;
     }
-    window.addEventListener('resize', () => requestAnimationFrame(layoutHandFan));
+    const relayout = () => requestAnimationFrame(() => { layoutMesa(); layoutHandFan(); });
+    window.addEventListener('resize', relayout);
+    // barras do navegador aparecendo/sumindo (iPhone, Android): a altura útil muda sem girar a tela
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', relayout);
 
     // Leque: cada carta recebe deslocamento, giro e queda (--fx, --fr, --fy) conforme a
     // posição. Com cartas demais para a largura, vira uma fileira sobreposta que rola.
+    /* Tamanho das cartas da mão: o do tamanho de tela (--hand-cw), mas nunca maior que o espaço
+       que sobra de verdade em altura. A altura da sua área é fixa, e nela também entram a faixa de
+       efeitos (Escalada) e as cartas da mesa (maiores na troca); com as barras do navegador a tela
+       fica ainda mais baixa. Com carta fixa, a mão subia por baixo da mesa e uma cobria a outra
+       (vídeo do iPhone, 2026-12-02; cenas troca-escalada e troca-mao). A carta escolhida sobe
+       --fan-lift no leque e 16 px na fileira: esse espaço também é reservado. */
+    function tamanhoDaMao(el, n) {
+      const cs = getComputedStyle(el);
+      const base = parseFloat(cs.getPropertyValue('--hand-cw')) || 72;
+      const H = el.clientHeight;
+      if (!H) return base;
+      const fundo = parseFloat(cs.getPropertyValue('--fan-bottom')) || 20;
+      const sobe = parseFloat(cs.getPropertyValue('--fan-lift')) || 22;
+      const noLeque = (H - fundo - sobe - 12) / 1.43; // 12: as cartas das pontas, inclinadas, sobem um pouco no canto
+      const naFileira = (H - 26 - 12 - 2) / 1.43; // espaço de cima e de baixo da fileira (css/mesa.css, .hand-dense)
+      const W = el.clientWidth - 12;
+      // vira fileira quando o leque não cabe na largura (a mesma conta de sempre, com o tamanho do leque)
+      const cwLeque = Math.max(34, Math.min(base, Math.floor(noLeque)));
+      const stepLeque = n > 1 ? (W - cwLeque * 0.9 - cwLeque) / (n - 1) : 0;
+      const fileira = n > 1 && stepLeque < cwLeque * 0.3;
+      return fileira ? Math.max(34, Math.min(base, Math.floor(naFileira))) : cwLeque;
+    }
+    /* O mesmo para o feltro: o monte, o baralho e as legendas cabem no meio (entre a faixa da
+       regra e a dos avisos). Com o tamanho fixo, em tela baixa (barras do navegador) eles desciam
+       sobre a faixa de avisos (cenas, telas 390×664 e 375×553; 2026-12-02). O baralho e o "Fora"
+       encolhem na mesma proporção do monte. */
+    function layoutMesa() {
+      const felt = document.getElementById('center-drop-zone');
+      const sg = document.getElementById('screen-game');
+      if (!felt || !sg) return;
+      const cs = getComputedStyle(sg);
+      const base = parseFloat(cs.getPropertyValue('--pile-cw')) || 92;
+      const baseDeck = parseFloat(cs.getPropertyValue('--deck-cw')) || 56;
+      const meio = felt.clientHeight - (parseFloat(cs.getPropertyValue('--rule-h')) || 0) - (parseFloat(cs.getPropertyValue('--toast-h')) || 0);
+      if (meio <= 0) return;
+      // o monte ocupa a carta + 12 px de pilha, + 6 de espaço + 20 da legenda (css/mesa.css, .pile-box)
+      const cabe = Math.floor((meio - 42) / 1.43);
+      // Na troca o meio não tem o que mostrar (monte vazio, nada fora): se nem a carta mínima cabe,
+      // o feltro mostra só a dica, no centro (css/mesa.css, .feltro-curto)
+      felt.classList.toggle('feltro-curto', cabe < 30 && !!G && G.phase === 'SWAP');
+      const cw = Math.max(30, Math.min(base, cabe));
+      felt.style.setProperty('--pile-cw', cw + 'px');
+      felt.style.setProperty('--deck-cw', (baseDeck * cw / base).toFixed(1) + 'px');
+    }
     function layoutHandFan() {
       const el = document.getElementById('my-hand-cards');
       if (!el) return;
       const cards = [...el.querySelectorAll('.playing-card')];
       const n = cards.length;
-      const cw = parseFloat(getComputedStyle(el).getPropertyValue('--card-w')) || 72;
+      const cw = tamanhoDaMao(el, n);
+      el.style.setProperty('--card-w', cw + 'px');
+      el.style.setProperty('--card-h', (cw * 1.43).toFixed(1) + 'px');
       // folga para as cartas das pontas: inclinadas (até ~12°, girando em torno de um ponto
       // abaixo delas) elas ocupam quase uma carta a mais de largura
       const W = el.clientWidth - 12 - cw * 0.9;
@@ -445,11 +494,13 @@
       if (hideHand || me.escaped) handOpen = false;
       zone.classList.toggle('table-only', tableOnly);
       zone.classList.toggle('table-swap', G.phase === 'SWAP');
+      document.getElementById('screen-game').classList.toggle('em-troca', G.phase === 'SWAP' && !spectator); // a sua área cresce na troca (css/mesa.css)
       zone.classList.toggle('spectating', spectator);
       zone.classList.toggle('escaped', !!me.escaped);
       const toggle = document.getElementById('btn-hand-close');
       toggle.hidden = tableOnly || hideHand || me.escaped || me.hand.length === 0;
       setHandOpen(handOpen);
+      layoutMesa();
       document.getElementById('my-table-slot').classList.toggle('no-cards', me.open.length + me.closed.length === 0);
       // Jogando pelas cartas da mesa (mão vazia): destaque
       document.getElementById('table-area').classList.toggle('player-zone-turn-table', isMyTurn && me.hand.length === 0 && !me.escaped);

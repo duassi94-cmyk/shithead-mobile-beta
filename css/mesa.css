@@ -37,7 +37,7 @@
   display: grid;
   gap: var(--g);
   grid-template-columns: minmax(0, 1fr) var(--react-w);
-  grid-template-rows: var(--hud-h) var(--opp-h) minmax(0, 1fr) var(--dock-h) var(--act-h);
+  grid-template-rows: var(--hud-h) var(--opp-h) minmax(0, 1fr) calc(var(--dock-h) + var(--dock-extra, 0px)) var(--act-h);
   grid-template-areas:
     "hud hud"
     "opps opps"
@@ -395,7 +395,7 @@ html[data-hand="left"] #screen-game .game-menu { right: auto; left: 0; }
   grid-area: dock;
   position: relative;
   min-height: 0;
-  height: var(--dock-h);
+  height: calc(var(--dock-h) + var(--dock-extra, 0px));
   display: block;
   padding: 0;
   border: 0;
@@ -549,6 +549,15 @@ html[data-hand="left"] #screen-game .game-menu { right: auto; left: 0; }
 /* Na troca, a carta escolhida da mão sobe e encostava na parte de baixo das cartas da mesa:
    o toque na carta da mesa (a da direita, com a do meio escolhida) caía na da mão e desfazia
    a escolha (teste jogado, 2026-12-02). As cartas da mesa ficam por cima da mão */
+/* Na troca, a sua área cresce (o feltro do meio está vazio: ninguém jogou ainda). Nela cabem a
+   faixa de efeitos, as cartas da mesa (maiores na troca) e a mão; sem isso, com as barras do
+   navegador, sobravam 80 px para a mão e mesa e mão se cobriam (vídeo do iPhone, 2026-12-02;
+   cena troca-escalada). A classe vem de js/jogo/60-desenho.js (renderGame). */
+#screen-game.em-troca { --dock-extra: 72px; }
+/* Troca em tela baixa: o feltro (que cedeu altura) mostra só a dica, no centro (js: layoutMesa) */
+#screen-game .felt.feltro-curto { grid-template-rows: minmax(0, 1fr); }
+#screen-game .felt.feltro-curto .felt-rule, #screen-game .felt.feltro-curto .piles-row { display: none; }
+@media (max-height: 639px) { #screen-game.em-troca { --dock-extra: 60px; } }
 #screen-game .player-zone.table-swap .hand-layer-head { position: relative; z-index: 40; } /* acima das cartas da mão (10+i), abaixo do painel de vez (50) e seus menus */
 /* Sem cartas na mão: as da mesa ocupam a área toda, grandes */
 #screen-game .player-zone.table-only .hand-layer-head {

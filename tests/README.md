@@ -75,7 +75,7 @@ Fica de fora: o desenho (`Mesa`, Preact), o som e as medidas da tela (isso conti
 `python3 tests/ferramentas/servidor.py` (sem cache) e abra:
 
 - `http://localhost:8765/?cena=nome`: uma cena, com um selo embaixo que diz se passou e por quê (também em `window.CENA`). Funciona no celular pela rede e no beta; nunca na oficial.
-- `http://localhost:8765/tests/cenas.html`: o painel roda todas em 4 tamanhos de tela (iPhone em pé e deitado, tablet). `?cenas=a,b` e `?telas=384x740` escolhem quais. O resultado fica em `window.PAINEL`.
+- `http://localhost:8765/tests/cenas.html`: o painel roda todas em 7 tamanhos de tela: iPhone em pé e deitado, iPhone com as barras do Safari (390×664), iPhone SE com as barras (375×553), Android com as barras do Chrome (412×732) e tablet. `?cenas=a,b` e `?telas=384x740` escolhem quais. O resultado fica em `window.PAINEL`.
 
 Toda cena confere também que nenhuma tela mostra "null", "undefined" ou "NaN".
 O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduzir-relato.md`. Quadros de um vídeo:
@@ -84,6 +84,7 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | Cena | O que reproduz |
 |---|---|
 | `troca-mao` | troca antes da partida com a carta do meio da mão escolhida: toda carta da mesa recebe o toque |
+| `troca-escalada` | troca na Escalada com 3 escudos e 5 cartas na mão: mesa e mão não se cobrem, nem em tela baixa |
 | `troca-mao-cheia` | a mesma troca com 6 cartas na mão |
 | `leque-selecionada` | sua vez, leque de 3 cartas, a do meio selecionada |
 | `fileira-selecionada` | mão em fileira (11 cartas): a selecionada não cobre a da direita |
