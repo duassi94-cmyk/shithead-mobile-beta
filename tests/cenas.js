@@ -145,6 +145,22 @@ self.Cenas = (() => {
       }));
       return falhas.length ? falhas.slice(0, 3).join('; ') + (falhas.length > 3 ? ` (+${falhas.length - 3})` : '') : null;
     } },
+    // Cada elemento cabe inteiro dentro do pai (ex.: as cartas da mão dentro da sua área; tolera 2 px)
+    dentroDe: { layout: true, fn(selFilhos, selPai, tolerancia = 2, soAltura = false) {
+      const pai = $(selPai);
+      if (!pai) return `${selPai} não existe`;
+      const p = pai.getBoundingClientRect();
+      // Dentro de uma área que rola (ex.: a mão deitada, em linhas), conta só a parte à vista
+      const rolagem = (e) => { for (let a = e.parentElement; a && a !== pai; a = a.parentElement) { const o = getComputedStyle(a); if (/(auto|scroll)/.test(o.overflowY + o.overflowX) && (a.scrollHeight > a.clientHeight || a.scrollWidth > a.clientWidth)) return a; } return null; };
+      const fora = $$(selFilhos).filter(e => e.getBoundingClientRect().width > 0).map((e, i) => {
+        let r = e.getBoundingClientRect();
+        const rol = rolagem(e);
+        if (rol) { const q = rol.getBoundingClientRect(); r = { left: Math.max(r.left, q.left), right: Math.min(r.right, q.right), top: Math.max(r.top, q.top), bottom: Math.min(r.bottom, q.bottom) }; }
+        const corte = Math.max(...(soAltura ? [] : [p.left - r.left, r.right - p.right]), p.top - r.top, r.bottom - p.bottom);
+        return corte > tolerancia ? `${selFilhos} nº ${i + 1} sai ${Math.round(corte)} px de ${selPai}` : null;
+      }).filter(Boolean);
+      return fora.length ? fora.slice(0, 3).join('; ') + (fora.length > 3 ? ` (+${fora.length - 3})` : '') : null;
+    } },
     // Elemento à vista (tamanho > 0)
     visivel: { layout: true, fn(sel) {
       const e = $(sel);
@@ -185,7 +201,11 @@ self.Cenas = (() => {
     const layout = temLayout();
     // Toda cena com a mesa à vista confere também: a faixa de avisos não cobre o monte nem as legendas
     const naMesa = typeof G !== 'undefined' && G && document.getElementById('screen-game').classList.contains('active');
-    const extras = [['semTextoQuebrado'], ...(naMesa ? [['semSobreposicao', '#screen-game .status-banner', '#screen-game .pile-label, #screen-game .table-area .playing-card', 2, true]] : [])];
+    const extras = [['semTextoQuebrado'], ...(naMesa ? [
+      ['semSobreposicao', '#screen-game .status-banner', '#screen-game .pile-label, #screen-game .table-area .playing-card', 2, true],
+      ['dentroDe', '#player-zone.hand-open #my-hand-cards .playing-card:not(.selected)', '#player-zone', 2, true], // na altura: a fileira rola de lado de propósito
+      ['semSobreposicao', '#my-table-cards .playing-card', '#btn-select-same:not([hidden])', 2, true]
+    ] : [])];
     const resultados = [...c.conferir, ...extras].map(([qual, ...args]) => {
       const def = CONFERE[qual];
       if (def.layout && !layout) return { confere: qual, ok: true, pulada: 'sem layout (bancada)' };
@@ -307,6 +327,7 @@ self.Cenas = (() => {
   /* ---- Na página: ?cena=nome ---------------------------------------------------------- */
   function selo(res) {
     const b = document.createElement('div');
+    b.id = 'cena-selo';
     b.setAttribute('role', 'status');
     b.textContent = `${res.ok ? '✔' : '✘'} cena ${res.cena}` + (res.ok ? '' : ': ' + res.resultados.filter(r => !r.ok).map(r => r.motivo).join(' | '));
     const st = { position: 'fixed', left: '8px', right: '8px', bottom: '8px', 'z-index': '9999', padding: '8px 10px', 'border-radius': '10px',

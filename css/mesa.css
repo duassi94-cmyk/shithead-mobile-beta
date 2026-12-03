@@ -466,6 +466,9 @@ html[data-hand="left"] #screen-game .game-menu { right: auto; left: 0; }
 #screen-game .player-zone.table-only .dock-title { display: block; }
 #screen-game .iguais-n { font-variant-numeric: tabular-nums; }
 @media (max-width: 360px) { #screen-game .iguais-txt { display: none; } }
+/* As cartas da mesa no cabeçalho não encolhem: encolhida, a fileira ficava menor que as cartas e
+   elas passavam por cima do "+ iguais" (WebKit, iPhone deitado, 2026-12-03; cena leque-selecionada) */
+#screen-game .hand-layer-head .layer-table-slot { flex-shrink: 0; }
 #screen-game .layer-table-slot { display: flex; align-items: center; padding: 0; border: 0; min-width: 0; }
 #screen-game .my-table-slot { position: static; transform: none; padding: 0; background: none; border-radius: 0; }
 #screen-game .my-table-slot.no-cards { visibility: hidden; }
@@ -818,6 +821,8 @@ html[data-hand="left"] #screen-game.active {
   #screen-game #my-hand-cards.hand-dense .playing-card { touch-action: pan-y; }
   #screen-game #my-hand-cards.hand-dense .playing-card + .playing-card { margin-left: 0; }
   #screen-game #my-hand-cards.hand-dense .hand-spacer { display: none; }
+  /* a sua área é estreita deitada: o botão de iguais mostra só "+N" (o texto completo fica no aria-label) */
+  #screen-game .iguais-txt { display: none; }
 }
 /* Celular pequeno deitado (menos de 640 px): não há espaço para a mesa; pede para girar */
 .rotate-hint { display: none; }

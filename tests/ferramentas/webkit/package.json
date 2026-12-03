@@ -1,0 +1,9 @@
+{
+  "name": "shithead-webkit",
+  "private": true,
+  "description": "Ferramenta de teste (não faz parte do jogo): as cenas no WebKit, o motor do Safari, com perfis de iPhone. Veja webkit-cenas.mjs.",
+  "type": "module",
+  "dependencies": {
+    "playwright": "1.65.2"
+  }
+}

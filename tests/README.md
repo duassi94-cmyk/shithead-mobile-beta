@@ -78,6 +78,14 @@ Fica de fora: o desenho (`Mesa`, Preact), o som e as medidas da tela (isso conti
 - `http://localhost:8765/tests/cenas.html`: o painel roda todas em 7 tamanhos de tela: iPhone em pé e deitado, iPhone com as barras do Safari (390×664), iPhone SE com as barras (375×553), Android com as barras do Chrome (412×732) e tablet. `?cenas=a,b` e `?telas=384x740` escolhem quais. O resultado fica em `window.PAINEL`.
 
 Toda cena confere também que nenhuma tela mostra "null", "undefined" ou "NaN".
+**No motor do Safari (WebKit), sem iPhone:** `sh tests/ferramentas/webkit/webkit-cenas.sh` roda todas as cenas no
+WebKit com perfis de iPhone (SE, 13, 15 Pro Max e 13 deitado; o tamanho visível já desconta as barras do Safari),
+dentro do container oficial do Playwright (Docker), sem instalar nada no sistema. Pega diferenças de layout, CSS e
+JavaScript do Safari que o Chrome não mostra; capturas em `tests/ferramentas/webkit/resultados/`. Não pega o áudio
+do iOS nem as barras mudando de tamanho. Primeira vez: `(cd tests/ferramentas/webkit && npm install)` e
+`docker pull mcr.microsoft.com/playwright:v1.65.2-noble`. Só alguns: `sh tests/ferramentas/webkit/webkit-cenas.sh troca-mao,resumo`;
+outro perfil: `PERFIS="iPhone 13" sh …`.
+
 O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduzir-relato.md`. Quadros de um vídeo:
 `sh tests/ferramentas/quadros.sh VIDEO saida [início duração]`.
 
@@ -95,6 +103,7 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `oferta` | Escalada: oferta de melhoria; tocar só marca, Confirmar embaixo, melhorias ativas à vista |
 | `run-inicio` | Escalada: tela da run antes da 1ª partida, sem melhorias (não pode aparecer "null") |
 | `oferta-primeira` | Escalada: a 1ª oferta, sem melhorias ainda (não pode aparecer "null") |
+| (todas) | Toda cena com a mesa confere também: a faixa de avisos não cobre o monte, as cartas da mão cabem na sua área (na altura; a parte que rola conta só o que está à vista) e as cartas da mesa não cobrem o botão "+ iguais" |
 | `som-volume` | Som: no próprio aparelho, o botão "Medir o som" mede cada efeito antes e depois de 400 sons seguidos (não sai som); mostra se o volume caiu e a diferença entre os efeitos |
 | `folha-poderes` | Escalada: aba Poderes como folha; a alça recebe o toque para arrastar |
 

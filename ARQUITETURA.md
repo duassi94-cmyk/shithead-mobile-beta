@@ -228,4 +228,5 @@ flowchart TD
 | Estado compartilhado e sessão | `estado.mjs` | idem |
 | Tela, sessão e rede (sem navegador) | `tests/node/cenarios/*.mjs` na bancada | idem |
 | Situações prontas (relatos) | `tests/cenas.js`: lógica na bancada (`cenarios/cenas.mjs`); toque e medidas no navegador | `tests/cenas.html` |
+| Motor do Safari (iPhone) | as mesmas cenas no WebKit, com perfis de iPhone, num container | `sh tests/ferramentas/webkit/webkit-cenas.sh` |
 | Desenho, medidas, som | testes do navegador | veja `tests/README.md` |
