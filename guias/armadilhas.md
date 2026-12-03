@@ -43,6 +43,7 @@ A história completa de cada uma está no diário (`docs/escalada-diario.md`, pr
 | Uma conferência "mão cortada" em paisagem | A mão deitada em linhas rola na vertical, de propósito | `dentroDe` conta só a parte à vista de uma área que rola |
 | `tudo.sh` falha em `estado` depois de criar uma variável no nível de cima de `js/jogo/` | O mapa do estado é gerado e conferido | `node tests/node/estado.mjs --gerar` |
 | A `simular.mjs` dá números diferentes com o mesmo código | Os bots dela sorteiam fora da semente | Para provar que nada mudou, use o `resumoRun` de `digitais.mjs`; a simulação serve para balanceamento (média de muitas runs) |
+| `Replay.all` com as partidas de referência acusa 2 de 40: "o log não tem o final da partida" | Essas duas bateram o limite de ações na gravação (`CoreDiff.golden`): o log para antes do fim | Não é divergência: confira que `checkpoints` está completo (ex.: 118/118) e que todas as jogadas foram comparadas. Divergência de verdade aparece como checkpoint ou jogada diferente |
 | `tudo.sh` falha em `docs` depois de subir a build | O estado atual precisa citar a build e o cache | Atualize `docs/estado-atual.md` e rode `node docs/ferramentas/indice.mjs` |
 
 ## Qual teste para qual mudança
