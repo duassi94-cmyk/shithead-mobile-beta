@@ -76,7 +76,7 @@
     const modos = el('div', { class: 'esc-modos', role: 'list' });
     Escalada.ORDEM_MODOS.forEach((id, i) => {
       const m = Escalada.MODOS[id];
-      const pronto = id === 'trilha';
+      const pronto = m.implementado;
       const rec = Object.entries(meta.recordes).filter(([k]) => k.startsWith(id + '|')).sort((a, b) => b[1].pontos - a[1].pontos)[0];
       anexar(modos, el('div', { class: 'esc-modo' + (pronto ? ' ativo' : ' trancado'), role: 'listitem' },
         el('b', {}, `Modo ${ROMANO[i + 1]} · ${m.nome}`),

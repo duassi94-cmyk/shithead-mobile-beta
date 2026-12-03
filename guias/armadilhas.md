@@ -42,13 +42,14 @@ A história completa de cada uma está no diário (`docs/escalada-diario.md`, pr
 | O WebKit do Playwright não abre no computador | O binário é feito para Ubuntu (ICU 74, libxml2 antiga) | Rode pelo container: `sh tests/ferramentas/webkit/webkit-cenas.sh` |
 | Uma conferência "mão cortada" em paisagem | A mão deitada em linhas rola na vertical, de propósito | `dentroDe` conta só a parte à vista de uma área que rola |
 | `tudo.sh` falha em `estado` depois de criar uma variável no nível de cima de `js/jogo/` | O mapa do estado é gerado e conferido | `node tests/node/estado.mjs --gerar` |
+| A `simular.mjs` dá números diferentes com o mesmo código | Os bots dela sorteiam fora da semente | Para provar que nada mudou, use o `resumoRun` de `digitais.mjs`; a simulação serve para balanceamento (média de muitas runs) |
 | `tudo.sh` falha em `docs` depois de subir a build | O estado atual precisa citar a build e o cache | Atualize `docs/estado-atual.md` e rode `node docs/ferramentas/indice.mjs` |
 
 ## Qual teste para qual mudança
 
 | Mudou... | Rode |
 |---|---|
-| regra, motor, IA, poderes, run | `sh tests/node/tudo.sh` (a impressão digital `7fb4c4aa` só muda se a regra mudou de propósito) |
+| regra, motor, IA, poderes, run | `sh tests/node/tudo.sh` (as impressões digitais `7fb4c4aa` do motor e `6b20528c` da run só mudam se a regra mudou de propósito) |
 | sessão, rede, fluxo de tela | `sh tests/node/tudo.sh` (cenários na bancada) |
 | desenho, layout, toque, CSS | o painel `tests/cenas.html` (Chrome, 7 tamanhos) **e** `sh tests/ferramentas/webkit/webkit-cenas.sh` (Safari) |
 | som | `tests/node/audio.mjs` e a cena `som-volume` (no aparelho, quando possível) |

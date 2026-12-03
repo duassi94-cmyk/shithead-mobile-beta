@@ -139,7 +139,8 @@ Escalada, nova tela, rede, testar sem navegador, publicar): [`guias/`](guias/REA
 | Escalada: dados de um poder, relíquia, traço ou boss | `js/nucleo/escalada/catalogo.js` (e a spec, em `docs/`) |
 | Escalada: o que um poder faz na partida | `js/nucleo/escalada/efeitos.js`, ligado ao motor, às regras e à IA só pelos ganchos de `js/nucleo/escalada/ganchos.js` |
 | Escalada: textos dos poderes | `js/nucleo/escalada/textos.js` |
-| Escalada: curva, ofertas, vidas | `js/nucleo/escalada/run.js` |
+| Escalada: o que cada modo liga (Trilha, Encosta, Cume) | `js/nucleo/escalada/run/modos.js` |
+| Escalada: curva e bosses, ofertas, relíquias, recorde | `js/nucleo/escalada/run/` (um arquivo por sistema); vidas e pontos em `run.js` |
 | Escalada: telas da run, aba Poderes, peças na mesa | `js/escalada-ui/telas.js`, `poderes.js`, `mesa.js` |
 | um arquivo novo de script do jogo | entra só na lista de `js/arquivos.js`, na posição certa |
 

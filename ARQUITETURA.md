@@ -181,11 +181,23 @@ pelos dados da pessoa (quando não há mesa de verdade à mão, como na mesa de 
 
 ## 6. Ciclo de uma run da Escalada
 
-`Escalada` = `js/nucleo/escalada/run.js` (regras da run, sem tela); tela = `js/escalada-ui/telas.js`.
+`Escalada` = `js/nucleo/escalada/run.js` (o roteiro da run, sem tela); tela = `js/escalada-ui/telas.js`.
+Cada sistema da run mora num arquivo de `js/nucleo/escalada/run/`, e o **perfil do modo** diz quais valem:
+
+| Arquivo | Sistema |
+|---|---|
+| `run/modos.js` | os modos como perfis de sistemas (a tabela "Sistema × modo" da spec). Um modo é jogável quando todo sistema que ele pede está feito |
+| `run/base.js` | sub-sementes, calendário (boss, ciclo), poder e pressão |
+| `run/inimigos.js` | curva, bosses e a mesa dos bots (traços pelo perfil, cópia da build) |
+| `run/ofertas.js` | a oferta de melhorias (andares pelo perfil) |
+| `run/pos-boss.js` | as relíquias depois do boss |
+| `run/recorde.js` | recorde, modo seguinte liberado e a run salva |
+
+Ninguém fora de `run/modos.js` decide pelo nome do modo (`tests/node/modos.mjs` confere).
 
 ```mermaid
 flowchart TD
-  I["Início → Escalada<br/>EscaladaTela.render('escalada')"] --> N["Começar run<br/>Escalada.novaRun (perfil em MODOS)"]
+  I["Início → Escalada<br/>EscaladaTela.render('escalada')"] --> N["Começar run<br/>Escalada.novaRun (perfil em run/modos.js)"]
   N --> R["tela da run<br/>renderRun"]
   R --> J["Jogar<br/>EscaladaTela.jogar → garantirModoLocal"]
   J --> MP["Escalada.montarPartida<br/>curva, bossDaPartida, traços, cópia da build"]
@@ -222,7 +234,7 @@ flowchart TD
 
 | Camada | Teste | Comando |
 |---|---|---|
-| Núcleo e Escalada | motor, run, catálogo, fuzz, digitais | `sh tests/node/tudo.sh` |
+| Núcleo e Escalada | motor, run, catálogo, modos, fuzz, digitais (motor e run) | `sh tests/node/tudo.sh` |
 | Ganchos | `tests/node/ganchos.mjs` | idem |
 | Ordem de carga e cache | `carga.mjs`, `modulos.mjs` | idem |
 | Estado compartilhado e sessão | `estado.mjs` | idem |

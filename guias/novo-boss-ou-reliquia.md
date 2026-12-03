@@ -3,7 +3,7 @@
 **Arquivos, em ordem:**
 1. A spec (`docs/modo-escalada-mvp.md`): a linha na tabela certa (relíquias, traços ou bosses).
 2. `js/nucleo/escalada/catalogo.js`: `rel(...)` em `RELIQUIAS`, `traco(...)` em `TRACOS` ou `boss(...)` em `BOSSES`.
-3. Boss: a regra fixa em `js/nucleo/escalada/bosses.js` (ex.: `dezSemPoder` do Coveiro) ou nos efeitos; a ordem em `BOSS_ORDEM` (`js/nucleo/escalada/run.js`).
+3. Boss: a regra fixa em `js/nucleo/escalada/bosses.js` (ex.: `dezSemPoder` do Coveiro) ou nos efeitos; a ordem em `BOSS_ORDEM` (`js/nucleo/escalada/run/inimigos.js`).
    Relíquia: o nível efetivo que ela dá em `bosses.js` (`nivelEfetivo`), ou o efeito próprio em `efeitos.js`, chamado por um gancho.
    Traço: o equivalente em melhoria (`igualA`) em `catalogo.js`; `modsDeTracos` em `bosses.js` faz o resto.
 4. Textos: `js/nucleo/escalada/textos.js`.
