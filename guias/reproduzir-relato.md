@@ -29,13 +29,16 @@ Ferramentas: o servidor local sem cache, as cenas (`tests/cenas.js`), o painel d
      - `vizinhaPorCima`: a carta selecionada não cobre a da direita;
      - `estavel(medir, mínimo)`: a medida não muda em 5 desenhos;
      - `visivel(seletor)`;
+     - `semSobreposicao(seletorA, seletorB)`: nada de um grupo cobre o outro (toda cena com a mesa já confere a faixa de avisos contra o monte e as legendas);
      - `estado(teste, motivo)`: uma condição do jogo.
+   - Toda cena confere também que não aparece "null", "undefined" ou "NaN" na tela.
+   - **Tela menor que o celular:** as barras do navegador comem altura (no iPhone com o Safari, ~180 px). O painel já roda as cenas em 390×664, 375×553 e 412×732; um relato de sobreposição quase sempre aparece nesses tamanhos.
 4. Abra `http://localhost:8765/?cena=nome-curto` (no celular também, pelo endereço do computador na rede). Um selo embaixo diz se passou e por quê.
 
 ## 3. Provar que a cena pega o bug
 
 - Sem a correção, a cena tem de falhar com uma mensagem clara (ex.: "muda a cada desenho: 15px → 3px → 0px").
-- Com a correção, passa no painel em todos os tamanhos: `tests/cenas.html` (iPhone em pé e deitado, tablet).
+- Com a correção, passa no painel em todos os 7 tamanhos: `tests/cenas.html` (iPhone em pé e deitado, com as barras do navegador, iPhone SE, Android com barras, tablet).
 - A mesma cena roda na bancada (`sh tests/node/tudo.sh`, arquivo `tests/node/cenarios/cenas.mjs`): ali valem a montagem e as conferências de estado.
 - Na bancada, uma regra ou fluxo que não depende do desenho pode virar um caso em `tests/node/cenarios/` (veja `testar-isolado.md`). Isso é mais rápido e não precisa de navegador.
 

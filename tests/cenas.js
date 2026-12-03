@@ -130,6 +130,21 @@ self.Cenas = (() => {
       if (parseFloat(vals[0]) < minimo) return `pequeno demais: ${vals[0]} (mínimo ${minimo})`;
       return null;
     } },
+    /* Nada de um grupo cobre o outro (ex.: as cartas da mesa e as da mão na troca). Tolera
+       2 px de encosto. Relato de 2026-12-02 (iPhone com as barras do Safari: tela mais baixa) */
+    semSobreposicao: { layout: true, fn(selA, selB, tolerancia = 2, vazioOk = false) {
+      const vis = (sel) => $$(sel).filter(e => e.getBoundingClientRect().width > 0);
+      const as = vis(selA), bs = vis(selB);
+      if (!as.length || !bs.length) return vazioOk ? null : `nada à vista em ${!as.length ? selA : selB}`;
+      const falhas = [];
+      as.forEach((a, i) => bs.forEach((b, j) => {
+        if (a === b || a.contains(b) || b.contains(a)) return;
+        const r = a.getBoundingClientRect(), q = b.getBoundingClientRect();
+        const w = Math.min(r.right, q.right) - Math.max(r.left, q.left), h = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
+        if (w > tolerancia && h > tolerancia) falhas.push(`${selA} nº ${i + 1} e ${selB} nº ${j + 1} se cobrem (${Math.round(w)}×${Math.round(h)} px)`);
+      }));
+      return falhas.length ? falhas.slice(0, 3).join('; ') + (falhas.length > 3 ? ` (+${falhas.length - 3})` : '') : null;
+    } },
     // Elemento à vista (tamanho > 0)
     visivel: { layout: true, fn(sel) {
       const e = $(sel);
@@ -168,7 +183,10 @@ self.Cenas = (() => {
   function conferir(nome) {
     const c = REG.get(nome);
     const layout = temLayout();
-    const resultados = [...c.conferir, ['semTextoQuebrado']].map(([qual, ...args]) => {
+    // Toda cena com a mesa à vista confere também: a faixa de avisos não cobre o monte nem as legendas
+    const naMesa = typeof G !== 'undefined' && G && document.getElementById('screen-game').classList.contains('active');
+    const extras = [['semTextoQuebrado'], ...(naMesa ? [['semSobreposicao', '#screen-game .status-banner', '#screen-game .pile-label, #screen-game .table-area .playing-card', 2, true]] : [])];
+    const resultados = [...c.conferir, ...extras].map(([qual, ...args]) => {
       const def = CONFERE[qual];
       if (def.layout && !layout) return { confere: qual, ok: true, pulada: 'sem layout (bancada)' };
       let motivo;
@@ -181,11 +199,17 @@ self.Cenas = (() => {
   /* ---- As cenas --------------------------------------------------------------------- */
   cena('troca-mao', 'Troca antes da partida, com a carta do meio da mão escolhida: toda carta da mesa recebe o toque (relato de 2026-12-02)',
     () => { mesaLocal(); const me = eu(); swapHandId = me.hand[Math.floor(me.hand.length / 2)].id; renderGame(); },
-    [['toque', '#my-table-cards .open-over'], ['estado', () => G.phase === 'SWAP' && !!swapHandId, 'não ficou na troca com uma carta escolhida']]);
+    [['toque', '#my-table-cards .open-over'], ['semSobreposicao', '#my-table-cards .playing-card', '#my-hand-cards .playing-card'],
+      ['estado', () => G.phase === 'SWAP' && !!swapHandId, 'não ficou na troca com uma carta escolhida']]);
+
+  cena('troca-escalada', 'Troca na Escalada com 3 escudos (faixa de efeitos) e 5 cartas na mão: mesa e mão não se cobrem, nem em tela baixa (vídeo do iPhone, 2026-12-02)',
+    () => { mesaEscalada({ build: { coracao_quente: 2, bolso_fundo: 2 } }); maoCom(5); const me = eu(); swapHandId = me.hand[Math.floor(me.hand.length / 2)].id; renderGame(); },
+    [['estado', () => G.phase === 'SWAP' && eu().hand.length >= 5, 'não ficou na troca com 5 cartas na mão'],
+      ['semSobreposicao', '#my-table-cards .playing-card', '#my-hand-cards .playing-card'], ['toque', '#my-table-cards .open-over']]);
 
   cena('troca-mao-cheia', 'Troca com 6 cartas na mão (Bolso Fundo) e a do meio escolhida',
     () => { mesaLocal(); maoCom(6); const me = eu(); swapHandId = me.hand[3].id; renderGame(); },
-    [['toque', '#my-table-cards .open-over']]);
+    [['toque', '#my-table-cards .open-over'], ['semSobreposicao', '#my-table-cards .playing-card', '#my-hand-cards .playing-card']]);
 
   cena('leque-selecionada', 'Sua vez, leque de 3 cartas, a do meio selecionada',
     () => { mesaLocal(); suaVez(); selecionarMeio(); },

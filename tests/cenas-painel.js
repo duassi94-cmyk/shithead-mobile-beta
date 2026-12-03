@@ -3,7 +3,9 @@
    Uma cena por vez (cada moldura carrega o jogo com ?cena=nome e avisa o resultado por
    postMessage). Onde mexer: TELAS (os tamanhos) e o tempo limite. */
 (() => {
-  const TELAS = ['384x740', '390x844', '844x390', '768x1024']; // iPhone em pé (2), deitado, tablet
+  /* iPhone em pé (2), com as barras do Safari (o navegador come ~180 px da altura), iPhone SE
+     com as barras, Android com as barras do Chrome, celular deitado e tablet */
+  const TELAS = ['384x740', '390x844', '390x664', '375x553', '412x732', '844x390', '768x1024'];
   const LIMITE_MS = 20000;
   const q = new URLSearchParams(location.search);
   const telas = (q.get('telas') || TELAS.join(',')).split(',').map(t => t.trim()).filter(Boolean);
