@@ -132,6 +132,8 @@ flowchart TD
 
 ## 5. Ganchos da Escalada
 
+A tela da partida (`js/jogo/`) também pergunta as regras de uma pessoa por eles, pela global `Ganchos` (`Ganchos.de(G).dezSemPoder`, `Ganchos.doJogador(p).queimaComoDez`), sem `Mods` (`tests/node/ganchos.mjs` confere). As telas da Escalada (`js/escalada-ui/`) usam `Mods` para dados e textos, mas não citam poder pelo nome: os botões vêm dos momentos `opcoesRecolher` e `pedidosNoMenu` de cada poder (`tests/node/poderes.mjs`).
+
 Os únicos pontos em que o motor, as regras e a IA conversam com a Escalada (`js/nucleo/escalada/ganchos.js`).
 Cada gancho tem a versão `ESCALADA` e a `NEUTRO` (o padrão da partida comum). `tests/node/ganchos.mjs` confere
 esta tabela, os comentários e que não sobrou `Mods.`/`.escalada` no motor, nas regras e na IA.
@@ -154,7 +156,7 @@ esta tabela, os comentários e que não sobrou `Mods.`/`.escalada` no motor, nas
 | `fechadaInvalida` | `apply` PLAY_BLIND | Eco (vai para a mão), Rede de Segurança | `false` |
 | `validarJogada` | `apply` PLAY_CARDS | espiada não entra; Gelado: 1 carta | `true` |
 | `usarCoroa` | `apply` PLAY_CARDS | Coroa Gelada | `false` (recusa) |
-| `dezSemPoder` | `playCards`, regras, IA | O Coveiro | `false` |
+| `dezSemPoder` | `playCards`, regras, IA, ícone da carta | O Coveiro | `false` |
 | `queimaExtra` | `playCards` | Nove Ardente, Pá do Coveiro, Trinca Fatal | `null` |
 | `ecoAplica` | `playCards` | Eco | `false` |
 | `aoJogarSete` | `playCards` | Sete Afiado, Rainha do Gelo, Cetro de Gelo | nada |
@@ -166,10 +168,10 @@ esta tabela, os comentários e que não sobrou `Mods.`/`.escalada` no motor, nas
 | `aoBaralhoAcabar` | `advance` | estados até o baralho acabar | nada |
 | `copiarParaSimulacao` | `cloneForSim` | campos da Escalada na mesa | nada |
 | `tamanhoMao` | `playCards`, `refillAtTurnStart` (por jogador) | T, Bolso Fundo, Desfalcado, Sobrecarregado | 3 |
-| `so1Carta` | IA (por jogador) | Gelado | `false` |
+| `so1Carta` | IA; tela, antes de jogar (por jogador) | Gelado | `false` |
 | `cartaBloqueada` | regras (por jogador) | Gelado: sem 2 nem 10 | `false` |
 | `copiarCampos` | `cloneForSim` (por jogador) | T, mods, estados, escudos, usos | `{}` |
-| `iaQueimaComoDez` | IA, peso da carta (por jogador) | Nove Ardente | `false` |
+| `queimaComoDez` | IA, peso da carta; tela, ícone da carta (por jogador) | Nove Ardente | `false` |
 | `iaEscolherFechada` | IA | espiada que serve, senão desconhecida | qualquer uma |
 | `iaOpcoesRecolher` | IA | Escudo de Monte, Reflexo, Seguro, Escudo, Herança | `{}` |
 | `iaOpcoesJogada` | IA | Coroa Gelada | `{}` |

@@ -13,7 +13,8 @@
    precisa vir antes de outro (ex.: Eco antes da Rede de Segurança na fechada). */
 
 /* Os momentos, o que recebem e como se juntam (para quem cria um poder):
-   todos = todos rodam; soma = soma das respostas; algum = o primeiro "sim" vale. */
+   todos = todos rodam; soma = soma das respostas; algum = o primeiro "sim" vale;
+   lista = junta as listas de todos, na ordem do registro. */
 const MOMENTOS = Object.freeze({
   // Distribuição
   reservar: 'todos',         // (p, pegar, regras): separar cartas extras do baralho; p = { mods }; pegar(teste)
@@ -37,9 +38,12 @@ const MOMENTOS = Object.freeze({
   jogaAposRecolher: 'algum', // (state, player, E) → true = quem recolheu joga em seguida (Revide)
   fechadaInvalida: 'algum',  // (state, E, player, chosen, cIdx, M) → true = resolveu
   // IA (a preferência do bot pelo poder fica junto do poder)
-  iaQueimaComoDez: 'algum',  // (p, card) → true = esta carta queima como um 10 nas mãos dela
+  queimaComoDez: 'algum',    // (p, card) → true = esta carta queima como um 10 nas mãos dela (IA e ícone da carta)
   iaEco: 'algum',            // (bot, topo, sample) → true = cobrir o topo dá a vez extra
-  iaOpcoesJogada: 'junta'    // (state, bot, next, totalCards) → { campo: valor } pedidos para a jogada
+  iaOpcoesJogada: 'junta',   // (state, bot, next, totalCards) → { campo: valor } pedidos para a jogada
+  // Tela (o botão do poder fica junto do poder; o texto, em ../textos.js)
+  opcoesRecolher: 'lista',   // (state, player) → [{ txt, acao }]: botões da escolha "Pegar o monte"
+  pedidosNoMenu: 'lista'     // (player) → [{ id, txt, icone, pedido, pode, aoArmar, aoGuardar }]: botão do menu ⋯ que arma um pedido para a próxima jogada
 });
 
 function criarRegistro(defs) {
@@ -67,6 +71,7 @@ function criarRegistro(defs) {
     algum(momento, ...a) { for (const f of de(momento)) { const r = f(...a); if (r) return r; } return null; },
     menor(momento, inicial, ...a) { let v = inicial; for (const f of de(momento)) { const r = f(...a, v); if (r != null) v = Math.min(v, r); } return v; },
     junta(momento, ...a) { const o = {}; for (const f of de(momento)) Object.assign(o, f(...a) || {}); return o; },
+    lista(momento, ...a) { const o = []; for (const f of de(momento)) o.push(...(f(...a) || [])); return o; },
     // queimaAoJogar: junta as respostas ({ queima, deNovo } de cada um)
     queimas(...a) {
       let queima = false, deNovo = false;

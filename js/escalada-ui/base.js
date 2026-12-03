@@ -7,7 +7,7 @@
 window.EscUI = (() => {
   // O modo da run: por enquanto o 1º da escalada (a escolha do modo entra quando o 2º ficar pronto)
   const MODO = Escalada.ORDEM_MODOS[0];
-  const NOME_VALOR = (v) => ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A', 15: '2' }[v] || String(v));
+  const NOME_VALOR = Mods.nomeValor; // um lugar só: js/nucleo/escalada/textos.js
   const ROMANO = ['', 'I', 'II', 'III'];
 
   /* ---- Textos ---------------------------------------------------------------------

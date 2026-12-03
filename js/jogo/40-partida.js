@@ -469,7 +469,7 @@
         return false;
       }
 
-      if (G.escalada && allChosen.length > 1 && Mods.so1Carta(me)) {
+      if (G.escalada && allChosen.length > 1 && Ganchos.doJogador(me).so1Carta(me)) {
         showInvalidWarning('Você está Gelado: nesta vez, só 1 carta.');
         return false;
       }
@@ -580,9 +580,10 @@
             break;
           // Escalada: cartas avulsas queimadas por um poder voam até o "Fora" e pegam fogo
           case 'efeito':
+            // ev.queima diz de onde ('monte' ou 'mao'); uma carta só (card) queima só com ev.queima
             // (a Rede de Segurança também manda card, mas a carta volta: não queima)
-            if (Array.isArray(ev.cards) && ev.cards.length) queimarCartasVisual(ev.playerId, ev.cards, ev.id === 'escudo' || ev.id === 'heranca' ? 'monte' : 'mao');
-            else if (ev.id === 'pa_do_coveiro' && ev.card) queimarCartasVisual(ev.playerId, [ev.card], 'mao');
+            if (Array.isArray(ev.cards) && ev.cards.length) queimarCartasVisual(ev.playerId, ev.cards, ev.queima || 'mao');
+            else if (ev.queima && ev.card) queimarCartasVisual(ev.playerId, [ev.card], ev.queima);
             break;
           case 'estado':
             if (ev.acao === 'queimou' && ev.card) queimarCartasVisual(ev.playerId, [ev.card], 'mao');

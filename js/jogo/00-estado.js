@@ -118,8 +118,8 @@
       const esc = !!(dono && G && G.escalada);
       if (card.isJoker) return r.pjoker === false ? '' : '🔄';
       if (card.val === 15 && r.p2 !== false) return '↺';
-      if (card.val === 10 && r.p10 !== false) return esc && Mods.dezSemPoder(G, dono) ? '' : '🔥';
-      if (card.val === 9 && esc && Mods.podeUsar(dono, 'nove_ardente')) return '🔥';
+      if (card.val === 10 && r.p10 !== false) return esc && Ganchos.de(G).dezSemPoder(G, dono) ? '' : '🔥';
+      if (esc && Ganchos.doJogador(dono).queimaComoDez(dono, card)) return '🔥';
       if (card.val === 7 && r.p7 !== false) return '↓';
       return '';
     }

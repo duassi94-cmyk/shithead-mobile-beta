@@ -1,13 +1,14 @@
 'use strict';
 /* js/escalada-ui/mesa.js · PEÇAS DO ESCALADA NA MESA
    Estados nos assentos dos bots, seus efeitos e escudos junto da mão, vidas no painel de vez,
-   regra do boss na faixa, Coroa Gelada no menu, e as escolhas ao pegar o monte ou virar uma
-   carta fechada (Seguro, Escudo, Herança, Reflexo). Onde mexer: o que aparece do Escalada
-   durante a partida. */
+   regra do boss na faixa, os pedidos do menu ⋯ e as escolhas ao pegar o monte ou virar uma
+   carta fechada. Esta tela não conhece poder pelo nome: os botões vêm de cada poder
+   (Mods.opcoesRecolher, opcoesFechada, pedidosNoMenu; o texto em js/nucleo/escalada/textos.js).
+   Onde mexer: como o que aparece do Escalada durante a partida é desenhado. */
 (() => {
-  const { NOME_VALOR, limpo, el, anexar, icone, botao, maiuscula } = window.EscUI;
+  const { limpo, el, anexar, icone, botao, maiuscula } = window.EscUI;
   const ICONE_ESTADO = { marcado: 'i-target', gelado: 'i-frost', desfalcado: 'i-cut', sobrecarregado: 'i-anchor' };
-  let coroaArmada = false; // Coroa Gelada pedida para a próxima jogada
+  const armados = new Set(); // pedidos do menu ⋯ armados para a próxima jogada (ex.: Coroa Gelada)
   /* ---- Peças na mesa ---------------------------------------------------------------------- */
   function estadosDoAssento(p) {
     if (!p.estados) return null;
@@ -111,40 +112,41 @@
       flag.hidden = false;
       flag.replaceChildren(icone('i-crown'), ` ${b.nome}: ${limpo(b.regra)}`);
     }
+    // Pedidos do menu ⋯: um botão por pedido que você tem; escondido quando não dá mais para usar
     const menu = document.getElementById('game-menu');
-    if (menu && me && Mods.nivel(me, 'coroa_gelada') && !document.getElementById('btn-esc-coroa')) {
-      menu.prepend(el('button', { id: 'btn-esc-coroa', class: 'menu-item', type: 'button', on: { click: armarCoroa } }, icone('i-crown'), el('span', {}, 'Coroa Gelada: o próximo perde a vez')));
-    }
-    const bc = document.getElementById('btn-esc-coroa');
-    if (bc) bc.hidden = !me || !Mods.podeUsar(me, 'coroa_gelada');
+    const pedidos = me ? Mods.pedidosNoMenu(me) : [];
+    pedidos.forEach(p => {
+      const id = 'btn-esc-pedido-' + p.id;
+      if (menu && !document.getElementById(id)) {
+        menu.prepend(el('button', { id, class: 'menu-item', type: 'button', on: { click: () => armar(p.id) } }, icone(p.icone), el('span', {}, p.txt)));
+      }
+      const b = document.getElementById(id);
+      if (b) b.hidden = !p.pode;
+    });
+    document.querySelectorAll('[id^="btn-esc-pedido-"]').forEach(b => { if (!pedidos.some(p => b.id === 'btn-esc-pedido-' + p.id)) b.hidden = true; });
   }
-  const desarmarCoroa = () => { coroaArmada = false; }; // partida nova: começa sem Coroa pedida
-  function armarCoroa() {
-    coroaArmada = !coroaArmada;
-    showInvalidWarning(coroaArmada ? 'Coroa Gelada pronta: vale na sua próxima jogada.' : 'Coroa Gelada guardada.');
+  const desarmarPedidos = () => { armados.clear(); }; // partida nova: começa sem pedido armado
+  function armar(id) {
+    const me = G && G.players.find(p => p.id === myPlayerId);
+    const p = me && Mods.pedidosNoMenu(me).find(x => x.id === id);
+    if (!p) return;
+    if (armados.has(id)) armados.delete(id); else armados.add(id);
+    showInvalidWarning(armados.has(id) ? p.aoArmar : p.aoGuardar);
     document.getElementById('game-menu').hidden = true;
   }
+  // Os pedidos armados vão junto da próxima jogada (e se desarmam)
   function opcoesJogada() {
-    if (!coroaArmada) return {};
-    coroaArmada = false;
-    return { coroa: true };
+    const me = G && G.players.find(p => p.id === myPlayerId);
+    const extra = {};
+    if (me && armados.size) Mods.pedidosNoMenu(me).forEach(p => { if (armados.has(p.id)) Object.assign(extra, p.pedido); });
+    armados.clear();
+    return extra;
   }
 
-  /* Pegar o monte com relíquias e melhorias que mudam o recolher: uma escolha rápida.
-     Escudo e Herança queimam as cartas mais baixas (as mais difíceis de largar). */
+  /* Pegar o monte com poderes que mudam o recolher: uma escolha rápida (os botões vêm dos
+     poderes e do mecanismo do recolher, em js/nucleo/escalada/). */
   function aoPegarMonte(me) {
-    const ops = [];
-    const n = G.discard.length;
-    const piores = (k, fora = []) => G.discard.filter(c => !fora.includes(c.id)).slice().sort((a, b) => a.val - b.val).slice(0, k).map(c => c.id);
-    if (Mods.podeUsar(me, 'escudo_de_monte')) ops.push({ txt: 'Escudo de Monte: queimar o monte', acao: { queimarMonte: true } });
-    if (Mods.podeUsar(me, 'reflexo')) ops.push({ txt: 'Reflexo: o anterior recolhe', acao: { reflexo: true } });
-    if (Mods.podeUsar(me, 'seguro_de_monte') && n >= 2) ops.push({ txt: `Seguro: levar só ${Math.ceil(n / 2)} de cima`, acao: { seguro: true } });
-    if ((me.escudos || 0) > 0 && n >= 2) {
-      const q = Mods.cartasDoEscudo(G.discard);
-      const vals = [...new Set(q.map(c => NOME_VALOR(c.val)))];
-      ops.push({ txt: `Escudo: queimar ${vals.map(v => 'os ' + v).join(' e ')} (${q.length} ${q.length === 1 ? 'carta' : 'cartas'})`, acao: { escudo: true } });
-    }
-    if (Mods.nivel(me, 'heranca') && n >= 2) ops.push({ txt: `Herança: queimar as ${Math.min(3, n)} mais baixas`, acao: { herancaIds: piores(3) } });
+    const ops = Mods.opcoesRecolher(G, me);
     if (!ops.length) return false;
     abrirEscolha('Pegar o monte', [...ops, { txt: 'Recolher tudo', acao: {} }], (acao) => sendOrExecuteAction({ type: 'PICKUP_PILE', ...acao }));
     return true;
@@ -157,25 +159,10 @@
      extra do Eco (a desconhecida que não serve vai para a mão). enviar(opções) faz a jogada. */
   function virarFechada(me, card, enviar) {
     if (!G || !G.escalada || !me) return enviar({});
-    const heranca = () => (Mods.nivel(me, 'heranca') ? { herancaIds: G.discard.slice().sort((a, b) => a.val - b.val).slice(0, 3).map(c => c.id) } : {});
     const semRecolher = (card.espiada && RulesEngine.isCardPlayable(G, card, me)) || (G.ecoPendente === me.id && !card.espiada);
-    const n = G.discard.length + 1;
-    const ops = [];
-    if (!semRecolher && (me.escudos || 0) > 0 && G.discard.length >= 1) {
-      const q = Mods.cartasDoEscudo(G.discard);
-      const vals = [...new Set(q.map(c => NOME_VALOR(c.val)))];
-      ops.push({ txt: `Usar o Escudo: queimar ${vals.map(v => 'os ' + v).join(' e ')} (fica ${me.escudos - 1})`, acao: { escudo: true } });
-    }
-    if (!semRecolher && Mods.podeUsar(me, 'seguro_de_monte') && n >= 2) ops.push({ txt: `Usar o Seguro: levar só ${Math.ceil(n / 2)} de cima`, acao: { seguro: true } });
-    if (!ops.length) return enviar(semRecolher ? {} : heranca());
-    if (ops.length === 2) ops.push({ txt: 'Usar os dois', acao: { escudo: true, seguro: true } });
-    // a Herança entra em todas (o Escudo fica com as dele; a Herança, com as outras mais baixas)
-    const comHeranca = (acao) => {
-      const h = heranca();
-      if (h.herancaIds && acao.escudo) { const fora = new Set(Mods.cartasDoEscudo(G.discard).map(c => c.id)); h.herancaIds = G.discard.filter(c => !fora.has(c.id)).sort((a, b) => a.val - b.val).slice(0, 3).map(c => c.id); }
-      return { ...acao, ...h };
-    };
-    abrirEscolha('Se a fechada não servir', [...ops, { txt: 'Não usar: recolher tudo', acao: {} }], (acao) => enviar(comHeranca(acao)));
+    const ops = semRecolher ? [] : Mods.opcoesFechada(G, me);
+    if (!ops.length) return enviar(semRecolher ? {} : Mods.completarFechada(G, me));
+    abrirEscolha('Se a fechada não servir', [...ops, { txt: 'Não usar: recolher tudo', acao: {} }], (acao) => enviar(Mods.completarFechada(G, me, acao)));
   }
   function abrirEscolha(titulo, ops, fn) {
     let box = document.getElementById('esc-escolha');
@@ -188,5 +175,5 @@
     box.querySelector('button').focus();
   }
 
-  Object.assign(window.EscUI, { desarmarCoroa, estadosDoAssento, desenharMeusEstados, limparMeusEstados, aposDesenhar, armarCoroa, opcoesJogada, aoPegarMonte, virarFechada, abrirEscolha });
+  Object.assign(window.EscUI, { desarmarPedidos, estadosDoAssento, desenharMeusEstados, limparMeusEstados, aposDesenhar, opcoesJogada, aoPegarMonte, virarFechada, abrirEscolha });
 })();

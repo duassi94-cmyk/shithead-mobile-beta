@@ -130,8 +130,8 @@ const ESCALADA = {
   cartaBloqueada: estados.cartaBloqueadaPorEstado,
   // Campos da Escalada do jogador para a cópia da simulação; neutro: {}
   copiarCampos: estados.copiarCampos,
-  // IA: esta carta queima como um 10 nas mãos desta pessoa (Nove Ardente)? neutro: false
-  iaQueimaComoDez: efeitos.iaQueimaComoDez,
+  // Esta carta queima como um 10 nas mãos desta pessoa (Nove Ardente)? IA e ícone da carta; neutro: false
+  queimaComoDez: efeitos.queimaComoDez,
 
   /* ---- IA (js/bots/ia.js) ---- */
   // Qual fechada virar: uma espiada que serve; senão, uma ainda desconhecida. neutro: qualquer uma
@@ -184,7 +184,7 @@ const NEUTRO = {
   so1Carta: () => false,
   cartaBloqueada: () => false,
   copiarCampos: () => ({}),
-  iaQueimaComoDez: () => false,
+  queimaComoDez: () => false,
   iaEscolherFechada: (state, bot) => bot.closed[Math.floor(Math.random() * bot.closed.length)],
   iaOpcoesRecolher: () => ({}),
   iaOpcoesJogada: () => ({}),

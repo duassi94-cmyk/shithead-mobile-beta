@@ -7,8 +7,11 @@
 //   4. a camada comum (efeitos.js, ganchos.js, recolher.js) não cita poder pelo nome: o que um
 //      poder faz mora no arquivo do naipe dele (exceção: o mecanismo do recolher, que é de
 //      Seguro, Escudo de Monte, Reflexo e Herança por definição).
-//   5. quando os modos ganharem conteúdo novo (andar 2, Duos...), cada item entra aqui ao ser feito.
+//   5. quando os modos ganharem conteúdo novo (andar 2, Duos...), cada item entra aqui ao ser feito;
+//   6. a tela (js/jogo/, js/escalada-ui/) não cita poder pelo nome: o botão, o texto e a regra
+//      vêm do poder (momentos opcoesRecolher e pedidosNoMenu) e do catálogo. Os estados podem.
 import { resolve } from 'node:path';
+import { readdirSync } from 'node:fs';
 import { RAIZ, lerArquivo } from './comum.mjs';
 
 const imp = (p) => import(resolve(RAIZ, p));
@@ -34,6 +37,15 @@ const nomes = noJogo.map(x => x.id);
 for (const arq of ['js/nucleo/escalada/efeitos.js', 'js/nucleo/escalada/ganchos.js']) {
   const src = lerArquivo(arq).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   for (const n of nomes) if (src.includes(`'${n}'`)) problemas.push(`${arq} cita '${n}': o que o poder faz vai no arquivo do naipe (poderes/)`);
+}
+
+// A tela não cita poder pelo nome (estados à parte: são a base, iguais em todo modo; get('x') é parâmetro de URL)
+const naoEstados = REGISTRO.filter(x => x.familia !== 'estado').map(x => x.id);
+for (const dir of ['js/jogo', 'js/escalada-ui']) {
+  for (const f of readdirSync(resolve(RAIZ, dir)).filter(f => f.endsWith('.js'))) {
+    const src = lerArquivo(`${dir}/${f}`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    for (const n of naoEstados) if (new RegExp(`(?<!get\\()'${n}'`).test(src)) problemas.push(`${dir}/${f} cita '${n}': o botão, o texto e a regra vêm do poder (poderes/) e do catálogo`);
+  }
 }
 
 const ok = !problemas.length;

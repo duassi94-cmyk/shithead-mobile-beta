@@ -15,8 +15,8 @@
      - por força: relíquias míticas, épicas, depois melhorias do nível III ao I.
      A escolha fica no aparelho (só conveniência: sem armazenamento, volta a "naipe"). */
   const NAIPES = [
-    ['♠', 'Espadas', 'queimar o monte', 'talisma_espadas'], ['♥', 'Copas', 'aguentar o tranco', 'talisma_copas'],
-    ['♦', 'Ouros', 'mão cheia', 'talisma_ouros'], ['♣', 'Paus', 'atrapalhar os bots', 'talisma_paus']
+    ['♠', 'Espadas', 'queimar o monte'], ['♥', 'Copas', 'aguentar o tranco'],
+    ['♦', 'Ouros', 'mão cheia'], ['♣', 'Paus', 'atrapalhar os bots']
   ];
   const CHAVE_ORDEM = 'esc_poderes_ordem';
   const lerOrdem = () => { try { return localStorage.getItem(CHAVE_ORDEM) === 'forca' ? 'forca' : 'naipe'; } catch (e) { return 'naipe'; } };
@@ -26,8 +26,8 @@
     const mel = Object.keys(r.build).map(id => {
       const d = Mods.porId(id);
       const n = Math.min(3, efetivo[id] || r.build[id]);
-      // Catalisador: os efeitos "X vezes por partida" ganham +1 uso (Nove Ardente III já é sempre)
-      const usoExtra = r.reliquias.includes('catalisador') && (id === 'seguro_de_monte' || id === 'rede_de_seguranca' || id === 'revide' || (id === 'nove_ardente' && n < 3));
+      // Catalisador: os efeitos "X vezes por partida" ganham +1 uso (o que já é sempre não ganha)
+      const usoExtra = Mods.ganhaUsoExtra(r.reliquias, id, n);
       return { id, naipe: d.naipe, n, nome: d.nome,
         li: itemPoder(`${d.naipe} ${d.nome} ${ROMANO[n]}` + (n > r.build[id] ? ' (elevada por relíquia)' : ''), Mods.textoNivel(id, n) + (usoExtra ? ' O Catalisador dá +1 uso.' : ''), Mods.explicacao(id), 'rar-' + ['', 'comum', 'incomum', 'raro'][n]) };
     });
@@ -61,10 +61,10 @@
           if (it.length) grupos.push(grupoPoderes(`Nível ${ROMANO[n]}`, it.length === 1 ? '1 melhoria' : `${it.length} melhorias`, it));
         });
       } else {
-        NAIPES.forEach(([nn, nome, tema, talisma]) => {
+        NAIPES.forEach(([nn, nome, tema]) => {
           const it = mel.filter(x => x.naipe === nn).sort((a, b) => b.n - a.n || nomeOrd(a, b));
           if (!it.length) return;
-          grupos.push(grupoPoderes(`${nn} ${nome} · ${tema}`, r.reliquias.includes(talisma) ? 'Talismã: +1 nível' : null, it));
+          grupos.push(grupoPoderes(`${nn} ${nome} · ${tema}`, r.reliquias.includes(Mods.talismaDoNaipe(nn)) ? 'Talismã: +1 nível' : null, it));
         });
         if (rel.length) grupos.push(grupoPoderes('Relíquias', null, rel.sort((a, b) => (b.mitico - a.mitico) || nomeOrd(a, b))));
       }

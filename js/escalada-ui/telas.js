@@ -10,7 +10,7 @@
    returnToLobbyScreen, regras salvas). Fluxograma da run: ARQUITETURA.md, seção 6. */
 (() => {
   const { MODO, ROMANO, limpo, el, anexar, icone, botao, maiuscula } = window.EscUI;
-  const { listaPoderes, renderPoderes, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, virarFechada, opcoesJogada, desarmarCoroa } = window.EscUI;
+  const { listaPoderes, renderPoderes, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, virarFechada, opcoesJogada, desarmarPedidos } = window.EscUI;
   const NOME_RARIDADE = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', mitico: 'Mítico', lendario: 'Lendário', duo: 'Duo' };
   const NOME_NAIPE = { '♠': 'Espadas', '♥': 'Copas', '♦': 'Ouros', '♣': 'Paus' };
   const disponivel = () => AppConfig.ENV !== 'prod';
@@ -271,7 +271,7 @@
     if (!run || run.fim || run.oferta || run.ofertaReliquias) return;
     // partida só com este aparelho como dono da mesa e fora de uma sala aberta (igual ao "Jogar contra bots")
     if (!garantirModoLocal() || avisarSalaAberta()) return;
-    desarmarCoroa();
+    desarmarPedidos();
     const m = Escalada.montarPartida(run, { euId: myPlayerId, avatarEu: lobbySlots[0] && lobbySlots[0].avatar });
     startNewMatch(false, 'escalada', { rules: m.rules, slots: m.slots, seed: m.seed, escalada: m.escalada });
   }

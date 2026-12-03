@@ -20,7 +20,7 @@ const AIEngine = (() => {
     if (card.isJoker && rules.pjoker) return 100;
     if (card.val === 15 && rules.p2) return 95;
     if (card.val === 10 && rules.p10 && !ganchosDe(state).dezSemPoder(state, player)) return 90;
-    if (ganchosDoJogador(player).iaQueimaComoDez(player, card)) return 89;
+    if (ganchosDoJogador(player).queimaComoDez(player, card)) return 89;
     return card.val;
   }
 

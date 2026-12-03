@@ -34,6 +34,7 @@ import { RulesEngine } from './nucleo/regras.js';
 import { Core } from './nucleo/motor.js';
 import { Mods } from './nucleo/modificadores.js';
 import { Escalada } from './nucleo/escalada/run.js';
+import { ganchosDe, ganchosDoJogador } from './nucleo/escalada/ganchos.js';
 import { HISTORY_MAX, historyBefore, addHistory, historyText } from './nucleo/historico.js';
 import { AIEngine } from './bots/ia.js';
 import * as Sanitizar from './rede/sanitizar.js';
@@ -68,6 +69,7 @@ Aparencia.apply();
 Object.assign(window, {
   AppConfig, Store, LogDB, AvatarModule, NetLog, LoggerModule, SoundEngine,
   Rng, stateDigest, RulesEngine, Core, AIEngine, Mods, Escalada,
+  Ganchos: { de: ganchosDe, doJogador: ganchosDoJogador }, // js/jogo/ pergunta as regras da pessoa por aqui, sem Mods
   Mesa, Aparencia, Retransmissao, Efeitos,
   PlayHistory: { MAX: HISTORY_MAX, before: historyBefore, add: addHistory, text: historyText }
 }, Sanitizar);

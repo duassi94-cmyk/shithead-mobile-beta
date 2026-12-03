@@ -6,6 +6,7 @@
    parte do monte e queimar cartas do que leva. Também a escolha da IA para isso.
    Onde mexer: as regras do Seguro, do Escudo e da Herança ao recolher. */
 import { efeito, nivel, podeUsar, usar } from './jogador.js';
+import { BOTOES } from './textos.js';
 
 /* Plano de quem recolhe, a partir da ação { seguro, escudo, herancaIds }:
    - Seguro de Monte: leva só a metade de cima (arredondada para cima; o monte precisa ter
@@ -77,12 +78,12 @@ function executarRecolher(state, player, plano, E = null, aoUsarEscudo = () => {
   if (plano.escudo.length) {
     player.escudos -= 1;
     state.burnedCount = (state.burnedCount || 0) + plano.escudo.length;
-    E && E.push({ type: 'efeito', playerId: player.id, id: 'escudo', cards: plano.escudo.slice() });
+    E && E.push({ type: 'efeito', playerId: player.id, id: 'escudo', cards: plano.escudo.slice(), queima: 'monte' });
     aoUsarEscudo(state, player, E);
   }
   if (plano.heranca && plano.heranca.length) {
     state.burnedCount = (state.burnedCount || 0) + plano.heranca.length;
-    efeito(E, player, 'heranca', { cards: plano.heranca.slice() });
+    efeito(E, player, 'heranca', { cards: plano.heranca.slice(), queima: 'monte' });
   }
   if (plano.seguro) {
     usar(player, 'seguro_de_monte');
@@ -127,4 +128,33 @@ function iaOpcoesRecolher(state, bot, cego, peso) {
   return o;
 }
 
-export { cartasDoEscudo, planoRecolher, executarRecolher, iaOpcoesRecolher };
+/* ---- Tela: as escolhas de quem recolhe (o texto em textos.js) ----------------------------
+   Pegar o monte: Seguro, Escudo e Herança (os poderes que agem no lugar de recolher põem os
+   botões deles antes, pelo momento opcoesRecolher). A Herança queima as mais baixas. */
+const maisBaixas = (cartas, k) => cartas.slice().sort((a, b) => a.val - b.val).slice(0, k).map(c => c.id);
+function opcoesRecolher(state, player) {
+  const n = state.discard.length;
+  const ops = [];
+  if (podeUsar(player, 'seguro_de_monte') && n >= 2) ops.push({ txt: BOTOES.seguro(n), acao: { seguro: true } });
+  if ((player.escudos || 0) > 0 && n >= 2) ops.push({ txt: BOTOES.escudo(cartasDoEscudo(state.discard)), acao: { escudo: true } });
+  if (nivel(player, 'heranca') && n >= 2) ops.push({ txt: BOTOES.heranca(n), acao: { herancaIds: maisBaixas(state.discard, 3) } });
+  return ops;
+}
+/* Virar uma fechada que pode não servir: o Escudo e o Seguro (que gastam) se escolhem antes
+   de virar; a Herança (sem custo) vale sempre (completarFechada). n conta a carta virada. */
+function opcoesFechada(state, player) {
+  const n = state.discard.length + 1;
+  const ops = [];
+  if ((player.escudos || 0) > 0 && state.discard.length >= 1) ops.push({ txt: BOTOES.usarEscudo(cartasDoEscudo(state.discard), player.escudos - 1), acao: { escudo: true } });
+  if (podeUsar(player, 'seguro_de_monte') && n >= 2) ops.push({ txt: BOTOES.usarSeguro(n), acao: { seguro: true } });
+  if (ops.length === 2) ops.push({ txt: BOTOES.usarOsDois, acao: { escudo: true, seguro: true } });
+  return ops;
+}
+// A Herança entra em toda escolha da fechada: o Escudo fica com as dele; a Herança, com as outras mais baixas
+function completarFechada(state, player, acao = {}) {
+  if (!nivel(player, 'heranca')) return { ...acao };
+  const fora = acao.escudo ? new Set(cartasDoEscudo(state.discard).map(c => c.id)) : new Set();
+  return { ...acao, herancaIds: maisBaixas(state.discard.filter(c => !fora.has(c.id)), 3) };
+}
+
+export { cartasDoEscudo, planoRecolher, executarRecolher, iaOpcoesRecolher, opcoesRecolher, opcoesFechada, completarFechada };

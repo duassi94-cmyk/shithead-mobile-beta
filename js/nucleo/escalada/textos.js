@@ -3,7 +3,7 @@
 
 /* Modo Escalada · TEXTOS para quem joga: explicação de cada poder (AJUDA), o texto completo de
    cada nível, o que muda ao evoluir (MUDA) e o aviso do Xeque. Só texto: nada aqui muda regra.
-   Onde mexer: qualquer frase que aparece na oferta, na aba Poderes ou nos avisos da mesa. */
+   Onde mexer: qualquer frase que aparece na oferta, na aba Poderes, nos avisos e nos botões da mesa. */
 import { POR_ID } from './catalogo.js';
 
 /* ---- Textos para quem joga (teste jogado, 2026-12-01: "explicar melhor os poderes") ----
@@ -118,4 +118,25 @@ function textoAposRecolher(state, player, E) {
   return ` Xeque: ${de ? de.name : '?'} queimou ${n === 1 ? 'a menor carta' : `as ${n} menores cartas`}.`;
 }
 
-export { textoMuda, textoNivel, explicacao, textoAposRecolher };
+/* ---- Botões da mesa: as escolhas ao recolher e o menu ⋯ ----------------------------------
+   Quem monta cada botão é o dono do efeito (o poder em poderes/, o mecanismo em recolher.js);
+   aqui fica só a frase. */
+const nomeValor = (v) => ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A', 15: '2' }[v] || String(v));
+const valoresDoEscudo = (cartas) => [...new Set(cartas.map(c => nomeValor(c.val)))].map(v => 'os ' + v).join(' e ');
+const BOTOES = {
+  escudoDeMonte: 'Escudo de Monte: queimar o monte',
+  reflexo: 'Reflexo: o anterior recolhe',
+  seguro: (n) => `Seguro: levar só ${Math.ceil(n / 2)} de cima`,
+  escudo: (cartas) => `Escudo: queimar ${valoresDoEscudo(cartas)} (${cartas.length} ${cartas.length === 1 ? 'carta' : 'cartas'})`,
+  heranca: (n) => `Herança: queimar as ${Math.min(3, n)} mais baixas`,
+  // Virar uma fechada: escolhidos antes de virar
+  usarEscudo: (cartas, sobram) => `Usar o Escudo: queimar ${valoresDoEscudo(cartas)} (fica ${sobram})`,
+  usarSeguro: (n) => `Usar o Seguro: levar só ${Math.ceil(n / 2)} de cima`,
+  usarOsDois: 'Usar os dois',
+  // Menu ⋯
+  coroa: 'Coroa Gelada: o próximo perde a vez',
+  coroaArmada: 'Coroa Gelada pronta: vale na sua próxima jogada.',
+  coroaGuardada: 'Coroa Gelada guardada.'
+};
+
+export { textoMuda, textoNivel, explicacao, textoAposRecolher, nomeValor, BOTOES };

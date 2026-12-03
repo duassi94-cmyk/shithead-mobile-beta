@@ -4,8 +4,10 @@
 //   2. todo gancho de ESCALADA tem o comentário de uma linha logo acima;
 //   3. todo gancho chamado no motor, nas regras e na IA (H.x, ganchosDe(..).x) existe;
 //   4. não sobrou S.escalada / state.escalada nem Mods. no motor, nas regras e na IA;
-//   5. a tabela de ganchos de ARQUITETURA.md lista todos (quando o arquivo existe).
-import { existsSync } from 'node:fs';
+//   5. a tabela de ganchos de ARQUITETURA.md lista todos (quando o arquivo existe);
+//   6. a tela da partida (js/jogo/) pergunta as regras da pessoa pelos ganchos (Ganchos.de, Ganchos.doJogador),
+//      sem Mods.: todo gancho que ela chama existe.
+import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { RAIZ, lerArquivo } from './comum.mjs';
 
@@ -39,6 +41,14 @@ for (const arq of QUEM) {
 for (const n of chamados) if (!NOMES.includes(n)) problemas.push(`${n}: chamado, mas não existe em ganchos.js`);
 const naoChamados = NOMES.filter(n => !chamados.has(n));
 for (const n of naoChamados) problemas.push(`${n}: existe em ganchos.js, mas ninguém chama`);
+
+// 6. A tela da partida: só pelos ganchos
+for (const f of readdirSync(resolve(RAIZ, 'js/jogo')).filter(f => f.endsWith('.js'))) {
+  const arq = 'js/jogo/' + f;
+  const src = lerArquivo(arq).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  if (/\bMods\./.test(src)) problemas.push(`${arq}: usa Mods. (a tela pergunta pelos ganchos: Ganchos.de(G) ou Ganchos.doJogador(p))`);
+  for (const m of src.matchAll(/Ganchos\.(?:de|doJogador)\([^()]*\)\.(\w+)/g)) if (!NOMES.includes(m[1])) problemas.push(`${arq}: chama o gancho ${m[1]}, que não existe`);
+}
 
 // 5. Tabela em ARQUITETURA.md
 if (existsSync(resolve(RAIZ, 'ARQUITETURA.md'))) {

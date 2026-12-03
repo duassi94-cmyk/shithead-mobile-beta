@@ -31,6 +31,8 @@ const Mods = {
   REGISTRO, EXPERIMENTAIS, porId: (id) => POR_ID.get(id) || null, compativel,
   // jogador e estados
   nivel: jogador.nivel, usos: jogador.usos, podeUsar: jogador.podeUsar, usar: jogador.usar, vizinho: jogador.vizinho,
+  ganhaUsoExtra: jogador.ganhaUsoExtra,
+  talismaDoNaipe: (naipe) => Object.keys(catalogo.NAIPE_DO_TALISMA).find(id => catalogo.NAIPE_DO_TALISMA[id] === naipe) || null,
   temEstado: estados.temEstado, contarEstados: estados.contarEstados, vulneravel: estados.vulneravel,
   tamanhoMao: estados.tamanhoMao, so1Carta: estados.so1Carta, cartaBloqueadaPorEstado: estados.cartaBloqueadaPorEstado,
   aplicarEstado: estados.aplicarEstado, removerEstado: estados.removerEstado, tickEstados: estados.tickEstados,
@@ -44,7 +46,10 @@ const Mods = {
   ecoAplica: efeitos.ecoAplica, revideAplica: efeitos.revideAplica,
   // textos para quem joga
   textoNivel: textos.textoNivel, explicacao: textos.explicacao, textoMuda: textos.textoMuda,
-  textoAposRecolher: textos.textoAposRecolher,
+  textoAposRecolher: textos.textoAposRecolher, nomeValor: textos.nomeValor,
+  // tela da mesa: botões de quem recolhe e do menu ⋯ (cada poder põe o seu)
+  opcoesRecolher: efeitos.opcoesRecolher, opcoesFechada: efeitos.opcoesFechada,
+  completarFechada: efeitos.completarFechada, pedidosNoMenu: efeitos.pedidosNoMenu,
   // níveis efetivos, traços e bosses
   nivelEfetivo: bosses.nivelEfetivo, nivelDoTraco: bosses.nivelDoTraco, modsDeTracos: bosses.modsDeTracos,
   bossAtivo: bosses.bossAtivo, ehAlvo: bosses.ehAlvo, dezSemPoder: bosses.dezSemPoder

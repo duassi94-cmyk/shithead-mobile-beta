@@ -30,6 +30,11 @@ function podeUsar(player, id) {
   const lim = LIMITE_USOS[id] ? LIMITE_USOS[id](n) + (nivel(player, 'catalisador') ? 1 : 0) : Infinity;
   return usos(player, id) < lim;
 }
+// Catalisador: este poder, neste nível, tem limite por partida (e ganha +1 uso)?
+const temLimite = (id, n) => !!LIMITE_USOS[id] && Number.isFinite(LIMITE_USOS[id](n));
+function ganhaUsoExtra(reliquias, id, n) {
+  return (reliquias || []).includes('catalisador') && temLimite(id, n);
+}
 function usar(player, id) {
   if (!player.usedOnce) player.usedOnce = {};
   player.usedOnce[id] = usos(player, id) + 1;
@@ -65,4 +70,4 @@ function tirarMenorCarta(state, quem) {
   return zona.splice(k, 1)[0];
 }
 
-export { nivel, usos, podeUsar, usar, efeito, vizinho, tirarMenorCarta };
+export { nivel, usos, podeUsar, usar, efeito, vizinho, tirarMenorCarta, ganhaUsoExtra };

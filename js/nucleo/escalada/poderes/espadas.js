@@ -18,7 +18,7 @@ const NOVE_ARDENTE = {
       return { queima: true, deNovo: true };
     },
     // IA: um 9 que queima vale quase um 10
-    iaQueimaComoDez: (p, card) => card.val === 9 && podeUsar(p, 'nove_ardente')
+    queimaComoDez: (p, card) => card.val === 9 && podeUsar(p, 'nove_ardente')
   }
 };
 

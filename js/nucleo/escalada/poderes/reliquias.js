@@ -10,6 +10,7 @@ import { aoQueimar, aplicarEstado } from '../estados.js';
 import { dezSemPoder } from '../bosses.js';
 import { planoRecolher } from '../recolher.js';
 import { efeito, nivel, podeUsar, usar, vizinho } from '../jogador.js';
+import { BOTOES } from '../textos.js';
 
 const CORINGA_PARTICULAR = {
   id: 'coringa_particular',
@@ -31,7 +32,7 @@ const PA_DO_COVEIRO = {
         player.hand.forEach((c, k) => { if (c.val < player.hand[i].val) i = k; });
         const c = player.hand.splice(i, 1)[0];
         state.burnedCount = (state.burnedCount || 0) + 1;
-        efeito(E, player, 'pa_do_coveiro', { card: c });
+        efeito(E, player, 'pa_do_coveiro', { card: c, queima: 'mao' });
       } else efeito(E, player, 'pa_do_coveiro');
       return { queima: true, deNovo: true };
     }
@@ -73,7 +74,12 @@ const COROA_GELADA = {
     iaOpcoesJogada(state, bot, next, totalCards) {
       if (!podeUsar(bot, 'coroa_gelada')) return {};
       return next && next !== bot && totalCards(next) <= 3 ? { coroa: true } : {};
-    }
+    },
+    // Tela: no menu ⋯, arma a Coroa para a próxima jogada (escondida quando já foi usada)
+    pedidosNoMenu: (player) => (nivel(player, 'coroa_gelada') ? [{
+      id: 'coroa_gelada', txt: BOTOES.coroa, icone: 'i-crown', pedido: { coroa: true },
+      pode: podeUsar(player, 'coroa_gelada'), aoArmar: BOTOES.coroaArmada, aoGuardar: BOTOES.coroaGuardada
+    }] : [])
   }
 };
 
@@ -147,8 +153,13 @@ function noLugarDeRecolher(id) {
     return { ok: true, events: E };
   };
 }
-const ESCUDO_DE_MONTE = { id: 'escudo_de_monte', momentos: { recolherNoLugar: noLugarDeRecolher('escudo_de_monte') } };
-const REFLEXO = { id: 'reflexo', momentos: { recolherNoLugar: noLugarDeRecolher('reflexo') } };
+const botaoNoLugar = (id, txt, acao) => (state, player) => (podeUsar(player, id) ? [{ txt, acao }] : []);
+const ESCUDO_DE_MONTE = { id: 'escudo_de_monte', momentos: {
+  recolherNoLugar: noLugarDeRecolher('escudo_de_monte'),
+  opcoesRecolher: botaoNoLugar('escudo_de_monte', BOTOES.escudoDeMonte, { queimarMonte: true }) } };
+const REFLEXO = { id: 'reflexo', momentos: {
+  recolherNoLugar: noLugarDeRecolher('reflexo'),
+  opcoesRecolher: botaoNoLugar('reflexo', BOTOES.reflexo, { reflexo: true }) } };
 
 // Herança: queima até 3 das cartas que leva ao recolher (mecanismo em ../recolher.js)
 const HERANCA = { id: 'heranca', mecanismo: 'recolher' };

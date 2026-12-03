@@ -11,11 +11,12 @@ globalThis.location = { hostname: 'localhost', pathname: '/' };
 
 const mod = (p) => import(resolve(RAIZ, p));
 export async function carregarNucleo() {
-  const [{ Core }, { RulesEngine }, { AIEngine }, { Mods }, { Escalada }, { stateDigest }] = await Promise.all([
+  const [{ Core }, { RulesEngine }, { AIEngine }, { Mods }, { Escalada }, { stateDigest }, { ganchosDe, ganchosDoJogador }] = await Promise.all([
     mod('js/nucleo/motor.js'), mod('js/nucleo/regras.js'), mod('js/bots/ia.js'),
-    mod('js/nucleo/modificadores.js'), mod('js/nucleo/escalada/run.js'), mod('js/nucleo/sorteio.js')]);
-  Object.assign(globalThis, { Core, RulesEngine, AIEngine, Mods, Escalada, stateDigest });
-  return { Core, RulesEngine, AIEngine, Mods, Escalada, stateDigest };
+    mod('js/nucleo/modificadores.js'), mod('js/nucleo/escalada/run.js'), mod('js/nucleo/sorteio.js'), mod('js/nucleo/escalada/ganchos.js')]);
+  const Ganchos = { de: ganchosDe, doJogador: ganchosDoJogador }; // o mesmo que js/ponte.js publica para a tela
+  Object.assign(globalThis, { Core, RulesEngine, AIEngine, Mods, Escalada, stateDigest, Ganchos });
+  return { Core, RulesEngine, AIEngine, Mods, Escalada, stateDigest, Ganchos };
 }
 
 // Regras "Da casa" (as mesmas dos testes clássicos de tests/ e do estilo pronto do jogo)
