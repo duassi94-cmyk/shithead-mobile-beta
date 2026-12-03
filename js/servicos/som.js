@@ -16,7 +16,12 @@ import { NetLog } from './netlog.js';
      celular não abaixa o som sozinho);
    - cada som se desliga do mestre quando acaba (vozes): numa partida longa o áudio não
      acumula milhares de ligações (o volume abaixava durante a partida no Android, 2026-12-02);
-   - o áudio interrompido (outro app, ligação, tela apagada) volta no próximo som ou toque.
+   - o áudio interrompido (outro app, ligação, tela apagada) volta no próximo som ou toque;
+   - a saída fica acordada (manterAcordado): o Chrome do Android desliga a saída de áudio
+     quando ela só toca silêncio e, ao religar, o começo do som sai mais baixo. Um sinal
+     inaudível (−100 dB) enquanto a página está à vista e o som ligado evita isso; com a
+     página escondida ou o som desligado, ele para (bateria). Medição no Android, 2026-12-02:
+     o 1º som depois do silêncio saiu 14 dB mais baixo.
    Onde mexer: o som de cada momento (EFEITOS), o ajuste de cada um (AJUSTE), o VOLUME geral.
    Medir: SoundEngine.medir() (cada efeito, fora de tempo real) e SoundEngine.medirSessao()
    (volume ao longo de uma sessão, em tempo real; cena som-volume).
@@ -27,6 +32,8 @@ const SoundEngine = (() => {
   let limitador = null;  // segura os picos antes do alto-falante
   let vozes = 0;         // sons ligados ao mestre agora (diagnóstico)
   let correcoes = 0;     // vezes que o volume geral precisou ser reposto (diagnóstico)
+  let acordado = null;   // o sinal inaudível que mantém a saída de áudio ligada
+  const NIVEL_ACORDADO = 1e-5; // −100 dB: inaudível, mas não é silêncio absoluto para o aparelho
   let muted = Store.get('sh_muted') === 'true';
   const VOLUME = 1;      // volume geral (os efeitos já vêm equalizados pelo AJUSTE)
   const VIDA_DA_VOZ_MS = 4000; // o som mais longo (alarme) dura ~1,3 s; depois disso, desliga
@@ -52,12 +59,32 @@ const SoundEngine = (() => {
     anotar('audio_criado');
     if (ctx.addEventListener) ctx.addEventListener('statechange', () => anotar('audio_estado'));
   }
+  /* Saída acordada: liga o sinal inaudível (entra depois do volume geral, no limitador) com a
+     página à vista e o som ligado; senão desliga. ConstantSource (iOS 14.1+); sem ele, um trecho
+     constante em laço. */
+  function manterAcordado() {
+    const querer = !!ctx && !muted && !(typeof document !== 'undefined' && document.hidden);
+    if (querer && !acordado) {
+      if (ctx.createConstantSource) { acordado = ctx.createConstantSource(); acordado.offset.value = NIVEL_ACORDADO; }
+      else {
+        const b = ctx.createBuffer(1, 128, ctx.sampleRate);
+        b.getChannelData(0).fill(NIVEL_ACORDADO);
+        acordado = ctx.createBufferSource(); acordado.buffer = b; acordado.loop = true;
+      }
+      acordado.connect(limitador);
+      acordado.start();
+    } else if (!querer && acordado) {
+      try { acordado.stop(); acordado.disconnect(); } catch (e) {}
+      acordado = null;
+    }
+  }
   /* Antes de cada som: o áudio existe, está rodando e o volume geral é o de sempre. Se algo
      mexeu no volume geral (não deveria: só este arquivo mexe), ele é reposto e anotado. */
   function garantir() {
     if (!ctx || ctx.state === 'closed') criarAudio();
     if (!ctx) return false;
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    manterAcordado();
     if (Math.abs(mestre.gain.value - VOLUME) > 0.001) {
       mestre.gain.cancelScheduledValues(ctx.currentTime);
       mestre.gain.setValueAtTime(VOLUME, ctx.currentTime);
@@ -83,13 +110,14 @@ const SoundEngine = (() => {
   // Estado do áudio agora (também para o diagnóstico em Ajustes e para os testes)
   function estado() {
     return { estado: ctx ? ctx.state : 'sem áudio', sessao: navigator.audioSession ? navigator.audioSession.type : 'sem controle',
-      taxa: ctx ? ctx.sampleRate : null, mudo: muted, volume: mestre ? +mestre.gain.value.toFixed(3) : null, vozes, correcoes };
+      taxa: ctx ? ctx.sampleRate : null, mudo: muted, volume: mestre ? +mestre.gain.value.toFixed(3) : null, vozes, correcoes, acordado: !!acordado };
   }
   function anotar(ev) { try { NetLog.log(ev, estado()); } catch (e) {} }
   // Voltando para o navegador: refixa a sessão e retoma o áudio (o iOS pode ter interrompido)
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden || !ctx) return;
+      if (!ctx) return;
+      if (document.hidden) { manterAcordado(); return; } // página escondida: a saída pode dormir
       anotar('audio_ao_voltar');
       fixarSessao();
       garantir();
@@ -101,6 +129,7 @@ const SoundEngine = (() => {
     Store.set('sh_muted', String(muted));
     updateMuteButtons();
     if (!muted) tocar(select);
+    else if (ctx) manterAcordado();
   }
 
   function updateMuteButtons() {
@@ -516,7 +545,12 @@ const SoundEngine = (() => {
       return pico;
     }
     try {
-      await esperar(200);
+      // Espera o áudio rodar de verdade (no Android, ligar a saída leva um tempo) e mais 0,5 s
+      const t0 = performance.now();
+      manterAcordado();
+      while (ctx.state !== 'running' && performance.now() - t0 < 5000) await esperar(50);
+      const inicioAudio_ms = Math.round(performance.now() - t0);
+      await esperar(500);
       const voltas = [];
       for (let k = 0; k < rodadas; k++) {
         const v = {};
@@ -536,7 +570,7 @@ const SoundEngine = (() => {
         variacao_dB: +(dB(ultima[nome]) - dB(primeira[nome])).toFixed(1) }));
       const media = porEfeito.reduce((t, x) => t + x.variacao_dB, 0) / porEfeito.length;
       const inicio = porEfeito.map(x => x.inicio_dB);
-      const res = { rodadas, rajada, porEfeito, variacaoMedia_dB: +media.toFixed(1), queda: media < -1,
+      const res = { rodadas, rajada, inicioAudio_ms, porEfeito, variacaoMedia_dB: +media.toFixed(1), queda: media < -1,
         espalhamento_dB: +(Math.max(...inicio) - Math.min(...inicio)).toFixed(1), estado: estado(), aparelho: navigator.userAgent };
       try { NetLog.log('audio_medicao', { variacaoMedia_dB: res.variacaoMedia_dB, queda: res.queda, espalhamento_dB: res.espalhamento_dB, vozes, correcoes }); } catch (e) {}
       return res;
@@ -544,11 +578,12 @@ const SoundEngine = (() => {
       try { limitador.disconnect(); medidor.disconnect(); zero.disconnect(); } catch (e) {}
       limitador.connect(ctx.destination);
       muted = mudoAntes;
+      manterAcordado();
     }
   }
 
   // Sem som nesta página, sem mudar a preferência guardada (cenas de teste)
-  const silenciar = () => { muted = true; };
+  const silenciar = () => { muted = true; if (ctx) manterAcordado(); };
   // A API pública: cada som passa por tocar() (o efeito em si não confere mudo nem áudio)
   const publico = (fn) => () => tocar(fn);
   return {

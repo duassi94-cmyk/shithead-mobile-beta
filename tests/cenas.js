@@ -266,6 +266,7 @@ self.Cenas = (() => {
         r.queda ? '✘ O VOLUME CAIU durante a partida' : '✔ Volume estável durante a partida',
         `variação média: ${r.variacaoMedia_dB} dB · diferença entre efeitos: ${r.espalhamento_dB} dB`,
         `sons ligados agora: ${r.estado.vozes} · volume geral reposto: ${r.estado.correcoes}x · áudio: ${r.estado.estado}, ${r.estado.taxa} Hz`,
+        `áudio levou ${r.inicioAudio_ms} ms para ligar · saída mantida acordada: ${r.estado.acordado ? 'sim' : 'não'}`,
         '', 'efeito          começo   fim   variação',
         ...r.porEfeito.map(x => `${x.efeito.padEnd(14)} ${String(x.inicio_dB).padStart(6)} ${String(x.fim_dB).padStart(6)} ${String(x.variacao_dB).padStart(6)}`),
         '', 'Tire um print desta tela (o resultado também vai para o log: Ajustes → Baixar log).'
