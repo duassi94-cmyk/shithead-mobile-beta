@@ -237,6 +237,7 @@ flowchart TD
 | Camada | Teste | Comando |
 |---|---|---|
 | Núcleo e Escalada | motor, run, catálogo, modos, fuzz, digitais (motor e run) | `sh tests/node/tudo.sh` |
+| Balanceamento da Escalada | o simulador único `tests/simulador.js` (runs só de bots, balanço de um item), no Node em processos ou importado no navegador | `node tests/node/simular.mjs 64` |
 | Ganchos | `tests/node/ganchos.mjs` | idem |
 | Ordem de carga e cache | `carga.mjs`, `modulos.mjs` | idem |
 | Estado compartilhado e sessão | `estado.mjs` | idem |

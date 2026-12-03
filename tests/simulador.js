@@ -1,0 +1,130 @@
+// Módulo ES (sem etapa de build): importa só com caminho relativo, sem import map.
+
+/* O SIMULADOR DO MODO ESCALADA (um só, para o navegador e o Node)
+   Partidas e runs inteiras jogadas só por bots, com as peças de verdade do jogo (motor, IA,
+   run). Serve para balancear (curva, ofertas, poderes) e para achar partida que trava.
+   Os bots sorteiam com Math.random: o resultado varia um pouco entre rodadas (use muitas
+   runs). Para provar que uma reorganização não mudou nada, use tests/node/digitais.mjs.
+     Node:       node tests/node/simular.mjs [runs] [limite]   (reparte as runs em processos)
+     Navegador:  const Sim = await import('/tests/simulador.js');
+                 Sim.resumir(Sim.simularRuns({ runs: 20 }))      // e Sim.balanco({ n: 200 })
+   Onde mexer: a tabela de valor das melhorias (V) e as escolhas do "bot construtor". */
+import { Core } from '../js/nucleo/motor.js';
+import { AIEngine } from '../js/bots/ia.js';
+import { Mods } from '../js/nucleo/modificadores.js';
+import { Escalada } from '../js/nucleo/escalada/run.js';
+
+// Regras "Da casa" (as mesmas dos testes clássicos e do estilo pronto do jogo)
+const CASA = Object.freeze({ decks: 1, jokers: 1, p2: true, draw2: 1, p7: true, p10: true, after10: 'next', pjoker: true,
+  multijoker: 'once', p48: true, mode48: 'sequence', burn48: false, count48: 8, bigPile: null });
+
+/* Uma partida só de bots, do jeito que o jogo faz: distribuir, trocas da IA, começar, empate
+   de velocidade e jogadas até o fim (ou o limite). Uma jogada recusada conta e a partida segue;
+   sem jogada nenhuma, para. */
+function jogarSoBots(config, limite = 4000) {
+  const S = Core.deal(config).state;
+  S.players.forEach((p, i) => AIEngine.performInitialSwap(S, i));
+  Core.startIfReady(S);
+  let g = 0; while (S.phase === 'SPEED_TIE' && g++ < 10) Core.speedWin(S, S.tieContext.candidates[0]);
+  let acoes = 0, recusas = 0;
+  while (S.phase === 'PLAY' && acoes < limite) {
+    const ac = AIEngine.decideTurnAction(S, S.turnIdx);
+    if (!ac) break;
+    if (!Core.apply(S, S.players[S.turnIdx].id, ac).ok) recusas++;
+    acoes++;
+  }
+  return { S, acoes, recusas, fim: S.phase === 'GAMEOVER' };
+}
+
+/* ---- Como "você" escolhe (o bot construtor) ------------------------------------------ */
+// Pontos de vitória a mais que a base, por melhoria e nível (medidos no diário, A5 e C1)
+const V = { nove_ardente: [0.2, 2.8, 2.2], trinca_fatal: [1.7, 6.9, 6.0], ponta_de_faca: [-1.8, 0.3, 0.8],
+  coracao_quente: [1.2, 3.0, 2.8], seguro_de_monte: [1.3, -1.1, 0.4], rede_de_seguranca: [4.2, 4.5, 4.2],
+  bolso_fundo: [2.3, 2.6, 4.4], dois_na_manga: [10, 11.9, 18], olho_magico: [1.7, 3.8, 4.5],
+  sete_afiado: [1.2, 1.6, 1.4], gelo_fino: [4.2, 5.8, 11.7], rasteira: [-1.0, -0.8, 0.9],
+  eco: [7.0, 5.1, 10.1], xeque: [6.0, 9.5, 12.0], revide: [5.5, 8.0, 10.8] };
+const ganho = (o) => (V[o.id] ? V[o.id][o.nivel - 1] : 0) - (o.evoluir && V[o.id] ? V[o.id][o.evoluir - 1] : 0);
+const ESCOLHAS = {
+  // pela tabela V: a de maior ganho, ou pula se nenhuma ajuda
+  valor: (opcoes) => { const ops = opcoes.map((o, i) => ({ o, i })).sort((a, b) => ganho(b.o) - ganho(a.o)); return ops.length && ganho(ops[0].o) > -0.5 ? ops[0].i : null; },
+  // sempre a 1ª opção (o construtor mais simples)
+  primeira: (opcoes) => (opcoes.length ? 0 : null)
+};
+
+// Semente de cada run, a partir do número dela (a mesma lista no navegador e no Node)
+const sementeDaRun = (k) => { let h = (k * 2654435761) >>> 0; return Array.from({ length: 32 }, (_, i) => '0123456789abcdef'[((h = (Math.imul(h ^ (h >>> 15), 2246822519) + i) >>> 0) >>> 7) & 15]).join(''); };
+
+/* Runs inteiras. quais(k): quais das runs 0..runs-1 jogar (o Node reparte entre processos).
+   Devolve os números crus (juntar() soma partes; resumir() faz as porcentagens). */
+function simularRuns({ runs = 64, limite = 30, persona = 'medium', escolha = 'valor', regras = CASA, quais = () => true, maxAcoes = 4000 } = {}) {
+  const escolher = ESCOLHAS[escolha];
+  const res = { runs: 0, alcancada: [], porBoss: {}, porPartida: {}, erros: 0 };
+  for (let k = 0; k < runs; k++) {
+    if (!quais(k)) continue;
+    let r = Escalada.novaRun({ estilo: 'casa', regras, semente: sementeDaRun(k + 1001) });
+    while (!r.fim && r.partida <= limite) {
+      const m = Escalada.montarPartida(r, { euComoBot: true, personaEu: persona });
+      const p = jogarSoBots(m, maxAcoes);
+      if (!p.fim || p.recusas) { res.erros++; break; }
+      const N = r.partida;
+      r = Escalada.resultado(r, { escapeOrder: p.S.escapeOrder, loserId: p.S.loserId, limpa: !!(p.S.vitoriaLimpa && p.S.vitoriaLimpa.eu) });
+      const v = r.historico[r.historico.length - 1].venceu;
+      (res.porPartida[N] = res.porPartida[N] || [0, 0])[0]++; if (v) res.porPartida[N][1]++;
+      if (m.boss) { (res.porBoss[m.boss.id] = res.porBoss[m.boss.id] || [0, 0])[0]++; if (v) res.porBoss[m.boss.id][1]++; }
+      if (r.oferta) r = Escalada.escolherMelhoria(r, escolher(r.oferta.opcoes));
+      if (r.ofertaReliquias) r = Escalada.escolherReliquia(r, r.ofertaReliquias.opcoes.length ? 0 : null);
+    }
+    res.runs++;
+    res.alcancada.push(r.fim ? r.partida : limite + 1);
+  }
+  return res;
+}
+// Junta os resultados de várias partes (processos)
+function juntar(partes) {
+  const soma = (campo) => { const o = {}; partes.forEach(p => Object.entries(p[campo]).forEach(([k, [t, v]]) => { o[k] = o[k] || [0, 0]; o[k][0] += t; o[k][1] += v; })); return o; };
+  return { runs: partes.reduce((s, p) => s + p.runs, 0), alcancada: partes.flatMap(p => p.alcancada), porBoss: soma('porBoss'), porPartida: soma('porPartida'), erros: partes.reduce((s, p) => s + p.erros, 0) };
+}
+// % de runs que chegam ao limite, vitórias por faixa de partidas e por boss, onde as runs morrem
+function resumir(res, limite = 30) {
+  const al = res.alcancada.slice().sort((a, b) => a - b);
+  const pp = res.porPartida;
+  const faixa = (i, j) => { let t = 0, v = 0; for (let k = i; k <= j; k++) if (k % 5 && pp[k]) { t += pp[k][0]; v += pp[k][1]; } return t ? Math.round(100 * v / t) + '%' : '-'; };
+  const mortes = {}; al.forEach(x => { if (x <= limite) mortes[x] = (mortes[x] || 0) + 1; });
+  return {
+    runs: al.length, erros: res.erros,
+    noLimite: Math.round(100 * al.filter(x => x > limite).length / (al.length || 1)) + '%',
+    comuns: { '1-9': faixa(1, 9), '11-19': faixa(11, 19), '21-29': faixa(21, 29) },
+    bosses: Object.fromEntries(Object.entries(res.porBoss).map(([k, [t, v]]) => [k, Math.round(100 * v / t) + '%'])), mortes
+  };
+}
+
+/* ---- Balanceamento de um item (spec, seção 12) --------------------------------------------
+   Taxa de "não ser o último" de "você" (bot do nível persona) na partida `partida` da curva,
+   sem nada e com cada melhoria do andar 1 em cada nível (ou cada relíquia, com
+   familia: 'reliquia'). As mesmas n sementes valem para todas as condições: a diferença para
+   a linha "base" mede o efeito do item, não a sorte. */
+function balanco({ partida = 7, persona = 'medium', n = 200, familia = 'melhoria', ids = null, regras = CASA } = {}) {
+  const conds = [{ id: 'base', build: {}, rel: [] }];
+  Mods.REGISTRO.filter(x => x.familia === familia && (familia !== 'melhoria' || x.andar === 1)
+    && Mods.compativel(x, regras) && (!ids || ids.includes(x.id))).forEach(x => {
+    if (familia === 'melhoria') [1, 2, 3].forEach(L => conds.push({ id: x.id + ':' + L, build: { [x.id]: L }, rel: [] }));
+    else conds.push({ id: x.id, build: {}, rel: [x.id] });
+  });
+  const linhas = conds.map(c => {
+    let n2 = 0, venceu = 0, primeiro = 0;
+    for (let k = 0; k < n; k++) {
+      const r = Escalada.novaRun({ estilo: 'casa', regras, semente: sementeDaRun(k + 9001) });
+      r.partida = partida; r.build = c.build; r.reliquias = c.rel;
+      const p = jogarSoBots(Escalada.montarPartida(r, { euComoBot: true, personaEu: persona }));
+      if (p.recusas || !p.fim) continue;
+      n2++;
+      if (p.S.loserId !== 'eu') venceu++;
+      if (p.S.escapeOrder[0] === 'eu') primeiro++;
+    }
+    return { id: c.id, n: n2, venceu: +(100 * venceu / n2).toFixed(1), primeiro: +(100 * primeiro / n2).toFixed(1) };
+  });
+  linhas.forEach(l => { l.delta = +(l.venceu - linhas[0].venceu).toFixed(1); });
+  return linhas;
+}
+
+export { CASA, V, ESCOLHAS, jogarSoBots, sementeDaRun, simularRuns, juntar, resumir, balanco };

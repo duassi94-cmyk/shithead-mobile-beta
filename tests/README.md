@@ -46,7 +46,7 @@ paralelo (≈40 s) e termina com erro se algum falhar.
 | `audio.mjs` | O áudio tem um dono só (`js/servicos/som.js`): nenhum outro arquivo cria áudio, liga som ao alto-falante ou mexe em volume, e todo efeito sai pelo caminho fixo (mestre → limitador). O volume de verdade se mede na cena `som-volume`. |
 | `digitais.mjs` | Impressões digitais com tudo fixo: `resumo` (100 partidas no motor) e `resumoRun` (runs inteiras com resultados e escolhas fixos: mesas montadas, ofertas, relíquias, recorde). Numa reorganização, os dois têm de ficar iguais. A `simular.mjs` **não** serve para isso: os bots dela sorteiam fora da semente. |
 | `modos.mjs` | Os modos são perfis (`js/nucleo/escalada/run/modos.js`): todo perfil diz todo sistema, os valores existem, o "onde" de cada sistema existe, o 1º modo está pronto e nenhum arquivo de `js/` decide pelo nome do modo. |
-| `simular.mjs` | Runs inteiras do Escalada só com bots, em vários processos, para balanceamento: `node tests/node/simular.mjs [runs] [limite]`. |
+| `simular.mjs` | Runs inteiras do Escalada só com bots, repartidas em processos, para balanceamento: `node tests/node/simular.mjs [runs] [limite]`. O simulador é um só, `tests/simulador.js` (partida só de bots, run inteira, balanço de um item), o mesmo que se importa no navegador. |
 
 ### Testar uma mudança pequena na bancada
 
@@ -256,8 +256,12 @@ await EscaladaCatalogo.run()            // ok: true = registro e spec iguais
 
 const r = document.createElement('script'); r.src = 'tests/escalada-run.js'; document.head.appendChild(r);
 EscaladaRun.run()                       // regras da run e sorteio de 10.000 ofertas
-EscaladaRun.simular({ runs: 20 })       // runs inteiras só de bots ("você" é o bot construtor, Difícil)
-EscaladaRun.balanco({ n: 200 })         // [{ id: 'nove_ardente:2', venceu, primeiro, delta }, ...]
+
+// O simulador único (tests/simulador.js), o mesmo do Node (node tests/node/simular.mjs):
+const Sim = await import('/tests/simulador.js');
+Sim.resumir(Sim.simularRuns({ runs: 20 }))   // runs inteiras só de bots ("você" é o bot construtor, Médio, pela tabela V)
+Sim.simularRuns({ runs: 20, persona: 'hard', escolha: 'primeira' })   // outro construtor
+Sim.balanco({ n: 200 })                       // [{ id: 'nove_ardente:2', venceu, primeiro, delta }, ...]
 // balanco: delta = pontos percentuais de "não ser o último" a mais que a linha base,
 // com as mesmas sementes. Alvos na seção 12 da spec (I de +2 a +5, II de +4 a +8, III de +6 a +12).
 ```

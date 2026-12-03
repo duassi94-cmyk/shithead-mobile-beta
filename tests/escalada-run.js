@@ -4,8 +4,8 @@
 //
 //   const s = document.createElement('script'); s.src = 'tests/escalada-run.js'; document.head.appendChild(s);
 //   EscaladaRun.run()                    -> { ok, passou, falhas, sorteio }   (regras da run e 10.000 ofertas)
-//   EscaladaRun.simular({ runs: 20 })    -> runs inteiras jogadas só por bots ("você" é o bot construtor)
-//   EscaladaRun.balanco({ n: 200 })      -> efeito de cada melhoria e nível na taxa de não ser o último
+//
+// Runs inteiras só de bots e o balanceamento de cada item: o simulador único, tests/simulador.js.
 //
 // Usa só Escalada, Core, AIEngine e Mods (publicados em window por js/ponte.js).
 window.EscaladaRun = (() => {
@@ -251,88 +251,8 @@ window.EscaladaRun = (() => {
     return { ok: falhas.length === 0, passou, falhas, sorteio };
   }
 
-  /* ---- Runs inteiras só de bots ----------------------------------------------------
-     "Você" é um bot Difícil que sempre fica com a 1ª opção (o "bot construtor" mais
-     simples). Joga cada partida no motor até o fim e aplica o resultado. Confere que
-     nenhuma jogada é recusada, que toda partida termina e que a run termina. */
-  function jogarPartida(m, maxAcoes) {
-    const S = Core.deal(m).state;
-    S.players.forEach((p, i) => AIEngine.performInitialSwap(S, i));
-    Core.startIfReady(S);
-    let g = 0;
-    while (S.phase === 'SPEED_TIE' && g++ < 10) Core.speedWin(S, S.tieContext.candidates[0]);
-    let acoes = 0;
-    while (S.phase === 'PLAY' && acoes < maxAcoes) {
-      const a = AIEngine.decideTurnAction(S, S.turnIdx);
-      if (!a || !Core.apply(S, S.players[S.turnIdx].id, a).ok) return { erro: true, acoes };
-      acoes++;
-    }
-    return { S, acoes, fim: S.phase === 'GAMEOVER' };
-  }
-  function simular({ runs = 20, maxPartidas = 40, maxAcoes = 4000, semente = 4242 } = {}) {
-    x = semente;
-    const res = { runs: 0, partidas: 0, recusas: 0, semFim: 0, alcancada: [], bosses: [], porBoss: {} };
-    for (let k = 0; k < runs; k++) {
-      let r = nova({ semente: hex() });
-      while (!r.fim && r.partida <= maxPartidas) {
-        const m = Escalada.montarPartida(r, { euComoBot: true });
-        const p = jogarPartida(m, maxAcoes);
-        res.partidas++;
-        if (p.erro) { res.recusas++; break; }
-        if (!p.fim) { res.semFim++; break; }
-        const N = r.partida;
-        r = Escalada.resultado(r, { escapeOrder: p.S.escapeOrder, loserId: p.S.loserId });
-        if (m.boss) {
-          const b = res.porBoss[m.boss.id] || (res.porBoss[m.boss.id] = { tentativas: 0, vitorias: 0 });
-          b.tentativas++;
-          if (r.historico[r.historico.length - 1].venceu) b.vitorias++;
-        }
-        if (r.oferta) r = Escalada.escolherMelhoria(r, r.oferta.opcoes.length ? 0 : null);
-        if (r.ofertaReliquias) r = Escalada.escolherReliquia(r, r.ofertaReliquias.opcoes.length ? 0 : null);
-        if (r.partida === N && !Escalada.ehBoss(N)) break; // não pode acontecer
-      }
-      res.runs++;
-      res.alcancada.push(r.partida);
-      res.bosses.push(r.bossesVencidos);
-    }
-    const ord = res.alcancada.slice().sort((a, b) => a - b);
-    res.medianaPartida = ord[Math.floor(ord.length / 2)];
-    res.ok = res.recusas === 0 && res.semFim === 0;
-    return res;
-  }
+  /* As runs inteiras só de bots e o balanceamento ficam no simulador único (tests/simulador.js,
+     o mesmo do Node): const Sim = await import('/tests/simulador.js'). */
 
-  /* ---- Balanceamento (spec, seção 12) ----------------------------------------------
-     Taxa de "não ser o último" de "você" (bot do nível `persona`) na partida `partida`
-     da curva, sem nada e com cada melhoria do andar 1 em cada nível (ou cada relíquia,
-     com `familia: 'reliquia'`). As mesmas `n` sementes valem para todas as condições,
-     então a diferença para a linha "base" mede o efeito do item, não a sorte. */
-  function balanco({ partida = 7, persona = 'medium', n = 200, familia = 'melhoria', ids = null } = {}) {
-    const conds = [{ id: 'base', build: {}, rel: [] }];
-    Mods.REGISTRO.filter(x => x.familia === familia && (familia !== 'melhoria' || x.andar === 1)
-      && Mods.compativel(x, CASA) && (!ids || ids.includes(x.id))).forEach(x => {
-      if (familia === 'melhoria') [1, 2, 3].forEach(L => conds.push({ id: x.id + ':' + L, build: { [x.id]: L }, rel: [] }));
-      else conds.push({ id: x.id, build: {}, rel: [x.id] });
-    });
-    const sementes = [];
-    x = 9001;
-    for (let k = 0; k < n; k++) sementes.push(hex());
-    const linhas = conds.map(c => {
-      let n2 = 0, venceu = 0, primeiro = 0;
-      sementes.forEach(sem => {
-        const r = nova({ semente: sem });
-        r.partida = partida; r.build = c.build; r.reliquias = c.rel;
-        const p = jogarPartida(Escalada.montarPartida(r, { euComoBot: true, personaEu: persona }), 4000);
-        if (p.erro || !p.fim) return;
-        n2++;
-        if (p.S.loserId !== 'eu') venceu++;
-        if (p.S.escapeOrder[0] === 'eu') primeiro++;
-      });
-      return { id: c.id, n: n2, venceu: +(100 * venceu / n2).toFixed(1), primeiro: +(100 * primeiro / n2).toFixed(1) };
-    });
-    const base = linhas[0];
-    linhas.forEach(l => { l.delta = +(l.venceu - base.venceu).toFixed(1); });
-    return linhas;
-  }
-
-  return { run, simular, balanco };
+  return { run };
 })();
