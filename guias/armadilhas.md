@@ -1,0 +1,55 @@
+# Armadilhas conhecidas (o que já custou tempo)
+
+Cada linha veio de um bug ou de uma investigação de verdade. Antes de mexer numa área, passe o olho na seção dela:
+o sintoma diz se você está caindo na mesma armadilha, a regra diz como evitar e a trava diz qual teste pega se ela voltar.
+A história completa de cada uma está no diário (`docs/escalada-diario.md`, privado), pela data.
+
+## Tela e layout
+
+| Sintoma | Causa | Regra | Trava |
+|---|---|---|---|
+| Cartas da mesa e da mão se cobrem; o aviso cobre o monte (iPhone com as barras do Safari, 2026-12-02) | Tamanho fixo de carta numa área de altura fixa; as barras do navegador comem ~180 px da altura | Tamanho de carta vem da altura que sobra de verdade: `tamanhoDaMao` e `layoutMesa` (`js/jogo/60-desenho.js`), refeitos em `resize` e `visualViewport`. Na troca a sua área cresce (`#screen-game.em-troca`, `--dock-extra` em `css/mesa.css`) | `semSobreposicao` e `dentroDe` nas cenas, em 7 tamanhos (com 390×664, 375×553 e 412×732) e no WebKit |
+| O resumo da mão encolhe até sumir (iPhone, 2026-12-01) | Medir a altura do próprio elemento que cresce com o conteúdo realimenta o tamanho (36 → 25 → 15 → 0 px) | Meça o espaço pelo pai (o espaço disponível), nunca pelo próprio conteúdo; sem medida real, mantenha o tamanho anterior | cenas `resumo` e `resumo-sem-grade` (`estavel`) |
+| A carta selecionada cobre a vizinha da direita (2026-12-01) | `z-index` alto na selecionada, numa fileira em que cada carta cobre a da esquerda | A selecionada só sobe (`transform`), sem `z-index`; a ordem do HTML decide quem fica por cima | cena `fileira-selecionada` (`vizinhaPorCima`) |
+| Na troca, o toque na carta da mesa caía na carta da mão (2026-12-02) | A carta escolhida da mão sobe e entra na área da mesa | Na troca, o cabeçalho da mesa fica acima da mão (`z-index: 40`, abaixo do painel de vez, que é 50) | cena `troca-mao` (`toque`) |
+| "+ iguais" escondido atrás das cartas da mesa, celular deitado (WebKit, 2026-12-03) | A fileira da mesa, num flex, encolhia abaixo do tamanho das cartas | Fileira de cartas de tamanho fixo não encolhe (`flex-shrink: 0`); quem cede espaço é o texto (deitado, o botão mostra só "+N") | `semSobreposicao` mesa × `#btn-select-same` em toda cena |
+| Um botão "sem resposta" em telas da Escalada (relato do iPhone, 2026-12-01) | O jogo achava que o aparelho não era dono da mesa (sessão) | Papel do aparelho só por `Sessao` (`js/jogo/05-sessao.js`) | `tests/node/estado.mjs` e `cenarios/sessao.mjs` |
+| "null" ou "nullnull" na tela (2026-12-02) | `append` do navegador escreve "null" quando recebe `null` | Nas telas da Escalada, filhos só por `el()` ou `anexar()` (`js/escalada-ui/base.js`) | `docs.mjs` proíbe `.append(` em `js/escalada-ui/`; toda cena confere texto quebrado |
+| Layout que pula ao carregar (2026-12-01) | Elementos que só aparecem quando o JavaScript chega | O que depende do ambiente (beta, local) se resolve no `<head>`, antes de pintar (`js/ambiente.js`) | — (conferir no navegador ao abrir) |
+
+**Limites da plataforma** (iOS 15.4+, sem etapa de build):
+- sem `color-mix()` no CSS;
+- sem *lookbehind* em expressão regular (`(?<=…)`, `(?<!…)`). O *lookahead* pode;
+- CSP `style-src 'self'`: nada de atributo `style` nem `<style>` no HTML; estilo por CSS ou por `el.style.setProperty` (o `cssText` também vale, pela API);
+- módulos com caminho relativo, sem import map.
+
+## Som
+
+| Sintoma | Causa | Regra | Trava |
+|---|---|---|---|
+| O volume dos efeitos muda ao voltar de outro app (iPhone, 2026-12-02) | O iOS troca sozinho o modo da sessão de áudio | Sessão fixa em `ambient` (`navigator.audioSession`, em `som.js`) | — (só no aparelho; o log anota `audio_*`) |
+| O volume abaixa durante a partida (Android, 2026-12-02) | O Chrome do Android desliga a saída de áudio no silêncio, e o som depois da pausa volta baixo; além disso, os sons nunca se desligavam | Só `js/servicos/som.js` toca no áudio: todo som por `tocar()` → `saida()` → mestre → limitador; cada som se desliga ao acabar; saída mantida acordada com sinal inaudível (`manterAcordado`) | `tests/node/audio.mjs` (ninguém mais toca no áudio); cena `som-volume` mede no aparelho |
+
+**Som novo:** escreva o efeito em `EFEITOS` de `som.js` (ligado a `saida('nome')`), exponha pela API com `publico(...)`, calibre o
+`AJUSTE` com `SoundEngine.medir()` e confira com a cena `som-volume`.
+
+## Testes e ferramentas
+
+| Sintoma | Causa | Regra |
+|---|---|---|
+| A correção "não funciona", ou um teste passa com o código velho | O navegador guardou o CSS/JS antigo (cache HTTP do servidor simples; service worker) | Rode sempre `python3 tests/ferramentas/servidor.py` (sem cache). No ambiente local o jogo roda sem service worker (`?sw=1` liga) |
+| Erro de CSP em toda página só no WebKit | A captura de tela do Playwright injeta um `<style>` para esconder o cursor | Capture com `caret: 'initial'` (já está em `webkit-cenas.mjs`) e conte só os erros de antes da captura |
+| O WebKit do Playwright não abre no computador | O binário é feito para Ubuntu (ICU 74, libxml2 antiga) | Rode pelo container: `sh tests/ferramentas/webkit/webkit-cenas.sh` |
+| Uma conferência "mão cortada" em paisagem | A mão deitada em linhas rola na vertical, de propósito | `dentroDe` conta só a parte à vista de uma área que rola |
+| `tudo.sh` falha em `estado` depois de criar uma variável no nível de cima de `js/jogo/` | O mapa do estado é gerado e conferido | `node tests/node/estado.mjs --gerar` |
+| `tudo.sh` falha em `docs` depois de subir a build | O estado atual precisa citar a build e o cache | Atualize `docs/estado-atual.md` e rode `node docs/ferramentas/indice.mjs` |
+
+## Qual teste para qual mudança
+
+| Mudou... | Rode |
+|---|---|
+| regra, motor, IA, poderes, run | `sh tests/node/tudo.sh` (a impressão digital `7fb4c4aa` só muda se a regra mudou de propósito) |
+| sessão, rede, fluxo de tela | `sh tests/node/tudo.sh` (cenários na bancada) |
+| desenho, layout, toque, CSS | o painel `tests/cenas.html` (Chrome, 7 tamanhos) **e** `sh tests/ferramentas/webkit/webkit-cenas.sh` (Safari) |
+| som | `tests/node/audio.mjs` e a cena `som-volume` (no aparelho, quando possível) |
+| relato de celular | `guias/reproduzir-relato.md`: vídeo → quadros → cena → as duas camadas acima |

@@ -15,6 +15,7 @@ O mapa geral (camadas e fluxogramas) está em [`../ARQUITETURA.md`](../ARQUITETU
 | testar uma mudança pequena sem navegador | [testar-isolado.md](testar-isolado.md) |
 | reproduzir um bug visto no celular (vídeo, toque, tela, som) | [reproduzir-relato.md](reproduzir-relato.md) |
 | publicar no beta ou na oficial | [publicar.md](publicar.md) |
+| **saber o que já custou tempo** (layout, som, testes) e qual teste rodar para cada mudança | [armadilhas.md](armadilhas.md) |
 | saber quem escreve e quem lê uma variável de `js/jogo/` | [mapa-do-estado.md](mapa-do-estado.md) (gerado) |
 
 ## Definição de pronto
@@ -23,5 +24,6 @@ Uma mudança está pronta quando:
 
 1. `sh tests/node/tudo.sh` termina com **TUDO OK** (cerca de 40 s). Numa reorganização (sem mudar regra), o resumo de `digitais` continua igual.
 2. O guia ou o fluxograma que descreve o que você mexeu foi atualizado no mesmo commit. `tests/node/docs.mjs` (dentro do `tudo.sh`) aponta caminho citado que não existe, mapa ou sumário desatualizado e tabela de ganchos incompleta.
-3. Mudança na tela que o Node não vê (desenho, medidas, som): conferida no navegador (veja `tests/README.md`), de preferência com uma cena (`tests/cenas.js`) que fica como teste.
-4. **O estado do código está registrado**: `docs/estado-atual.md` (privado) diz o que está no ar, o que falta conferir e o que está aberto, e o diário (`docs/escalada-diario.md`) conta a mudança. Toda correção, publicação ou relato novo atualiza os dois no mesmo passo; o `docs.mjs` falha se a build do código não estiver no estado atual.
+3. Mudança na tela que o Node não vê (desenho, medidas, toque): uma cena em `tests/cenas.js` que fica como teste, conferida no painel `tests/cenas.html` (Chrome, 7 tamanhos, com as telas baixas das barras do navegador) **e** no WebKit (`sh tests/ferramentas/webkit/webkit-cenas.sh`, o motor do Safari). Som: `tests/node/audio.mjs` e a cena `som-volume`. A tabela "qual teste para qual mudança" está em [armadilhas.md](armadilhas.md).
+4. Se a mudança nasceu de uma armadilha nova (algo que custou tempo para achar), ela entra em [armadilhas.md](armadilhas.md): sintoma, causa, regra e a trava que pega.
+5. **O estado do código está registrado**: `docs/estado-atual.md` (privado) diz o que está no ar, o que falta conferir e o que está aberto, e o diário (`docs/escalada-diario.md`) conta a mudança. Toda correção, publicação ou relato novo atualiza os dois no mesmo passo; o `docs.mjs` falha se a build do código não estiver no estado atual.

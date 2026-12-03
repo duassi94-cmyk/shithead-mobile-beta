@@ -11,4 +11,14 @@
 
 **Não precisa ler:** o núcleo, a IA, a rede.
 
-**Testes:** `sh tests/node/tudo.sh` (carga e cenários pegam ouvinte quebrado); no navegador, `Regressao.compare()` em 390×844 e 844×390 (veja `tests/README.md`). CSS só com `setProperty` (a página tem CSP sem `style` inline).
+**Regras de layout** (as armadilhas por trás de cada uma: [armadilhas.md](armadilhas.md)):
+- Tamanho que depende da altura vem do espaço que sobra de verdade (medido pelo pai), não de um número fixo: as barras do navegador comem ~180 px no celular. Exemplos: `tamanhoDaMao` e `layoutMesa` em `js/jogo/60-desenho.js`.
+- Para destacar uma carta, use `transform`; `z-index` alto faz ela cobrir as vizinhas.
+- Numa linha flex, o que tem tamanho fixo (cartas) não encolhe (`flex-shrink: 0`); quem cede é o texto.
+- Telas da Escalada: filhos só por `el()` ou `anexar()` (`js/escalada-ui/base.js`); o `append` do navegador escreve "null".
+- Estilo por CSS ou `el.style.setProperty` (CSP sem `style` inline). Nada de `color-mix()` (iOS 15.4).
+
+**Testes:**
+- `sh tests/node/tudo.sh` (a carga e os cenários pegam ouvinte quebrado).
+- Uma cena em `tests/cenas.js` para a tela nova: conferir no painel `tests/cenas.html` (Chrome, 7 tamanhos) e no WebKit (`sh tests/ferramentas/webkit/webkit-cenas.sh`).
+- Toda cena já confere: texto quebrado ("null"), aviso × monte, mão dentro da sua área e o botão "+ iguais".

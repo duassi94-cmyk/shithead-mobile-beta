@@ -118,6 +118,8 @@ sw.js, manifest.json, icons/      modo offline e instalação
 **Como o código funciona:** [`ARQUITETURA.md`](ARQUITETURA.md) tem as camadas e os fluxogramas (carregamento, jogada, sessão e rede,
 motor, ganchos da Escalada, run, desenho). **Receitas** para as mudanças comuns (nova regra, novo poder, nova subida da
 Escalada, nova tela, rede, testar sem navegador, publicar): [`guias/`](guias/README.md), com a definição de pronto.
+**Antes de mexer em layout, som ou testes:** [`guias/armadilhas.md`](guias/armadilhas.md) lista o que já custou tempo
+(sintoma → causa → regra → teste que pega) e qual teste rodar para cada tipo de mudança.
 
 **Mapa do código: onde mexer para cada ajuste**
 
