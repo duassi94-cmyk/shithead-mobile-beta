@@ -188,7 +188,7 @@ const BOSSES = [
   boss('barao', 15, 'Barão do Monte', 'Sempre que você recolhe o monte, também compra **2 cartas** do baralho',
     '⏳4 **Cobrança:** você fica ⚓ Sobrecarregado +1', 'A compra extra sobe para 3, ou 2 do monte de queimadas se o baralho acabou', '—'),
   boss('espelho', 20, 'O Espelho', 'Suas abertas começam **viradas para baixo**: 6 fechadas, nenhuma aberta e nenhuma troca na preparação',
-    '⏳3 **Reflexo:** troca uma carta aberta dele com uma das suas',
+    '⏳3 **Miragem:** troca uma carta aberta dele com uma das suas',
     '**Máscaras:** a cada 3 vezes dele, alterna a regra do Coveiro, da Rainha e do Barão, e a intenção mostra a próxima máscara (como Leshy em Inscryption)', '—')
 ];
 

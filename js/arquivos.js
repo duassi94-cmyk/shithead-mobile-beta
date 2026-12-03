@@ -28,6 +28,7 @@ self.ARQUIVOS = self.ARQUIVOS || (() => {
     // Escalada (usa funções do jogo): ajudantes → poderes → peças da mesa → telas da run
     'js/escalada-ui/base.js',
     'js/escalada-ui/poderes.js',
+    'js/escalada-ui/arvores.js',
     'js/escalada-ui/mesa.js',
     'js/escalada-ui/telas.js'
   ];

@@ -4,7 +4,7 @@
    o que cada bot copiou) e o glossário dos estados. Aparece na tela da run ("Como funciona
    cada poder") e na aba Poderes da partida. Onde mexer: como os poderes são listados. */
 (() => {
-  const { ROMANO, limpo, el, anexar, maiuscula } = window.EscUI;
+  const { ROMANO, NAIPES, limpo, el, anexar, maiuscula } = window.EscUI;
   /* ---- Poderes explicados: na tela da run ("Como funciona cada poder") e na aba Poderes
      da mesa. Cada um com o texto completo do nível atual e para que serve. ------------- */
   function itemPoder(titulo, texto, explica, cls = '') {
@@ -14,10 +14,6 @@
      - por naipe: um grupo por naipe (com o tema), relíquias à parte;
      - por força: relíquias míticas, épicas, depois melhorias do nível III ao I.
      A escolha fica no aparelho (só conveniência: sem armazenamento, volta a "naipe"). */
-  const NAIPES = [
-    ['♠', 'Espadas', 'queimar o monte'], ['♥', 'Copas', 'aguentar o tranco'],
-    ['♦', 'Ouros', 'mão cheia'], ['♣', 'Paus', 'atrapalhar os bots']
-  ];
   const CHAVE_ORDEM = 'esc_poderes_ordem';
   const lerOrdem = () => { try { return localStorage.getItem(CHAVE_ORDEM) === 'forca' ? 'forca' : 'naipe'; } catch (e) { return 'naipe'; } };
   const gravarOrdem = (v) => { try { localStorage.setItem(CHAVE_ORDEM, v); } catch (e) {} };

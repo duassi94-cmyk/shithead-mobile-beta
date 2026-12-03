@@ -163,6 +163,41 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
 }
 .esc-escolha .btn { min-height: 44px; }
 
+/* ---- Início da run: convite opcional (árvores e dicas) --------------------------- */
+.esc-inicio-run { display: flex; flex-direction: column; gap: 8px; }
+.esc-inicio-run h3 { margin: 0; font-size: 16px; }
+.esc-ver-arvores { min-height: 44px; }
+.esc-dicas { margin: 0; padding: 8px 12px 10px 30px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.4; }
+
+/* ---- Árvores de poderes (o códex): folha por cima da tela da run ------------------ */
+.esc-folha-fundo { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, 0.55); }
+.esc-folha {
+  width: min(560px, 100vw); max-height: min(88vh, 88dvh); overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 10px; padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-radius: 18px 18px 0 0; background: rgba(20, 16, 12, 0.98); color: var(--esc-texto);
+  border: 1px solid var(--esc-borda); border-bottom: 0; box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.5);
+}
+.esc-folha-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.esc-folha-cab h3 { margin: 0; font-size: 18px; }
+.esc-folha-fechar { min-height: 44px; flex: 0 0 auto; }
+.esc-arvores { display: flex; flex-direction: column; gap: 12px; }
+.esc-arvore { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px; background: var(--esc-fundo); border: 1px solid var(--esc-borda); }
+.esc-arvore h4 { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: 16px; }
+.esc-arvore h4 small { font-size: 12px; font-weight: 600; color: var(--esc-fraco); }
+.esc-arvore-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.esc-arvore-item { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; border-left: 3px solid var(--esc-borda); background: rgba(0, 0, 0, 0.18); }
+.esc-arvore-item.tem { border-left-color: var(--esc-ouro); }
+.esc-arvore-item.fora { opacity: 0.6; }
+.esc-arvore-nome { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.esc-arvore-nome b { font-size: 14px; }
+.esc-arvore-item span { font-size: 13px; line-height: 1.35; }
+.esc-arvore-item small { font-size: 12px; line-height: 1.35; color: var(--esc-fraco); }
+.esc-pips { display: inline-flex; gap: 3px; flex: 0 0 auto; }
+.esc-pips i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--esc-fraco); }
+.esc-pips i.cheio { background: var(--esc-ouro); border-color: var(--esc-ouro); }
+.esc-arvore-trancado { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--esc-fraco); }
+.esc-arvore-trancado .ico { width: 14px; height: 14px; }
+
 /* ---- Poderes explicados (tela da run e aba Poderes da mesa) ------------------- */
 .esc-oferta-exp { font-size: 12px; line-height: 1.35; color: var(--esc-fraco); }
 /* Evolução: o que muda em destaque e o antes/depois */

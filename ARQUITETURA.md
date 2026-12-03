@@ -31,7 +31,7 @@ De baixo para cima. Uma camada só usa as de baixo; o núcleo não sabe que exis
 | Serviços | `js/servicos/`, `js/rede/`, `js/mesa/` | Armazenamento, som, log, aparência, limpeza do que chega da rede, peças da mesa (Preact). O som tem um dono só (`js/servicos/som.js`): todo efeito passa por saida → mestre → limitador → alto-falante. |
 | Ponte | `js/ponte.js` + `js/arquivos.js` | Publica os módulos em `window` e carrega, em ordem, os scripts clássicos. |
 | Jogo (tela) | `js/jogo/` | Scripts clássicos num escopo global só: sessão, rede, partida, toque, desenho, telas. |
-| Escalada (tela) | `js/escalada-ui/` | Telas da run, aba Poderes, peças na mesa. O jogo fala com ela só por `window.EscaladaTela`. |
+| Escalada (tela) | `js/escalada-ui/` | Telas da run, aba Poderes, árvores de poderes e dicas, peças na mesa. O jogo fala com ela só por `window.EscaladaTela`. |
 
 ## 1. Carregamento da página
 
@@ -47,7 +47,7 @@ flowchart TD
   J0 --> J1["js/jogo/20-placar.js · 30-rede-conexao.js · 31-rede-host.js · 32-rede-sala.js"]
   J1 --> J2["js/jogo/40-partida.js · 50-toque.js · 60-desenho.js · 70-tutorial.js"]
   J2 --> J3["js/jogo/80-telas.js · 81-regras-ui.js · 82-paineis.js · 90-eventos.js"]
-  J3 --> K["js/escalada-ui/base.js · poderes.js · mesa.js · telas.js"]
+  J3 --> K["js/escalada-ui/base.js · poderes.js · arvores.js · mesa.js · telas.js"]
   K --> L["window.EscaladaTela pronto"]
   M[sw.js] -. importScripts .-> C
 ```

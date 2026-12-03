@@ -10,6 +10,7 @@
    returnToLobbyScreen, regras salvas). Fluxograma da run: ARQUITETURA.md, seção 6. */
 (() => {
   const { MODO, ROMANO, limpo, el, anexar, icone, botao, maiuscula } = window.EscUI;
+  const { conviteInicio, abrirArvores, fecharArvores } = window.EscUI;
   const { listaPoderes, renderPoderes, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, virarFechada, opcoesJogada, desarmarPedidos } = window.EscUI;
   const NOME_RARIDADE = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', mitico: 'Mítico', lendario: 'Lendário', duo: 'Duo' };
   const NOME_NAIPE = { '♠': 'Espadas', '♥': 'Copas', '♦': 'Ouros', '♣': 'Paus' };
@@ -237,9 +238,12 @@
       return;
     }
     const boss = Escalada.ehBoss(run.partida) ? Mods.porId(Escalada.bossDaPartida(run, run.partida)) : null;
-    anexar(box, 
+    const inicio = run.partida === 1 && !run.historico.length; // início de toda run: convite opcional
+    anexar(box,
+      inicio ? conviteInicio(run) : null,
       proximoBoss() || el('span'),
       el('h3', { class: 'esc-sub' }, 'Sua build'), listaBuild(),
+      inicio ? null : botao('Ver as árvores de poderes', () => abrirArvores(run), 'btn btn-secondary w-full esc-ver-arvores', 'i-book'),
       Object.keys(run.build).length || run.reliquias.length ? el('details', { class: 'esc-detalhes' }, el('summary', {}, 'Como funciona cada poder'), listaPoderes(run)) : null,
       botao(boss ? `Enfrentar ${boss.nome}` : `Jogar partida ${run.partida}`, jogar, 'btn btn-success w-full esc-comecar', 'i-play'),
       el('div', { class: 'row gap-6 esc-rodape' },
@@ -272,6 +276,7 @@
     // partida só com este aparelho como dono da mesa e fora de uma sala aberta (igual ao "Jogar contra bots")
     if (!garantirModoLocal() || avisarSalaAberta()) return;
     desarmarPedidos();
+    fecharArvores(); // a folha das árvores não fica aberta por baixo da mesa
     const m = Escalada.montarPartida(run, { euId: myPlayerId, avatarEu: lobbySlots[0] && lobbySlots[0].avatar });
     startNewMatch(false, 'escalada', { rules: m.rules, slots: m.slots, seed: m.seed, escalada: m.escalada });
   }

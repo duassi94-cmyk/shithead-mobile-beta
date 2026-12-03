@@ -36,6 +36,8 @@ self.Cenas = (() => {
     if (dock && dock.style) dock.style.removeProperty('display');
     const esc = document.getElementById('esc-escolha');
     if (esc && esc.remove) esc.remove();
+    const arv = document.getElementById('esc-arvores'); // a folha das árvores
+    if (arv && arv.remove) arv.remove();
     const ov = document.getElementById('board-overlay');
     if (ov && ov.classList) ov.classList.remove('show');
     if (typeof G !== 'undefined' && G) { G.phase = 'ABANDONED'; }
@@ -157,13 +159,18 @@ self.Cenas = (() => {
       const pai = $(selPai);
       if (!pai) return `${selPai} não existe`;
       const p = pai.getBoundingClientRect();
+      const op = getComputedStyle(pai);
+      const paiRola = /(auto|scroll)/.test(op.overflowY) && pai.scrollHeight > pai.clientHeight;
       // Dentro de uma área que rola (ex.: a mão deitada, em linhas), conta só a parte à vista
       const rolagem = (e) => { for (let a = e.parentElement; a && a !== pai; a = a.parentElement) { const o = getComputedStyle(a); if (/(auto|scroll)/.test(o.overflowY + o.overflowX) && (a.scrollHeight > a.clientHeight || a.scrollWidth > a.clientWidth)) return a; } return null; };
       const fora = $$(selFilhos).filter(e => e.getBoundingClientRect().width > 0).map((e, i) => {
         let r = e.getBoundingClientRect();
         const rol = rolagem(e);
         if (rol) { const q = rol.getBoundingClientRect(); r = { left: Math.max(r.left, q.left), right: Math.min(r.right, q.right), top: Math.max(r.top, q.top), bottom: Math.min(r.bottom, q.bottom) }; }
-        const corte = Math.max(...(soAltura ? [] : [p.left - r.left, r.right - p.right]), p.top - r.top, r.bottom - p.bottom);
+        // O próprio pai rola na vertical (ex.: a folha das árvores): o que está abaixo da dobra
+        // não está "fora"; confere só a largura
+        const vert = paiRola ? [] : [p.top - r.top, r.bottom - p.bottom];
+        const corte = Math.max(...(soAltura ? [] : [p.left - r.left, r.right - p.right]), ...vert, -Infinity);
         return corte > tolerancia ? `${selFilhos} nº ${i + 1} sai ${Math.round(corte)} px de ${selPai}` : null;
       }).filter(Boolean);
       return fora.length ? fora.slice(0, 3).join('; ') + (fora.length > 3 ? ` (+${fora.length - 3})` : '') : null;
@@ -286,7 +293,13 @@ self.Cenas = (() => {
 
   cena('run-inicio', 'Escalada: a tela da run antes da 1ª partida, sem melhorias (relato de 2026-12-02: aparecia "null")',
     () => { limpar(); gravarRun({}); showView('run'); EscaladaTela.render('run'); },
-    [['visivel', '.esc-comecar'], ['toque', '.esc-comecar']]);
+    [['visivel', '.esc-comecar'], ['toque', '.esc-comecar'], ['visivel', '.esc-inicio-run'], ['toque', '.esc-ver-arvores'], ['toque', '.esc-dicas-box > summary']]);
+
+  cena('arvores', 'Escalada: árvores de poderes abertas no início da run (convite opcional), com 2 melhorias na build',
+    () => { limpar(); gravarRun({ build: { eco: 2, nove_ardente: 1 } }); showView('run'); EscaladaTela.render('run'); $('.esc-ver-arvores').click(); },
+    [['visivel', '#esc-arvores .esc-folha'], ['toque', '.esc-folha-fechar'], ['estado', () => $$('.esc-arvore').length === 4, 'não mostrou as 4 árvores'],
+      ['estado', () => $$('.esc-arvore-item.tem').length === 2, 'não marcou as 2 melhorias que você tem'],
+      ['dentroDe', '.esc-arvore', '.esc-folha', 2]]);
 
   cena('oferta-primeira', 'Escalada: a 1ª oferta, sem melhorias ainda (relato de 2026-12-02: aparecia "nullnull")',
     () => { limpar(); gravarRun({ oferta: true }); showView('run'); EscaladaTela.render('run'); },

@@ -9,6 +9,11 @@ window.EscUI = (() => {
   const MODO = Escalada.ORDEM_MODOS[0];
   const NOME_VALOR = Mods.nomeValor; // um lugar só: js/nucleo/escalada/textos.js
   const ROMANO = ['', 'I', 'II', 'III'];
+  // Os naipes da Escalada, cada um uma escola com o seu tema (aba Poderes e árvores)
+  const NAIPES = [
+    ['♠', 'Espadas', 'queimar o monte'], ['♥', 'Copas', 'aguentar o tranco'],
+    ['♦', 'Ouros', 'mão cheia'], ['♣', 'Paus', 'atrapalhar os bots']
+  ];
 
   /* ---- Textos ---------------------------------------------------------------------
      Os textos do registro vêm da spec (com ** e emoji de abreviação). Na tela: sem
@@ -51,5 +56,5 @@ window.EscUI = (() => {
   const botao = (texto, fn, cls = 'btn btn-secondary', ico = null) => el('button', { type: 'button', class: cls, on: { click: fn } }, ico ? icone(ico) : null, texto);
 
   const maiuscula = (t) => t ? t[0].toUpperCase() + t.slice(1) : t;
-  return { MODO, NOME_VALOR, ROMANO, limpo, el, anexar, icone, botao, maiuscula };
+  return { MODO, NOME_VALOR, ROMANO, NAIPES, limpo, el, anexar, icone, botao, maiuscula };
 })();

@@ -139,4 +139,14 @@ const BOTOES = {
   coroaGuardada: 'Coroa Gelada guardada.'
 };
 
-export { textoMuda, textoNivel, explicacao, textoAposRecolher, nomeValor, BOTOES };
+/* ---- Dicas da run: no convite opcional do início de toda run (js/escalada-ui/arvores.js).
+   Curtas e sobre o que vale em todo modo; confira os números com run/ (boss a cada 5, cópia da 11). */
+const DICAS = Object.freeze([
+  'Escape antes de ficar por último: o último perde 1 vida. Sem vidas, a run acaba.',
+  'Venceu a partida? Escolha 1 melhoria entre 3. Escolher uma que você já tem a evolui (I → II → III).',
+  'A cada 5 partidas vem um boss com uma regra fixa. Para vencer, escape antes dele. Vencendo, você recupera 1 vida e ganha uma relíquia.',
+  'Os bots ficam mais fortes, e da partida 11 em diante copiam parte das suas melhorias.',
+  'Na mesa, toque nos seus efeitos (junto da mão) e abra a aba Poderes para ver o que cada um faz.'
+]);
+
+export { textoMuda, textoNivel, explicacao, textoAposRecolher, nomeValor, BOTOES, DICAS };
