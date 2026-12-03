@@ -39,6 +39,7 @@ Ferramentas: o servidor local sem cache, as cenas (`tests/cenas.js`), o painel d
 
 - Sem a correção, a cena tem de falhar com uma mensagem clara (ex.: "muda a cada desenho: 15px → 3px → 0px").
 - Com a correção, passa no painel em todos os 7 tamanhos: `tests/cenas.html` (iPhone em pé e deitado, com as barras do navegador, iPhone SE, Android com barras, tablet).
+- **Relato do iPhone:** rode também no WebKit, o motor do Safari, com perfis de iPhone: `sh tests/ferramentas/webkit/webkit-cenas.sh nome-curto`. Ele pegou o bug do vídeo do iPhone (mesa × mão) e um problema só de celular deitado que o Chrome não mostrava. Quem não tem iPhone confere por aqui.
 - A mesma cena roda na bancada (`sh tests/node/tudo.sh`, arquivo `tests/node/cenarios/cenas.mjs`): ali valem a montagem e as conferências de estado.
 - Na bancada, uma regra ou fluxo que não depende do desenho pode virar um caso em `tests/node/cenarios/` (veja `testar-isolado.md`). Isso é mais rápido e não precisa de navegador.
 
