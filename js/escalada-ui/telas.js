@@ -276,12 +276,14 @@
     startNewMatch(false, 'escalada', { rules: m.rules, slots: m.slots, seed: m.seed, escalada: m.escalada });
   }
 
-  // Texto do fim da partida (antes de aplicar o resultado): o que vai acontecer na run
+  /* Fim da partida (o modal de fim): o resultado vai para a run NESSA hora, e o texto conta o
+     que aconteceu. Antes ia só no "Continuar", e recarregar a página no fim fazia a run repetir
+     a partida (teste jogado, A4). Pode ser chamado de novo (cada desenho do modal): aplica uma vez. */
   function textoFim(G) {
-    if (!run) return '';
-    const prev = Escalada.resultado(run, { escapeOrder: G.escapeOrder || [], loserId: G.loserId, limpa: limpaDe(G) }, myPlayerId);
-    const h = prev.historico[prev.historico.length - 1];
-    if (prev.fim) return 'Sem vidas: a run acabou.';
+    aplicarResultado(G);
+    if (!run || !run.historico.length) return '';
+    const h = run.historico[run.historico.length - 1];
+    if (run.fim) return 'Sem vidas: a run acabou.';
     const limpa = h.limpa ? 'Vitória limpa! Ninguém tirou uma carta da mesa: +2 pontos e ' : '';
     if (G.boss) return h.venceu ? (limpa ? limpa + 'uma relíquia Mítica garantida. Recupera 1 vida.' : 'Você escapou antes do boss! Recupera 1 vida e escolhe uma relíquia.') : 'O boss escapou antes de você: perdeu 1 vida. Ele espera você de novo.';
     return h.venceu ? (limpa ? limpa + 'as 3 melhorias sobem um nível.' : 'Você escapou! Escolha uma melhoria.') : 'Você ficou por último e perdeu 1 vida.';
@@ -310,11 +312,12 @@
     salvar();
     return true;
   }
-  // Saindo da mesa (js/jogo/, returnToLobbyScreen): se era da Escalada, aplica e volta para a run
+  // Saindo da mesa (js/jogo/, returnToLobbyScreen): se era da Escalada, aplica (se ainda não foi,
+  // no fim da partida) e devolve true para voltar à tela da run
   function aoSairDaMesa(G) {
     if (!G || G.mode !== 'escalada') return false;
     if (G.phase !== 'GAMEOVER' && G.phase !== 'PLAY' && G.phase !== 'SWAP' && G.phase !== 'SPEED_TIE') return false;
-    return aplicarResultado(G);
+    return aplicarResultado(G) || !!G.escaladaAplicada;
   }
   // "Continuar" no fim da partida
   function continuar() {

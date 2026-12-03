@@ -5,7 +5,7 @@
 (() => {
   /* iPhone em pé (2), com as barras do Safari (o navegador come ~180 px da altura), iPhone SE
      com as barras, Android com as barras do Chrome, celular deitado e tablet */
-  const TELAS = ['384x740', '390x844', '390x664', '375x553', '412x732', '844x390', '768x1024'];
+  const TELAS = ['320x568', '360x640', '384x740', '390x844', '390x664', '375x553', '412x732', '844x390', '768x1024'];
   const LIMITE_MS = 20000;
   const q = new URLSearchParams(location.search);
   const telas = (q.get('telas') || TELAS.join(',')).split(',').map(t => t.trim()).filter(Boolean);

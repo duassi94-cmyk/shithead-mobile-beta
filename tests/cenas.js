@@ -122,6 +122,13 @@ self.Cenas = (() => {
       const hit = document.elementFromPoint((Math.max(a.left, v.left) + Math.min(a.right, v.right)) / 2, v.top + v.height * 0.6);
       return hit && cs[k + 1].contains(hit) ? null : `a selecionada cobre a vizinha da direita (o toque cai em ${descrever(hit)})`;
     } },
+    // O elemento tem pelo menos esta largura (ex.: o título da vez espremido pelo chip das vidas)
+    larguraMinima: { layout: true, fn(sel, minimo) {
+      const e = $(sel);
+      if (!e) return `nenhum ${sel}`;
+      const w = Math.round(e.getBoundingClientRect().width);
+      return w >= minimo ? null : `${sel} com ${w} px (mínimo ${minimo})`;
+    } },
     // Desenhar de novo não muda a medida (ex.: o resumo encolhendo a cada desenho)
     estavel: { layout: true, fn(medir, minimo = 0) {
       const vals = [];
@@ -255,6 +262,10 @@ self.Cenas = (() => {
       setHandOpen(false); renderGame();
     },
     [['visivel', '#meus-estados-resumo'], ['toque', '#meus-estados-resumo .meu-estado'], ['estavel', larguraResumo, 20]]);
+
+  cena('chip-mao', 'Escalada: partida 27 e mão de 5 (Bolso Fundo). O chip das vidas não espreme o título da vez em celular estreito (A4)',
+    () => { mesaEscalada({ partida: 27, build: { bolso_fundo: 3 } }); suaVez(); },
+    [['visivel', '#lbl-clock'], ['larguraMinima', '#lbl-turn-who', 96]]);
 
   cena('fechada-escudo', 'Escalada: só a fechada e 1 escudo. Virar pergunta antes se usa o Escudo (relato de 2026-12-02)',
     () => {

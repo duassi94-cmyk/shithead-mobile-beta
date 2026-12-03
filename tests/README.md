@@ -39,7 +39,7 @@ paralelo (≈40 s) e termina com erro se algum falhar.
 | `carga.mjs` | Carrega o jogo na bancada (abaixo), na ordem de `js/arquivos.js`, e acusa um nome usado antes de existir (arquivo fora de ordem). |
 | `bancada.mjs` | **O jogo inteiro sem navegador**: núcleo de verdade, scripts de `js/arquivos.js`, DOM falso que guarda ouvintes (dá para clicar nos botões), relógio falso (`avancar(ms)`) e PeerJS falso (salas inexistentes, duas abas host/convidado). Base dos cenários. |
 | `cenarios/cenas.mjs` | Todas as cenas de `tests/cenas.js` na bancada: cada uma monta sem erro, e as conferências de estado passam (as de toque e medida rodam no navegador, no painel de cenas). |
-| `cenarios/*.mjs` | Casos de uso pela tela, em segundos: `sessao.mjs` (papel do aparelho: falhar ao entrar, convite antigo, e com duas abas: entrar, sair, sala fechada, removido, queda e volta; cada transição confere `Sessao.conferir()`) e `mesa.mjs` (troca, Eco "Passar a vez", fechada com o Eco). |
+| `cenarios/*.mjs` | Casos de uso pela tela, em segundos: `sessao.mjs` (papel do aparelho: falhar ao entrar, entrada que nunca conecta e desiste em 30 s, sair da tela no meio da entrada, convite antigo, e com duas abas: entrar, sair, sala fechada, removido, queda e volta; cada transição confere `Sessao.conferir()`) `mesa.mjs` (troca, Eco "Passar a vez", fechada com o Eco) e `run.mjs` (o resultado vai para a run no fim da partida: recarregar antes de "Continuar" não perde). |
 | `estado.mjs` | Lê o código (sem rodar): falha se uma variável da sessão (`isHost`, `hostConn`...) for escrita fora de `js/jogo/05-sessao.js` e confere o mapa gerado `guias/mapa-do-estado.md` (`--gerar` refaz). |
 | `ganchos.mjs` | A porta da Escalada (`js/nucleo/escalada/ganchos.js`): versões Escalada e neutra com os mesmos nomes, comentário em cada gancho, todo gancho chamado existe e nenhum `Mods.`/`.escalada` no motor, nas regras e na IA. |
 | `docs.mjs` | A documentação acompanha o código: cabeçalho em todo arquivo de `js/` e `css/` ("Onde mexer" nos de `js/jogo/` e `js/escalada-ui/`), caminhos citados que existem, funções dos fluxogramas de `ARQUITETURA.md` que existem, a lista de `js/arquivos.js` no fluxograma de carregamento e os gerados em dia. |
@@ -100,6 +100,7 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `resumo` | resumo da mão (11 cartas): o tamanho das cartas fica estável |
 | `resumo-sem-grade` | o mesmo resumo desenhado sem a grade (como o Safari do iPhone pode fazer) |
 | `escalada-estados` | Escalada: Gelado e 2 escudos junto da mão, no leque e no resumo |
+| `chip-mao` | Escalada: partida 27 e mão de 5. Em celular estreito (320 e 360 px), o chip das vidas não espreme o título da vez (mínimo 96 px) |
 | `fechada-escudo` | Escalada: virar a fechada pergunta antes de gastar o Escudo |
 | `oferta` | Escalada: oferta de melhoria; tocar só marca, Confirmar embaixo, melhorias ativas à vista |
 | `run-inicio` | Escalada: tela da run antes da 1ª partida, sem melhorias (não pode aparecer "null") |

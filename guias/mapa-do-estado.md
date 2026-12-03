@@ -31,7 +31,7 @@ valor pode mudar. **Sessão** (papel do aparelho): só as transições de `Sessa
 | `myPeer` · sessão | jogo/05-sessao | — | jogo/31-rede-host |
 | `hostConn` · sessão | jogo/05-sessao | — | jogo/10-reacoes, jogo/20-placar, jogo/31-rede-host, jogo/32-rede-sala, jogo/40-partida, jogo/90-eventos |
 | `joinRoomCode` · sessão | jogo/05-sessao | — | jogo/20-placar, jogo/30-rede-conexao, jogo/31-rede-host, jogo/32-rede-sala, jogo/60-desenho, jogo/80-telas, jogo/90-eventos |
-| `hostLostAt` · sessão | jogo/05-sessao | — | jogo/31-rede-host |
+| `hostLostAt` · sessão | jogo/05-sessao | — | jogo/31-rede-host, jogo/80-telas |
 | `guestJoinedRoom` · sessão | jogo/05-sessao | — | jogo/60-desenho, jogo/80-telas |
 | `pendingSend` · sessão | jogo/05-sessao | — | jogo/00-estado, jogo/31-rede-host, jogo/32-rede-sala, jogo/60-desenho |
 | `Sessao` (const) | jogo/05-sessao | — | jogo/20-placar, jogo/31-rede-host, jogo/32-rede-sala, jogo/40-partida, jogo/80-telas |
@@ -73,6 +73,7 @@ valor pode mudar. **Sessão** (papel do aparelho): só as transições de `Sessa
 | `joinAttempts` | jogo/31-rede-host | — | — |
 | `lastLostReason` | jogo/31-rede-host | — | — |
 | `HOST_RETURN_WAIT_MS` (const) | jogo/31-rede-host | — | — |
+| `ENTRADA_DESISTE_MS` (const) | jogo/31-rede-host | — | — |
 | `guestSecrets` (const) | jogo/31-rede-host | — | jogo/20-placar, jogo/32-rede-sala, jogo/40-partida, jogo/80-telas |
 | `GUEST_ID_RE` (const) | jogo/31-rede-host | — | jogo/32-rede-sala |
 | `RATE_LIMITS` (const) | jogo/32-rede-sala | — | — |
@@ -110,6 +111,7 @@ valor pode mudar. **Sessão** (papel do aparelho): só as transições de `Sessa
 | `currentView` | jogo/80-telas | — | jogo/20-placar, jogo/31-rede-host, jogo/32-rede-sala, jogo/82-paineis |
 | `viewDepth` | jogo/80-telas | — | — |
 | `gameScreenActive` (const) | jogo/80-telas | — | jogo/31-rede-host |
+| `TELAS_DA_ENTRADA` (const) | jogo/80-telas | — | — |
 | `RULE_PRESETS` (const) | jogo/81-regras-ui | — | escalada-ui/telas |
 | `BASE_KEYS` (const) | jogo/81-regras-ui | — | — |
 | `roomRules` | jogo/81-regras-ui | jogo/31-rede-host, jogo/32-rede-sala | — |

@@ -141,6 +141,13 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
 #screen-game .clock-chip.esc-chip .ico { width: 14px; height: 14px; }
 #screen-game .clock-chip.esc-chip::before { content: none; } /* sem o cronômetro do CSS clássico (css/base, telas, cartas, ajustes) */
 #lbl-rule-flag .ico { width: 13px; height: 13px; vertical-align: -2px; }
+/* Celular estreito: o chip das vidas não pode espremer o título da vez (A4: em 320 px, "Mão 5"
+   deixava o título com 46 px). Sai o "Mão N" (fica no aria-label do chip e, quando um estado
+   muda a mão, na faixa de efeitos junto da mão) e o painel aperta os espaços. Cena chip-mao. */
+@media (max-width: 380px) {
+  #screen-game .clock-chip.esc-chip .esc-t { display: none; }
+  #screen-game .hud { gap: 4px; }
+}
 
 /* Fechada que você conhece (Olho Mágico, Rede de Segurança, Caco de Espelho): de frente, mais apagada */
 /* no resumo, a fechada espiada aparece igual: de face, apagada e tracejada */

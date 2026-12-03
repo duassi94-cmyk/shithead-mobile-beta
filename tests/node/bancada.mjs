@@ -189,8 +189,9 @@ function criarDom(registrarErro) {
 
 /* ---- Rede falsa (PeerJS) ---------------------------------------------------------- */
 // Compartilhável entre duas bancadas (host e convidado) para testar uma sala de verdade.
+// semLigacao = true: a sala existe, mas a conexão nunca abre (rede que bloqueia a ligação direta).
 export function criarRede() {
-  return { pares: new Map() }; // id do peer → Peer falso aberto
+  return { pares: new Map(), semLigacao: false }; // id do peer → Peer falso aberto
 }
 function criarPeerFalso(rede, relogio) {
   const emissor = () => {
@@ -238,6 +239,7 @@ function criarPeerFalso(rede, relogio) {
       relogio.setTimeout(() => {
         const remoto = rede.pares.get(remotoId);
         if (!remoto || remoto.destroyed) { this.emitir('error', Object.assign(new Error('Could not connect to peer ' + remotoId), { type: 'peer-unavailable' })); return; }
+        if (rede.semLigacao) return; // fica abrindo para sempre, sem erro
         const r = conexao(remoto, this.id, opts.metadata);
         r.relogio = remoto.__relogio; c.outro = r; r.outro = c;
         remoto.emitir('connection', r);

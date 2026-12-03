@@ -388,10 +388,21 @@
             }
           }
         }, 9000);
+        /* Primeira entrada (não é a volta para uma sala que caiu): sem abrir em ENTRADA_DESISTE_MS,
+           desiste e volta a ser dono da própria mesa, com o aviso de tentar outra rede. Antes ficava
+           "entrando" para sempre numa rede que bloqueia a ligação direta (estado-atual, pendência 4). */
+        const desiste = setTimeout(() => {
+          if (conn.open || conn !== hostConn || joinRoomCode !== code || hostLostAt) return;
+          nlog('join_gave_up', { waitedS: Math.round(ENTRADA_DESISTE_MS / 1000), ice: conn.peerConnection ? conn.peerConnection.iceConnectionState : null });
+          NetLog.count('join_gave_up');
+          voltarAoModoLocal('entrada_sem_conexao');
+          setNetStatus('join-net-status', `Não deu para conectar à sala ${code}. A rede pode estar bloqueando a ligação: tente outra rede (Wi-Fi ↔ 4G) e toque em Entrar de novo.`, 'error');
+        }, ENTRADA_DESISTE_MS);
         // Acompanha o ICE desde o começo (mostra se a rede está bloqueando a ligação direta)
         setTimeout(() => watchPeerConnection(conn, 'host'), 0);
         conn.on('open', () => {
           clearTimeout(timeout);
+          clearTimeout(desiste);
           conn.__openedAt = Date.now();
           nlog('conn_open', { ms: Date.now() - t0, attempt: joinAttempts, afterHostLostS: hostLostAt ? Math.round((Date.now() - hostLostAt) / 1000) : undefined });
           Sessao.conectou();
@@ -494,6 +505,7 @@
     // Enquanto durar a espera (hostLostAt, em 05-sessao.js), o convidado insiste em voltar,
     // mesmo que o servidor diga que a sala não existe (host recarregando).
     const HOST_RETURN_WAIT_MS = 3 * 60 * 1000;
+    const ENTRADA_DESISTE_MS = 30 * 1000; // primeira entrada numa sala: desiste se a conexão não abrir
     function waitingHostReturn() {
       return !!(hostLostAt && joinRoomCode && Date.now() - hostLostAt < HOST_RETURN_WAIT_MS);
     }

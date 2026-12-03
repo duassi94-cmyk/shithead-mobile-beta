@@ -91,6 +91,36 @@ await caso('host com a sala aberta não começa a Escalada', async () => {
   return host.papel() === 'host' ? papelValido(host, conv) : 'host ficou como ' + host.papel();
 });
 
+// Rede que bloqueia a ligação direta: a sala existe, mas a conexão nunca abre
+async function entradaPresa() {
+  const rede = criarRede();
+  const host = await criarBancada({ rede, semente: 11 });
+  const conv = await criarBancada({ rede, semente: 22 });
+  host.clicar('btn-create-host');
+  await avancarJuntos([host, conv], 500);
+  rede.semLigacao = true;
+  conv.ler('joinRoom')(host.ler('roomCode'));
+  await conv.avancar(3000);
+  if (conv.papel() !== 'entrando') throw new Error('não ficou entrando: ' + conv.papel());
+  return { host, conv };
+}
+
+await caso('entrada que nunca conecta desiste sozinha, com aviso', async () => {
+  const { conv } = await entradaPresa();
+  await conv.avancar(30000);
+  if (conv.papel() !== 'local') return `depois de 33 s ainda está ${conv.papel()}`;
+  const status = conv.texto(conv.el('join-net-status'));
+  if (!/outra rede/.test(status)) return 'sem o aviso para tentar outra rede: ' + status;
+  return papelValido(conv);
+});
+
+await caso('sair da tela durante a entrada desiste dela', async () => {
+  const { conv } = await entradaPresa();
+  conv.ler('showView')('escalada');
+  await conv.avancar(50);
+  return conv.papel() === 'local' ? papelValido(conv) : 'continuou ' + conv.papel() + ' fora da tela de entrada';
+});
+
 await caso('criar sala no meio de uma entrada larga a entrada', async () => {
   const rede = criarRede();
   const b = await criarBancada({ rede });

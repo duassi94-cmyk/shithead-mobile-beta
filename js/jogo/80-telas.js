@@ -29,8 +29,12 @@
     }
     const gameScreenActive = () => document.getElementById('screen-game').classList.contains('active');
 
+    const TELAS_DA_ENTRADA = ['home', 'invite', 'room'];
     function showView(name, { push = true, replace = false } = {}) {
       if (!LOBBY_VIEWS.includes(name)) name = 'home';
+      // Saiu das telas de entrada (Início, Convite, Sala) no meio de uma primeira entrada que
+      // ainda não conectou: desiste dela (a volta para uma sala que caiu continua esperando)
+      if (!TELAS_DA_ENTRADA.includes(name) && Sessao.papel() === 'entrando' && !hostLostAt && !guestJoinedRoom) voltarAoModoLocal('saiu_da_entrada');
       // Telas de jogo online: já busca a retransmissão (o Metered leva alguns segundos)
       if (name === 'invite' || name === 'room') Retransmissao.prefetch();
       const prev = currentView;
