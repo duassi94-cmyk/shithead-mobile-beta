@@ -56,5 +56,21 @@ window.EscUI = (() => {
   const botao = (texto, fn, cls = 'btn btn-secondary', ico = null) => el('button', { type: 'button', class: cls, on: { click: fn } }, ico ? icone(ico) : null, texto);
 
   const maiuscula = (t) => t ? t[0].toUpperCase() + t.slice(1) : t;
-  return { MODO, NOME_VALOR, ROMANO, NAIPES, limpo, el, anexar, icone, botao, maiuscula };
+
+  /* Um item da build para mostrar (lista da build, oferta, aba Poderes): melhoria com nível
+     (raridade pelo nível), Lendário (sem nível) ou Duo (dois naipes, sem nível).
+     { naipe: '♠' ou '♠ + ♦', nome, rotulo (com o nível), rar, texto, requisitos } */
+  const RAR_DO_NIVEL = ['', 'comum', 'incomum', 'raro'];
+  function itemDaBuild(id, n = 1) {
+    const x = Mods.porId(id);
+    if (!x) return null;
+    const semNivel = x.familia === 'lendario' || x.familia === 'duo';
+    return {
+      naipe: x.familia === 'duo' ? x.naipesLista.join(' + ') : x.naipe, nome: x.nome, familia: x.familia,
+      rotulo: semNivel ? x.nome : `${x.nome} ${ROMANO[n]}`,
+      rar: semNivel ? x.familia : RAR_DO_NIVEL[n],
+      texto: limpo(Mods.textoNivel(id, n)), requisitos: limpo(Mods.textoRequisitos(id))
+    };
+  }
+  return { MODO, NOME_VALOR, ROMANO, NAIPES, limpo, el, anexar, icone, botao, maiuscula, itemDaBuild };
 })();

@@ -1,15 +1,23 @@
 'use strict';
 /* js/escalada-ui/mesa.js · PEÇAS DO ESCALADA NA MESA
-   Estados nos assentos dos bots, seus efeitos e escudos junto da mão, vidas no painel de vez,
-   regra do boss na faixa, os pedidos do menu ⋯ e as escolhas ao pegar o monte ou virar uma
-   carta fechada. Esta tela não conhece poder pelo nome: os botões vêm de cada poder
-   (Mods.opcoesRecolher, opcoesFechada, pedidosNoMenu; o texto em js/nucleo/escalada/textos.js).
+   Estados nos assentos dos bots (com Vulnerável e as cartas que um poder mostra), seus efeitos e
+   escudos junto da mão, vidas no painel de vez, regra do boss na faixa, os pedidos e as ações dos
+   poderes no menu ⋯ e as escolhas ao pegar o monte ou virar uma carta fechada. Esta tela não
+   conhece poder pelo nome: os botões e os passos de escolha vêm de cada poder (Mods.opcoesRecolher,
+   opcoesFechada, pedidosNoMenu, botoesNaVez; o texto em js/nucleo/escalada/textos.js).
    Onde mexer: como o que aparece do Escalada durante a partida é desenhado. */
 (() => {
   const { limpo, el, anexar, icone, botao, maiuscula } = window.EscUI;
   const ICONE_ESTADO = { marcado: 'i-target', gelado: 'i-frost', desfalcado: 'i-cut', sobrecarregado: 'i-anchor' };
   const armados = new Set(); // pedidos do menu ⋯ armados para a próxima jogada (ex.: Coroa Gelada)
   /* ---- Peças na mesa ---------------------------------------------------------------------- */
+  // As cartas da mão de p que você enxerga por um poder (Mods.cartasMostradas): as primeiras da mão
+  function cartasQueVejo(p) {
+    const me = G && G.players.find(x => x.id === myPlayerId);
+    if (!G || !me || me === p || !p.hand.length) return [];
+    const n = Mods.cartasMostradas(G, me, p);
+    return n > 0 ? p.hand.slice(0, Math.min(n, p.hand.length)) : [];
+  }
   function estadosDoAssento(p) {
     if (!p.estados) return null;
     const out = Object.keys(p.estados).map(id => {
@@ -18,7 +26,15 @@
       const n = st.vezes && st.vezes < 99 ? st.vezes : (st.queimas || 0);
       return { id, icone: ICONE_ESTADO[id], n: n || null, titulo: d ? `${d.nome}: ${limpo(d.efeito)}` : id };
     });
+    // Vulnerável (2 estados ou mais), nos modos que o têm (a mesa marca G.vulneravel)
+    if (G && G.vulneravel && Mods.vulneravel(p)) out.unshift({ id: 'vulneravel', icone: 'i-crack', n: null, nome: 'Vulnerável', titulo: `Vulnerável: ${limpo(Mods.explicacao('vulneravel'))}` });
     if (p.escudos) out.push({ id: 'escudo', icone: 'i-relic', n: p.escudos, titulo: `${p.escudos} ${p.escudos === 1 ? 'escudo' : 'escudos'}` });
+    const vejo = cartasQueVejo(p);
+    if (vejo.length) {
+      const nomes = vejo.map(c => Mods.nomeCarta(c));
+      // na pastilha cabem 2 (o resto e a lista inteira: no título e na aba Poderes, "Nesta mesa")
+      out.push({ id: 'mostra', icone: 'i-eye', n: nomes.slice(0, 2).join('') + (nomes.length > 2 ? '…' : ''), titulo: `Na mão: ${nomes.join(', ')}` });
+    }
     return out;
   }
 
@@ -52,7 +68,7 @@
           el('span', { class: 'meu-estado-pill' }, icone(e.icone), el('b', {}, varios ? String(n) : maiuscula(txt))));
       }
       const d = Mods.porId(e.id);
-      const nome = d ? d.nome : e.id;
+      const nome = e.nome || (d ? d.nome : e.id);
       const det = !varios && DETALHE_ESTADO[e.id] ? DETALHE_ESTADO[e.id](me) : null;
       const explica = Mods.explicacao(e.id);
       return el('button', { type: 'button', class: 'meu-estado estado-' + e.id + (novos.includes(e.id) ? ' novo' : ''),
@@ -124,8 +140,40 @@
       if (b) b.hidden = !p.pode;
     });
     document.querySelectorAll('[id^="btn-esc-pedido-"]').forEach(b => { if (!pedidos.some(p => b.id === 'btn-esc-pedido-' + p.id)) b.hidden = true; });
+    desenharBotoesDaVez(G, me);
   }
-  const desarmarPedidos = () => { armados.clear(); }; // partida nova: começa sem pedido armado
+
+  /* ---- Ações próprias dos poderes (Mods.botoesNaVez) ---------------------------------------
+     Na sua vez (e na preparação): um botão no menu ⋯ por ação; com naMao, também no lugar da
+     mão vazia. Na 1ª vez que um aparece na partida, um aviso diz onde está. Tocar percorre os
+     passos de escolha do poder (a escolha rápida, abrirEscolha) e envia a ação. */
+  const avisados = new Set();
+  function desenharBotoesDaVez(G, me) {
+    document.querySelectorAll('[id^="btn-esc-vez-"], .esc-na-mao').forEach(b => b.remove());
+    if (!me || G.players.find(p => p.id === myPlayerId) !== me) return;
+    const vez = (G.phase === 'SWAP' && !me.readySwap) || (G.phase === 'PLAY' && G.players[G.turnIdx] === me);
+    const lista = vez ? Mods.botoesNaVez(G, me) : [];
+    const menu = document.getElementById('game-menu');
+    const mao = document.querySelector('#player-zone .hand-layer');
+    lista.forEach(b => {
+      if (menu) menu.prepend(el('button', { id: 'btn-esc-vez-' + b.id, class: 'menu-item', type: 'button', on: { click: () => { menu.hidden = true; usarBotao(b.id); } } }, icone('i-hand'), el('span', {}, b.txt)));
+      if (b.naMao && mao && !me.hand.length) mao.prepend(botao(b.txt, () => usarBotao(b.id), 'btn btn-secondary esc-na-mao', 'i-plus')); // como a faixa de efeitos: fora do que a mesa redesenha
+      if (!avisados.has(b.id) && !b.naMao) { avisados.add(b.id); showInfoToast(`${b.txt}: toque em ⋯ para usar.`); }
+    });
+  }
+  function usarBotao(id) {
+    const me = G && G.players.find(p => p.id === myPlayerId);
+    const b = me && Mods.botoesNaVez(G, me).find(x => x.id === id);
+    if (!b) return;
+    const acao = { ...b.acao };
+    const passos = b.passos || [];
+    const passo = (k) => {
+      if (k >= passos.length) { sendOrExecuteAction(acao); return; }
+      abrirEscolha(passos[k].titulo, passos[k].opcoes.map(o => ({ txt: o.txt, acao: o.campos })), (campos) => { Object.assign(acao, campos); passo(k + 1); });
+    };
+    passo(0);
+  }
+  const desarmarPedidos = () => { armados.clear(); avisados.clear(); }; // partida nova: sem pedido armado e com os avisos de novo
   function armar(id) {
     const me = G && G.players.find(p => p.id === myPlayerId);
     const p = me && Mods.pedidosNoMenu(me).find(x => x.id === id);
@@ -175,5 +223,5 @@
     box.querySelector('button').focus();
   }
 
-  Object.assign(window.EscUI, { desarmarPedidos, estadosDoAssento, desenharMeusEstados, limparMeusEstados, aposDesenhar, opcoesJogada, aoPegarMonte, virarFechada, abrirEscolha });
+  Object.assign(window.EscUI, { desarmarPedidos, estadosDoAssento, cartasQueVejo, desenharMeusEstados, limparMeusEstados, aposDesenhar, opcoesJogada, aoPegarMonte, virarFechada, abrirEscolha });
 })();

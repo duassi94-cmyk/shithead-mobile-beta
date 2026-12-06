@@ -28,6 +28,8 @@
     let hostAway = false;
     const HOST_AWAY_MS = 6000; // o host avisa a cada 2,5 s
     const TURN_ACTIONS = ['PLAY_CARDS', 'PICKUP_PILE', 'PLAY_BLIND', 'PASS_TURN'];
+    // Todas as ações que o motor conhece; outra é ação própria de um poder da Escalada (Core.apply → gancho acaoDoPoder)
+    const ACOES_DO_MOTOR = [...TURN_ACTIONS, 'SWAP_CARDS', 'READY_SWAP', 'READY_AUTO', 'UNREADY_RETURN', 'SPEED_TAP', 'SPEED_WIN'];
     function guestBusyText() {
       if (isHost || !G) return '';
       if (hostAway) return 'O host saiu do jogo por um instante. Aguarde ele voltar...';

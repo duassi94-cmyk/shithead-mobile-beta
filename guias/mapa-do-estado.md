@@ -20,6 +20,7 @@ valor pode mudar. **Sessão** (papel do aparelho): só as transições de `Sessa
 | `hostAway` | jogo/00-estado | jogo/31-rede-host | jogo/20-placar, jogo/32-rede-sala |
 | `HOST_AWAY_MS` (const) | jogo/00-estado | — | jogo/31-rede-host |
 | `TURN_ACTIONS` (const) | jogo/00-estado | — | jogo/32-rede-sala, jogo/40-partida |
+| `ACOES_DO_MOTOR` (const) | jogo/00-estado | — | jogo/40-partida |
 | `aiTimeout` | jogo/00-estado | jogo/40-partida | jogo/32-rede-sala, jogo/70-tutorial, jogo/90-eventos |
 | `speedLock` | jogo/00-estado | jogo/40-partida | — |
 | `toastTimer` | jogo/00-estado | — | — |

@@ -4,7 +4,7 @@
    o que cada bot copiou) e o glossário dos estados. Aparece na tela da run ("Como funciona
    cada poder") e na aba Poderes da partida. Onde mexer: como os poderes são listados. */
 (() => {
-  const { ROMANO, NAIPES, limpo, el, anexar, maiuscula } = window.EscUI;
+  const { ROMANO, NAIPES, limpo, el, anexar, maiuscula, itemDaBuild } = window.EscUI;
   /* ---- Poderes explicados: na tela da run ("Como funciona cada poder") e na aba Poderes
      da mesa. Cada um com o texto completo do nível atual e para que serve. ------------- */
   function itemPoder(titulo, texto, explica, cls = '') {
@@ -22,10 +22,16 @@
     const mel = Object.keys(r.build).map(id => {
       const d = Mods.porId(id);
       const n = Math.min(3, efetivo[id] || r.build[id]);
+      const it = itemDaBuild(id, n);
+      // Lendário e Duo: sem nível (ficam no topo do "por força"); Duo no grupo próprio do "por naipe"
+      if (d.familia === 'lendario' || d.familia === 'duo') {
+        return { id, naipe: d.familia === 'duo' ? 'duo' : d.naipe, n: 4, nome: d.nome,
+          li: itemPoder(`${it.naipe} ${d.nome} (${d.familia === 'duo' ? 'Duo' : 'Lendário'})`, it.texto, Mods.explicacao(id), 'rar-' + it.rar) };
+      }
       // Catalisador: os efeitos "X vezes por partida" ganham +1 uso (o que já é sempre não ganha)
       const usoExtra = Mods.ganhaUsoExtra(r.reliquias, id, n);
       return { id, naipe: d.naipe, n, nome: d.nome,
-        li: itemPoder(`${d.naipe} ${d.nome} ${ROMANO[n]}` + (n > r.build[id] ? ' (elevada por relíquia)' : ''), Mods.textoNivel(id, n) + (usoExtra ? ' O Catalisador dá +1 uso.' : ''), Mods.explicacao(id), 'rar-' + ['', 'comum', 'incomum', 'raro'][n]) };
+        li: itemPoder(`${d.naipe} ${it.rotulo}` + (n > r.build[id] ? ' (elevada por relíquia)' : ''), it.texto + (usoExtra ? ' O Catalisador dá +1 uso.' : ''), Mods.explicacao(id), 'rar-' + it.rar) };
     });
     const rel = r.reliquias.map(id => {
       const d = Mods.porId(id);
@@ -52,6 +58,8 @@
         if (mit.length) grupos.push(grupoPoderes('Relíquias míticas', null, mit));
         if (epi.length) grupos.push(grupoPoderes('Relíquias épicas', null, epi));
         const ordNaipe = (x) => NAIPES.findIndex(nn => nn[0] === x.naipe);
+        const esp = mel.filter(x => x.n === 4).sort(nomeOrd);
+        if (esp.length) grupos.push(grupoPoderes('Lendários e Duos', null, esp));
         [3, 2, 1].forEach(n => {
           const it = mel.filter(x => x.n === n).sort((a, b) => ordNaipe(a) - ordNaipe(b) || nomeOrd(a, b));
           if (it.length) grupos.push(grupoPoderes(`Nível ${ROMANO[n]}`, it.length === 1 ? '1 melhoria' : `${it.length} melhorias`, it));
@@ -62,6 +70,8 @@
           if (!it.length) return;
           grupos.push(grupoPoderes(`${nn} ${nome} · ${tema}`, r.reliquias.includes(Mods.talismaDoNaipe(nn)) ? 'Talismã: +1 nível' : null, it));
         });
+        const duos = mel.filter(x => x.naipe === 'duo').sort(nomeOrd);
+        if (duos.length) grupos.push(grupoPoderes('Duos · dois naipes', null, duos));
         if (rel.length) grupos.push(grupoPoderes('Relíquias', null, rel.sort((a, b) => (b.mitico - a.mitico) || nomeOrd(a, b))));
       }
       lista.replaceChildren(...grupos);
@@ -85,6 +95,7 @@
       if (me.escudos) anexar(agora, itemPoder(`Escudos: ${me.escudos}`, Mods.explicacao('escudo')));
       Object.keys(me.estados || {}).forEach(id => { const d = Mods.porId(id); if (d) anexar(agora, itemPoder(`Você está ${d.nome}`, Mods.explicacao(id))); });
       if (G.boss) { const b = Mods.porId(G.boss.id); anexar(agora, itemPoder(`Boss: ${b.nome}`, b.regra, 'Para vencer, escape antes dele.')); }
+      G.players.forEach(p => { const v = window.EscUI.cartasQueVejo(p); if (v.length) anexar(agora, itemPoder(`${p.name} mostra`, v.map(c => Mods.nomeCarta(c)).join(', ') + '.')); });
       const m = Escalada.montarPartida(r, { euId: myPlayerId });
       m.slots.filter(sl => sl.type === 'bot').forEach(sl => {
         const j = m.escalada.jogadores[sl.id] || {};

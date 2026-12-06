@@ -50,7 +50,7 @@ window.Replay = (() => {
       case 'PLAY_CARDS': return { type, handIds: d.h || [], openIds: d.o || [] };
       case 'SWAP_CARDS': return { type, handId: d.h, openId: d.o };
       case 'PLAY_BLIND': return { type, cardId: d.c };
-      default: return { type };
+      default: return { type, ...(d.a || {}) }; // recolher com opções e ações dos poderes da Escalada
     }
   }
 

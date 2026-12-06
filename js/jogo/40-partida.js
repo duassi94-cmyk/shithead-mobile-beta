@@ -190,7 +190,10 @@
         case 'SWAP_CARDS': return { h: a.handId, o: a.openId };
         case 'PLAY_BLIND': return { c: a.cardId };
         case 'SPEED_WIN': return { i: a.idx };
-        default: return null;
+        default: { // as demais (recolher com opções, ações dos poderes da Escalada): os campos da ação
+          const { type, fromRect, tc, byTimer, ...campos } = a;
+          return Object.keys(campos).length ? { a: campos } : null;
+        }
       }
     }
     function recordReplayAction(playerId, action) {
@@ -452,7 +455,7 @@
         return false;
       }
 
-      if (openChosen.length > 0 && G.deck.length > 0) {
+      if (openChosen.length > 0 && G.deck.length > 0 && !Ganchos.de(G).mesaCedo(G, me)) { // Atalho: a mesa antes do baralho acabar
         showInvalidWarning('Ainda há cartas no baralho: as cartas da mesa só valem depois que ele acabar!');
         return false;
       }
@@ -502,8 +505,10 @@
       const pIdx = G.players.findIndex(p => p.id === playerId);
       if (pIdx === -1) return;
       const t = action.type;
-      const plausible = (G.phase === 'SWAP' && (t === 'SWAP_CARDS' || t === 'READY_SWAP')) ||
-        (G.phase === 'PLAY' && pIdx === G.turnIdx && (t === 'PLAY_CARDS' || t === 'PICKUP_PILE' || t === 'PLAY_BLIND' || t === 'PASS_TURN'));
+      // Ação própria de um poder da Escalada (Troca Ousada, Mão do Ladrão, Atalho): tipo fora dos do motor
+      const doPoder = !!G.escalada && !ACOES_DO_MOTOR.includes(t);
+      const plausible = (G.phase === 'SWAP' && (t === 'SWAP_CARDS' || t === 'READY_SWAP' || doPoder)) ||
+        (G.phase === 'PLAY' && pIdx === G.turnIdx && (TURN_ACTIONS.includes(t) || doPoder));
       if (plausible) recordReplayAction(playerId, action);
       applyPlayerAction(playerId, action);
       if (plausible) recordReplayCheck();

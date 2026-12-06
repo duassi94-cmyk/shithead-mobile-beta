@@ -59,9 +59,11 @@ self.Cenas = (() => {
     if (!G || G.mode !== 'escalada') throw new Error('a partida da Escalada não começou');
     return G;
   }
-  function gravarRun({ partida = 1, build = {}, reliquias = [], oferta = false } = {}) {
-    let run = { ...Escalada.novaRun({ modo: 'trilha', estilo: 'casa', regras: { ...CASA }, semente: SEMENTE, agora: 0 }), partida, build, reliquias };
-    if (oferta) run = { ...run, oferta: Escalada.sortearOferta(run) };
+  // modo: o perfil que a run usa (a Encosta ainda não abre sozinha: aqui é só a prévia da B1);
+  // oferta: true sorteia, um objeto põe aquela oferta
+  function gravarRun({ partida = 1, build = {}, reliquias = [], oferta = false, modo = 'trilha' } = {}) {
+    let run = { ...Escalada.novaRun({ modo: 'trilha', estilo: 'casa', regras: { ...CASA }, semente: SEMENTE, agora: 0 }), partida, build, reliquias, modo };
+    if (oferta) run = { ...run, oferta: oferta === true ? Escalada.sortearOferta(run) : oferta };
     Store.set(Escalada.chaveRun('trilha'), JSON.stringify(run));
     return run;
   }
@@ -297,9 +299,71 @@ self.Cenas = (() => {
 
   cena('arvores', 'Escalada: árvores de poderes abertas no início da run (convite opcional), com 2 melhorias na build',
     () => { limpar(); gravarRun({ build: { eco: 2, nove_ardente: 1 } }); showView('run'); EscaladaTela.render('run'); $('.esc-ver-arvores').click(); },
-    [['visivel', '#esc-arvores .esc-folha'], ['toque', '.esc-folha-fechar'], ['estado', () => $$('.esc-arvore').length === 4, 'não mostrou as 4 árvores'],
+    [['visivel', '#esc-arvores .esc-folha'], ['toque', '.esc-folha-fechar'], ['estado', () => $$('.esc-arvore').length === 5 && $$('.esc-arvore-duos').length === 1, 'não mostrou as 4 árvores e os Duos'],
       ['estado', () => $$('.esc-arvore-item.tem').length === 2, 'não marcou as 2 melhorias que você tem'],
       ['dentroDe', '.esc-arvore', '.esc-folha', 2]]);
+
+  /* ---- B1: árvores completas (Modo II em diante; a Encosta só abre na B3, então as cenas
+     usam o perfil dela numa run de teste) ---------------------------------------------- */
+  const OFERTA_B1 = { partida: 4, opcoes: [
+    { id: 'atalho', naipe: '♠', nivel: 1, evoluir: 0, especial: true, raridade: 'lendario' },
+    { id: 'brasa_protetora', naipe: '♠', nivel: 1, evoluir: 0, especial: true, raridade: 'duo' },
+    { id: 'cinzas', naipe: '♠', nivel: 2, evoluir: 0, raridade: 'incomum' }] };
+  cena('oferta-lendario', 'Escalada (B1): oferta com um Lendário, um Duo e uma do andar 2; os especiais mostram os pré-requisitos cumpridos',
+    () => { limpar(); gravarRun({ modo: 'encosta', build: { mao_enxuta: 1, nove_ardente: 1, coracao_quente: 1 }, oferta: OFERTA_B1 }); showView('run'); EscaladaTela.render('run'); },
+    [['visivel', '.esc-oferta.rar-duo'], ['toque', '.esc-oferta'], ['visivel', '.esc-confirmar'],
+      ['estado', () => $$('.esc-oferta-req').length > 0 && $$('.esc-oferta-req').length === $$('.esc-oferta.rar-lendario').length + $$('.esc-oferta.rar-duo').length, 'os especiais não mostram os pré-requisitos'],
+      ['estado', () => /Duos/.test($('.esc-build') ? $('.esc-build').textContent : '') === false, 'mostrou linha de Duos sem Duo na build']]);
+
+  cena('arvores-encosta', 'Escalada (B1): árvores no perfil da Encosta, com afinidade, Duos, Lendário na build e itens trancados',
+    () => {
+      limpar();
+      gravarRun({ modo: 'encosta', build: { nove_ardente: 2, trinca_fatal: 1, mao_enxuta: 1, atalho: 1, coracao_quente: 1, brasa_protetora: 1 } });
+      showView('run'); EscaladaTela.render('run'); $('.esc-ver-arvores').click();
+    },
+    [['visivel', '#esc-arvores .esc-folha'], ['toque', '.esc-folha-fechar'],
+      ['estado', () => $$('.esc-afinidade').length === 4, 'não mostrou a afinidade dos 4 naipes'],
+      ['estado', () => $$('.esc-afinidade span.ativa').length >= 1, 'a afinidade de ♠ (4 com o Duo) não aparece ativa'],
+      ['estado', () => $$('.esc-arvore-duos .esc-arvore-item').length === 6, 'não listou os 6 Duos'],
+      ['estado', () => $$('.esc-arvore-item.trancado').length > 0 && !$('.esc-arvore-trancado'), 'sem item trancado, ou ainda há andar inteiro trancado'],
+      ['dentroDe', '.esc-arvore', '.esc-folha', 2]]);
+
+  cena('mesa-atalho', 'Escalada (B1): Atalho com a mão vazia e baralho. Comprar no lugar da mão, e as abertas valem',
+    () => {
+      mesaEscalada({ build: { atalho: 1 } }); suaVez();
+      const me = eu(); me.hand.length = 0; me.open = [carta(9, '9', '♥'), carta(12, 'Q', '♣')];
+      renderGame();
+    },
+    [['visivel', '.esc-na-mao'], ['toque', '.esc-na-mao'],
+      ['estado', () => Ganchos.de(G).mesaCedo(G, eu()) && G.deck.length > 0, 'as abertas não valem com baralho'],
+      ['estado', () => { $('.esc-na-mao').click(); return eu().hand.length === 3 && G.players[G.turnIdx] === eu(); }, 'Comprar não completou a mão, ou passou a vez']]);
+
+  const clicarEscolha = (i = 0) => { const b = $$('#esc-escolha button')[i]; if (b) b.click(); return !!b; };
+  cena('mesa-ladrao', 'Escalada (B1): Mão do Ladrão no menu ⋯, com os 2 passos (pegar e dar)',
+    () => {
+      mesaEscalada({ build: { mao_do_ladrao: 2 } }); suaVez();
+      const bot = G.players.find(p => p !== eu()); bot.open = [carta(10, '10', '♦'), carta(5, '5', '♣')];
+      renderGame();
+    },
+    [['estado', () => !!$('#btn-esc-vez-mao_do_ladrao'), 'o botão não está no menu ⋯'],
+      ['estado', () => { $('#btn-esc-vez-mao_do_ladrao').click(); return !!$('#esc-escolha'); }, 'tocar não abriu a escolha'],
+      ['toque', '#esc-escolha button'],
+      ['estado', () => { const antes = eu().hand.length; return clicarEscolha(0) && clicarEscolha(0) && eu().hand.length === antes && eu().hand.some(c => c.val === 10) && G.players[G.turnIdx] === eu(); }, 'a troca não pegou o 10, ou passou a vez']]);
+
+  cena('troca-ousada', 'Escalada (B1): Troca Ousada na preparação, pelo menu ⋯ (qual carta da mão, qual fechada)',
+    () => { mesaEscalada({ build: { troca_ousada: 2 } }); eu().readySwap = false; renderGame(); },
+    [['estado', () => G.phase === 'SWAP' && !!$('#btn-esc-vez-troca_ousada'), 'o botão não está no menu ⋯ na preparação'],
+      ['estado', () => { $('#btn-esc-vez-troca_ousada').click(); return clicarEscolha(0) && clicarEscolha(1) && eu().closed[1].espiada; }, 'a carta da mão não foi para a 2ª fechada']]);
+
+  cena('mesa-vulneravel', 'Escalada (B1): bot Gelado e Desfalcado (Vulnerável) mostrando 2 cartas (Interrogatório II) no assento',
+    () => {
+      mesaEscalada({ build: { interrogatorio: 2 } }); suaVez(); G.vulneravel = true;
+      const bot = G.players.find(p => p !== eu());
+      Mods.aplicarEstado(G, bot, 'gelado', {}, null); Mods.aplicarEstado(G, bot, 'desfalcado', {}, null);
+      renderGame();
+    },
+    [['visivel', '.seat .estado-vulneravel'], ['visivel', '.seat .estado-mostra'],
+      ['dentroDe', '.seat .estado-pill', '.seat', 2]]);
 
   cena('oferta-primeira', 'Escalada: a 1ª oferta, sem melhorias ainda (relato de 2026-12-02: aparecia "nullnull")',
     () => { limpar(); gravarRun({ oferta: true }); showView('run'); EscaladaTela.render('run'); },

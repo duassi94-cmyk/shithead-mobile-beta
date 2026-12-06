@@ -66,7 +66,7 @@ const TOKENS = [
   ['--tv-success', 'Pronto'], ['--tv-cold', 'Frio (7)'], ['--tv-fire', 'Fogo (10)'],
   ['--tv-card-red', 'Carta vermelha'], ['--tv-suit-d', 'Ouros (4 cores)'], ['--tv-suit-c', 'Paus (4 cores)'],
   ['--tv-rare-common', 'Comum'], ['--tv-rare-uncommon', 'Incomum'], ['--tv-rare-rare', 'Raro'],
-  ['--tv-rare-epic', 'Épico'], ['--tv-rare-legendary', 'Lendário']
+  ['--tv-rare-epic', 'Épico'], ['--tv-rare-mythic', 'Mítico'], ['--tv-rare-legendary', 'Lendário'], ['--tv-rare-duo', 'Duo']
 ];
 const css = (name) => getComputedStyle(root).getPropertyValue(name).trim();
 function parse(c) {

@@ -7,7 +7,7 @@
    motor e da tela serve aos três. Um modo fica jogável sozinho (implementado) quando todo
    valor que o perfil pede já existe no código (lista "feitos" de cada sistema).
    Onde mexer:
-   - um sistema novo pronto (ex.: os Duos na B1): ponha o valor em "feitos" do sistema e diga em
+   - um sistema novo pronto (ex.: as portas na B2): ponha o valor em "feitos" do sistema e diga em
      "onde" o arquivo que o lê. Quando o último sistema da Encosta ficar pronto, ela abre;
    - um sistema que ainda não existe na tabela: uma linha em SISTEMAS e o valor em cada perfil.
    tests/node/modos.mjs confere que os perfis estão completos, que os valores existem e que
@@ -17,11 +17,11 @@
    Valor de lista (andares): cada item precisa estar em "feitos". */
 const SISTEMAS = Object.freeze({
   escolhaDeMesa: { nome: 'Caminho: em sequência, portas ou mapa', secao: '4.0 e 4.1', valores: ['nenhuma', 'portas', 'mapa'], feitos: ['nenhuma'], onde: 'run.js (resultado: a próxima partida)' },
-  andares: { nome: 'Andares de melhorias', secao: '5', valores: [1, 2], feitos: [1], onde: 'run/ofertas.js (elegiveis)' },
-  lendarios: { nome: 'Lendários', secao: '5', valores: [false, true], feitos: [false], onde: 'run/ofertas.js' },
-  duos: { nome: 'Duos', secao: '6', valores: [false, true], feitos: [false], onde: 'run/ofertas.js' },
-  vulneravel: { nome: 'Vulnerável (2 estados ou mais)', secao: '3.2', valores: [false, true], feitos: [false], onde: 'estados.js' },
-  afinidade: { nome: 'Afinidade', secao: '3.4', valores: [false, true], feitos: [false], onde: 'efeitos.js' },
+  andares: { nome: 'Andares de melhorias', secao: '5', valores: [1, 2], feitos: [1, 2], onde: 'run/ofertas.js (elegiveis)' },
+  lendarios: { nome: 'Lendários', secao: '5', valores: [false, true], feitos: [false, true], onde: 'run/ofertas.js' },
+  duos: { nome: 'Duos', secao: '6', valores: [false, true], feitos: [false, true], onde: 'run/ofertas.js' },
+  vulneravel: { nome: 'Vulnerável (2 estados ou mais)', secao: '3.2', valores: [false, true], feitos: [false, true], onde: 'run.js (montarPartida)' },
+  afinidade: { nome: 'Afinidade', secao: '3.4', valores: [false, true], feitos: [false, true], onde: 'run/build.js' },
   apostadores: { nome: 'Apostadores', secao: '7', valores: [false, true], feitos: [false], onde: 'run.js (novaRun)' },
   intencao: { nome: 'Bosses: intenção com contagem', secao: '8.3', valores: [false, true], feitos: [false], onde: 'bosses.js' },
   faseDois: { nome: 'Bosses: 2ª fase e máscaras', secao: '8.3', valores: [false, true], feitos: [false], onde: 'bosses.js' },

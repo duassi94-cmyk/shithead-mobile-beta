@@ -455,7 +455,7 @@
         a11y: spectator ? null : { label: spokenOf(card, sourceType, cls, n), pressed: sourceType === 'closed' ? null : cls.includes('selected') },
         bind: (el) => bindCard(el, { card, sourceType, me, isMyTurn, off: spectator })
       });
-      const tablePlayable = isMyTurn && me.hand.length === 0 && G.deck.length === 0;
+      const tablePlayable = isMyTurn && me.hand.length === 0 && (G.deck.length === 0 || Ganchos.de(G).mesaCedo(G, me)); // Atalho: antes do baralho acabar
       // Cada carta fica na sua pilha até sair da mesa (jogar uma não faz as outras pularem de lugar)
       const closedAt = lugaresFixos(me.closed, 'c'), openAt = lugaresFixos(me.open, 'o');
       Mesa.table(document.getElementById('my-table-cards'), [0, 1, 2].map(i => {
@@ -635,7 +635,7 @@
     }
 
     function toggleSelectOpenCard(me, card, domEl) {
-      if (G.deck.length > 0) {
+      if (G.deck.length > 0 && !Ganchos.de(G).mesaCedo(G, me)) { // Atalho: a mesa antes do baralho acabar
         showInvalidWarning('Ainda há cartas no baralho: as cartas da mesa só valem depois que ele acabar!', domEl);
         return;
       }

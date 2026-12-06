@@ -121,7 +121,7 @@ const ATALHO = {
     // IA: sem jogada na mesa, compra (em vez de recolher)
     iaSemJogada: (state, bot) => (maoVaziaComBaralho(state, bot) ? { type: 'ATALHO_COMPRAR' } : null),
     // Tela: o botão Comprar na sua vez, com a mão vazia
-    botoesNaVez: (state, p) => (maoVaziaComBaralho(state, p) ? [{ id: 'atalho', txt: BOTOES.atalhoComprar, acao: { type: 'ATALHO_COMPRAR' } }] : [])
+    botoesNaVez: (state, p) => (state.phase === 'PLAY' && maoVaziaComBaralho(state, p) ? [{ id: 'atalho', txt: BOTOES.atalhoComprar, acao: { type: 'ATALHO_COMPRAR' }, naMao: true }] : [])
   }
 };
 

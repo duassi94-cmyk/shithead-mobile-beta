@@ -11,6 +11,7 @@
   --esc-epico: var(--tv-rare-epic, #b98ae0);
   --esc-mitico: var(--tv-rare-mythic, #e8664a);
   --esc-lendario: var(--tv-rare-legendary, #f0b44c);
+  --esc-duo: var(--tv-rare-duo, #e98cc1);
   --esc-texto: var(--tv-cream, #f3ead7);
   --esc-fraco: var(--tv-cream-dim, #c9bda4);
   --esc-fundo: var(--tv-surface-2, rgba(255, 255, 255, 0.06));
@@ -57,6 +58,7 @@
 .esc-build { display: flex; flex-direction: column; gap: 6px; }
 .esc-naipe { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .esc-naipe-sym { width: 20px; text-align: center; font-size: 18px; }
+.esc-naipe-sym.esc-naipe-duo { width: auto; font-size: 12px; font-weight: 700; color: var(--esc-duo); }
 .esc-item {
   font-size: 12px; padding: 3px 8px; border-radius: 999px;
   border: 1px solid var(--rar, var(--esc-borda)); color: var(--esc-texto); background: var(--esc-fundo);
@@ -69,6 +71,7 @@
 .rar-epico { --rar: var(--esc-epico); }
 .rar-mitico { --rar: var(--esc-mitico); }
 .rar-lendario { --rar: var(--esc-lendario); }
+.rar-duo { --rar: var(--esc-duo); }
 
 .esc-ofertas { display: grid; gap: 10px; }
 .esc-oferta {
@@ -127,6 +130,10 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
 .estado-pill .ico { width: 12px; height: 12px; }
 .estado-pill b { font-size: 11px; font-variant-numeric: tabular-nums; }
 .estado-gelado { color: #9fd8ff; }
+/* B1: Vulnerável (2 estados ou mais) e as cartas que um poder mostra (Interrogatório), numa linha só */
+.estado-vulneravel { color: #ffb4a8; }
+.estado-mostra { color: var(--esc-ouro); white-space: nowrap; }
+.estado-mostra b { letter-spacing: -0.02em; }
 .estado-marcado { color: #ff9c7a; }
 .estado-desfalcado { color: #e6d28a; }
 .estado-sobrecarregado { color: #c6b3ff; }
@@ -188,6 +195,15 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
 .esc-arvore-item { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; border-left: 3px solid var(--esc-borda); background: rgba(0, 0, 0, 0.18); }
 .esc-arvore-item.tem { border-left-color: var(--esc-ouro); }
 .esc-arvore-item.fora { opacity: 0.6; }
+.esc-arvore-item.trancado { opacity: 0.75; }
+.esc-arvore-item.rar-lendario, .esc-arvore-item.rar-duo { border-left-color: var(--rar); }
+.esc-arvore-precisa { display: flex; align-items: center; gap: 4px; }
+.esc-arvore-precisa .ico { width: 12px; height: 12px; flex: 0 0 auto; }
+.esc-afinidade { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.18); font-size: 12px; line-height: 1.35; color: var(--esc-fraco); }
+.esc-afinidade b { color: var(--esc-texto); font-size: 12px; }
+.esc-afinidade span { display: flex; align-items: flex-start; gap: 4px; }
+.esc-afinidade span.ativa { color: var(--esc-ouro); }
+.esc-afinidade .ico { width: 12px; height: 12px; flex: 0 0 auto; margin-top: 2px; }
 .esc-arvore-nome { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .esc-arvore-nome b { font-size: 14px; }
 .esc-arvore-item span { font-size: 13px; line-height: 1.35; }
@@ -200,6 +216,8 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
 
 /* ---- Poderes explicados (tela da run e aba Poderes da mesa) ------------------- */
 .esc-oferta-exp { font-size: 12px; line-height: 1.35; color: var(--esc-fraco); }
+.esc-oferta-req { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 1.35; color: var(--rar, var(--esc-fraco)); }
+.esc-oferta-req .ico { width: 14px; height: 14px; flex: 0 0 auto; margin-top: 1px; }
 /* Evolução: o que muda em destaque e o antes/depois */
 .esc-oferta-muda {
   display: flex; align-items: flex-start; gap: 6px; padding: 6px 8px; border-radius: 8px;
@@ -287,3 +305,6 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
   #screen-game .meus-estados.varios .meu-estado:not(.estado-escudo) .meu-estado-pill b { display: none; }
   #screen-game .meus-estados.varios .meu-estado:not(.estado-escudo) .meu-estado-pill { padding: 0 8px; }
 }
+
+/* B1: ação de um poder no lugar da mão vazia (Atalho: Comprar); toque de 44 px */
+#screen-game .esc-na-mao { min-height: 44px; width: 100%; }

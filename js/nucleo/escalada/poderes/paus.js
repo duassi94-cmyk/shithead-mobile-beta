@@ -139,9 +139,21 @@ const MAO_DO_LADRAO = {
       if (!melhor || peso(melhor.c, r, bot, state) - peso(pior, r, bot, state) < 40) return null;
       return { type: 'THIEF_SWAP', handId: pior.id, alvoId: melhor.o.id, openId: melhor.c.id };
     },
-    // Tela: o botão na sua vez (a escolha das cartas é feita na mesa: js/escalada-ui/mesa.js)
-    botoesNaVez: (state, p) => (podeRoubar(state, p) && p.hand.length && outros(state, p).some(o => o.open.length || (nivel(p, 'mao_do_ladrao') === 3 && o.hand.length))
-      ? [{ id: 'mao_do_ladrao', txt: BOTOES.maoDoLadrao, acao: { type: 'THIEF_SWAP' }, escolher: true }] : [])
+    // Tela: o botão na sua vez, com os 2 passos (pegar qual carta, dar qual carta)
+    botoesNaVez(state, p) {
+      if (!podeRoubar(state, p) || !p.hand.length) return [];
+      const cego = nivel(p, 'mao_do_ladrao') === 3;
+      const pegar = [];
+      outros(state, p).forEach(o => {
+        o.open.forEach(c => pegar.push({ txt: BOTOES.ladraoDaMesa(c, o), campos: { alvoId: o.id, openId: c.id } }));
+        // às cegas: a posição é sorteada aqui, na tela (a ação leva a posição; o motor não sorteia)
+        if (cego && o.hand.length) pegar.push({ txt: BOTOES.ladraoCego(o), campos: { alvoId: o.id, cego: true, maoIdx: Math.floor(Math.random() * o.hand.length) } });
+      });
+      if (!pegar.length) return [];
+      const dar = p.hand.slice().sort((a, b) => a.val - b.val).map(c => ({ txt: BOTOES.cartaDaMao(c), campos: { handId: c.id } }));
+      return [{ id: 'mao_do_ladrao', txt: BOTOES.maoDoLadrao, acao: { type: 'THIEF_SWAP' },
+        passos: [{ titulo: BOTOES.ladraoPegar, opcoes: pegar }, { titulo: BOTOES.ladraoDar, opcoes: dar }] }];
+    }
   }
 };
 

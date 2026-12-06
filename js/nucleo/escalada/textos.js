@@ -103,18 +103,19 @@ const AJUDA = {
     explica: 'Adversários Gelados ou Desfalcados mostram cartas da mão para você.',
     niveis: ['Adversários Gelados ou Desfalcados mostram 1 carta da mão para você.', 'Adversários Gelados ou Desfalcados mostram 2 cartas da mão para você.', 'Adversários Gelados ou Desfalcados mostram a mão inteira para você.']
   },
-  // Lendários (sem nível)
-  atalho: { explica: 'Com a mão vazia e ainda havendo baralho, você pode jogar as suas abertas da mesa antes de comprar (o botão Comprar completa a mão quando você quiser).' },
-  coracao_de_pedra: { explica: 'Você nunca leva mais de 5 cartas ao recolher o monte: as que passarem disso são queimadas.' },
-  fortuna: { explica: 'Com 5 cartas ou mais na mão no começo da vez, você pode fazer duas jogadas seguidas: a segunda de outro valor. A segunda é opcional (Passar a vez).' },
-  inverno: { explica: 'Todos os adversários começam a partida Gelados, e o 7 de qualquer jogador obedece ao seu Sete Afiado.' },
-  // Duos (sem nível)
-  fornalha: { explica: 'Quando você queima o monte, queima junto a carta mais baixa da sua mão (as 2 mais baixas se a mão tiver 5 ou mais).' },
-  brasa_protetora: { explica: 'Cada queima sua dá 1 escudo (até 3).' },
-  choque_termico: { explica: 'Quando um adversário Vulnerável (2 estados ou mais) recolhe o monte, você queima as 2 cartas mais baixas da sua mão.' },
-  cofre: { explica: 'Quando você recolhe 8 cartas ou mais, as recolhidas abaixo de 7 são queimadas.' },
-  vinganca: { explica: 'Quando você recolhe o monte, quem jogou a carta de cima fica Gelado e Desfalcado.' },
-  pagar_em_dobro: { explica: 'Com 5 cartas ou mais na mão, cada jogada sua deixa o próximo Sobrecarregado (somando até 3 cartas a mais), e adversários Sobrecarregados e Desfalcados ao mesmo tempo perdem a próxima vez.' },
+  // Lendários (sem nível): o efeito vem do catálogo; aqui, para que serve e como usar
+  atalho: { explica: 'Mão pequena vira saída rápida: com a mão vazia, jogue as abertas da mesa. Quando quiser, o botão Comprar completa a mão.' },
+  coracao_de_pedra: { explica: 'Recolher deixa de ser um desastre: nenhum monte enche a sua mão.' },
+  fortuna: { explica: 'Mão cheia vira velocidade: duas jogadas numa vez só. A segunda é opcional (Passar a vez).' },
+  inverno: { explica: 'A mesa inteira presa: os adversários começam só com 1 carta por jogada, e todo 7 fica mais difícil de responder.' },
+  // Duos (sem nível): o efeito vem do catálogo; aqui, para que serve
+  fornalha: { explica: 'Cada queima também esvazia a sua mão: as mais baixas vão embora.',
+    niveis: ['Quando você queima o monte, a carta mais baixa da sua mão também é queimada (as 2 mais baixas se a mão tiver 5 ou mais).'] }, // a escolha é automática (B1)
+  brasa_protetora: { explica: 'Quem queima muito nunca fica sem escudo para o próximo monte.' },
+  choque_termico: { explica: 'Premia empilhar estados num adversário: quando ele recolhe, você se livra de cartas.' },
+  cofre: { explica: 'Os montes grandes perdem as cartas baixas: você leva só o que presta.' },
+  vinganca: { explica: 'Quem faz você recolher paga com a próxima vez dele.' },
+  pagar_em_dobro: { explica: 'Mão cheia afoga os adversários, e quem fica Sobrecarregado e Desfalcado perde a vez.' },
   // Estados e escudo
   vulneravel: { explica: 'Com 2 estados ou mais ao mesmo tempo, o jogador fica Vulnerável: alguns Duos e Lendários só agem contra Vulneráveis.' },
   marcado: { explica: 'Se recolher o monte enquanto Marcado, quem marcou queima a carta mais baixa da própria mão. Dura até recolher ou até o monte ser queimado 2 vezes.' },
@@ -154,11 +155,23 @@ const MUDA = {
 const textoMuda = (id, de, para) => (MUDA[id] && MUDA[id][`${de}${para}`]) || '';
 
 // Texto completo do nível n (1 a 3) de uma melhoria; para os outros itens, o efeito do registro
+// (do Lendário sai o "Precisa de...", que fica em textoRequisitos)
+const PRECISA_NO_TEXTO = /\s*\*?Precisa de [^*]*\*?\s*$/;
 function textoNivel(id, n) {
   const a = AJUDA[id];
   if (a && a.niveis && a.niveis[n - 1]) return a.niveis[n - 1];
   const x = POR_ID.get(id);
-  return x ? (x.niveis ? x.niveis[Math.max(0, n - 1)] : x.efeito || '') : '';
+  if (!x) return '';
+  if (x.familia === 'lendario') return x.niveis[0].replace(PRECISA_NO_TEXTO, '');
+  return x.niveis ? x.niveis[Math.max(0, n - 1)] : x.efeito || '';
+}
+// O que um Lendário ou Duo pede, como a spec escreve ("Precisa de Mão Enxuta + ..."); '' para os outros
+function textoRequisitos(id) {
+  const x = POR_ID.get(id);
+  if (!x) return '';
+  if (x.familia === 'duo') return `Precisa de ${x.precisaTexto}.`;
+  const m = x.familia === 'lendario' && x.niveis[0].match(/Precisa de [^*]*/);
+  return m ? m[0].trim() : '';
 }
 const explicacao = (id) => (AJUDA[id] && AJUDA[id].explica) || '';
 
@@ -176,6 +189,7 @@ function textoAposRecolher(state, player, E) {
    Quem monta cada botão é o dono do efeito (o poder em poderes/, o mecanismo em recolher.js);
    aqui fica só a frase. */
 const nomeValor = (v) => ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A', 15: '2' }[v] || String(v));
+const nomeCarta = (c) => (c.isJoker ? 'Coringa' : nomeValor(c.val) + c.suit);
 const valoresDoEscudo = (cartas) => [...new Set(cartas.map(c => nomeValor(c.val)))].map(v => 'os ' + v).join(' e ');
 const BOTOES = {
   escudoDeMonte: 'Escudo de Monte: queimar o monte',
@@ -187,10 +201,18 @@ const BOTOES = {
   usarEscudo: (cartas, sobram) => `Usar o Escudo: queimar ${valoresDoEscudo(cartas)} (fica ${sobram})`,
   usarSeguro: (n) => `Usar o Seguro: levar só ${Math.ceil(n / 2)} de cima`,
   usarOsDois: 'Usar os dois',
-  // Na sua vez (ações próprias de um poder)
+  // Na sua vez ou na preparação (ações próprias de um poder: o botão e os passos de escolha)
   atalhoComprar: 'Comprar',
   maoDoLadrao: 'Mão do Ladrão',
-  maoDoLadraoEscolher: 'Mão do Ladrão: toque numa carta da sua mão e depois numa aberta de um adversário.',
+  ladraoPegar: 'Mão do Ladrão: pegar qual carta?',
+  ladraoDaMesa: (c, dono) => `${nomeCarta(c)} da mesa de ${dono.name}`,
+  ladraoCego: (dono) => `Às cegas: uma carta da mão de ${dono.name}`,
+  ladraoDar: 'Dar qual carta da sua mão?',
+  trocaOusada: (resta) => `Troca Ousada (${resta} ${resta === 1 ? 'troca' : 'trocas'})`,
+  trocaOusadaMao: 'Qual carta da mão vai para as fechadas?',
+  trocaOusadaFechada: 'Trocar com qual fechada?',
+  fechadaN: (c, i) => (c.espiada ? `${nomeCarta(c)} (fechada ${i + 1}, você já conhece)` : `Fechada ${i + 1}`),
+  cartaDaMao: (c) => nomeCarta(c),
   // Menu ⋯
   coroa: 'Coroa Gelada: o próximo perde a vez',
   coroaArmada: 'Coroa Gelada pronta: vale na sua próxima jogada.',
@@ -207,4 +229,4 @@ const DICAS = Object.freeze([
   'Na mesa, toque nos seus efeitos (junto da mão) e abra a aba Poderes para ver o que cada um faz.'
 ]);
 
-export { textoMuda, textoNivel, explicacao, textoAposRecolher, nomeValor, BOTOES, DICAS };
+export { textoMuda, textoNivel, textoRequisitos, explicacao, textoAposRecolher, nomeValor, nomeCarta, BOTOES, DICAS };

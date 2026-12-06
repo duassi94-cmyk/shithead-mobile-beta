@@ -117,10 +117,19 @@ function criarDom(registrarErro) {
       setAttribute: (k, v) => { attrs[k] = String(v); if (k === 'id') { el.id = String(v); porId.set(el.id, el); } }, getAttribute: (k) => (k in attrs ? attrs[k] : null),
       removeAttribute: (k) => { delete attrs[k]; }, hasAttribute: (k) => k in attrs, toggleAttribute: (k, f) => { const on = f === undefined ? !(k in attrs) : !!f; on ? (attrs[k] = '') : delete attrs[k]; return on; },
       appendChild: (c) => { el.children.push(c); if (c && typeof c === 'object') c.parentNode = c.parentElement = el; return c; },
-      append: (...cs) => cs.forEach(c => el.appendChild(c)), prepend: (...cs) => { el.children.unshift(...cs); },
+      append: (...cs) => cs.forEach(c => el.appendChild(c)),
+      prepend: (...cs) => { el.children.unshift(...cs); cs.forEach(c => { if (c && typeof c === 'object') c.parentNode = c.parentElement = el; }); },
       insertBefore: (c) => el.appendChild(c), removeChild: (c) => { el.children = el.children.filter(x => x !== c); return c; },
       replaceChildren: (...cs) => { el.children = []; cs.forEach(c => el.appendChild(c)); },
-      remove: () => {}, replaceWith: () => {}, before: () => {}, after: () => {},
+      // remove: sai do pai e do índice de ids (antes não fazia nada, e uma caixa removida, como a
+      // escolha rápida da Escalada, continuava achável pelas consultas das cenas)
+      remove: () => {
+        const pai = el.parentNode;
+        if (pai && Array.isArray(pai.children)) pai.children = pai.children.filter(x => x !== el);
+        el.parentNode = el.parentElement = null;
+        if (el.id && porId.get(el.id) === el) porId.delete(el.id);
+      },
+      replaceWith: () => {}, before: () => {}, after: () => {},
       cloneNode: () => elemento(tag), querySelector: () => elemento(), querySelectorAll: () => [], getElementsByTagName: () => [],
       getElementsByClassName: () => [], closest: () => null, contains: () => false, matches: () => false,
       getBoundingClientRect: rect, getClientRects: () => [], focus: () => {}, blur: () => {}, select: () => {},

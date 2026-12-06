@@ -77,6 +77,7 @@ html[data-visual="taverna"] {
   --tv-rare-epic: #b98ae0;
   --tv-rare-legendary: #f0b44c;
   --tv-rare-mythic: #e8664a;        /* Mítico (relíquia de boss rara, modo Escalada) */
+  --tv-rare-duo: #e98cc1;           /* Duo (dois naipes, modo Escalada a partir da Encosta) */
 
   /* Carta */
   --tv-card-face-1: #fdf6e6;

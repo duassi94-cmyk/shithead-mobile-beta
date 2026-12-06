@@ -105,7 +105,13 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `fechada-escudo` | Escalada: virar a fechada pergunta antes de gastar o Escudo |
 | `oferta` | Escalada: oferta de melhoria; tocar só marca, Confirmar embaixo, melhorias ativas à vista |
 | `run-inicio` | Escalada: tela da run antes da 1ª partida, sem melhorias (não pode aparecer "null"), com o convite opcional (árvores e dicas) que aparece no início de toda run |
-| `arvores` | Escalada: as árvores de poderes abertas pelo convite, com 2 melhorias: 4 árvores, as suas marcadas, tudo dentro da folha, e o Fechar recebe o toque |
+| `arvores` | Escalada: as árvores de poderes abertas pelo convite, com 2 melhorias: 4 árvores e os Duos (trancados na Trilha), as suas marcadas, tudo dentro da folha, e o Fechar recebe o toque |
+| `arvores-encosta` | B1 (perfil da Encosta numa run de teste): afinidade dos 4 naipes (a de ♠ ativa), os 6 Duos, itens trancados mostrando do que precisam, tudo dentro da folha |
+| `oferta-lendario` | B1: oferta com um Lendário, um Duo e uma do andar 2; os especiais mostram "Você cumpriu: ..." |
+| `mesa-atalho` | B1: Atalho com a mão vazia e baralho: Comprar no lugar da mão, as abertas valem, e Comprar completa a mão sem passar a vez |
+| `mesa-ladrao` | B1: Mão do Ladrão no menu ⋯, com os 2 passos (pegar o 10 da mesa de um bot, dar uma carta); a vez continua |
+| `troca-ousada` | B1: Troca Ousada na preparação, pelo menu ⋯: a carta da mão vai para a 2ª fechada (conhecida) |
+| `mesa-vulneravel` | B1: bot Gelado e Desfalcado com o ícone do Vulnerável e as 2 cartas que o Interrogatório mostra, dentro do assento |
 | `oferta-primeira` | Escalada: a 1ª oferta, sem melhorias ainda (não pode aparecer "null") |
 | (todas) | Toda cena com a mesa confere também: a faixa de avisos não cobre o monte, as cartas da mão cabem na sua área (na altura; a parte que rola conta só o que está à vista) e as cartas da mesa não cobrem o botão "+ iguais" |
 | `som-volume` | Som: no próprio aparelho, o botão "Medir o som" mede cada efeito antes e depois de 400 sons seguidos (não sai som); mostra se o volume caiu e a diferença entre os efeitos |

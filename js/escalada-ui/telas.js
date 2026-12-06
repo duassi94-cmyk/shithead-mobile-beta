@@ -9,7 +9,7 @@
    Script clássico carregado depois de js/jogo/ (usa startNewMatch, showView, askDialog,
    returnToLobbyScreen, regras salvas). Fluxograma da run: ARQUITETURA.md, seção 6. */
 (() => {
-  const { MODO, ROMANO, limpo, el, anexar, icone, botao, maiuscula } = window.EscUI;
+  const { MODO, ROMANO, limpo, el, anexar, icone, botao, maiuscula, itemDaBuild } = window.EscUI;
   const { conviteInicio, abrirArvores, fecharArvores } = window.EscUI;
   const { listaPoderes, renderPoderes, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, virarFechada, opcoesJogada, desarmarPedidos } = window.EscUI;
   const NOME_RARIDADE = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', mitico: 'Mítico', lendario: 'Lendário', duo: 'Duo' };
@@ -147,12 +147,15 @@
       anexar(box, el('p', { class: 'esc-nota' }, 'Nenhuma melhoria ainda. Vença uma partida para escolher a primeira.'));
       return box;
     }
+    // Melhorias e Lendários na linha do naipe; os Duos (dois naipes) numa linha própria
+    const pilula = (id) => { const it = itemDaBuild(id, run.build[id]); return el('span', { class: 'esc-item rar-' + it.rar, title: it.texto }, it.rotulo); };
     ['♠', '♥', '♦', '♣'].forEach(naipe => {
       const doNaipe = ids.filter(id => Mods.porId(id).naipe === naipe);
       if (!doNaipe.length) return;
-      anexar(box, el('div', { class: 'esc-naipe' }, el('span', { class: 'esc-naipe-sym', 'aria-label': NOME_NAIPE[naipe] }, naipe),
-        ...doNaipe.map(id => { const d = Mods.porId(id); const n = run.build[id]; return el('span', { class: 'esc-item rar-' + ['', 'comum', 'incomum', 'raro'][n], title: limpo(d.niveis[n - 1]) }, `${d.nome} ${ROMANO[n]}`); })));
+      anexar(box, el('div', { class: 'esc-naipe' }, el('span', { class: 'esc-naipe-sym', 'aria-label': NOME_NAIPE[naipe] }, naipe), ...doNaipe.map(pilula)));
     });
+    const duos = ids.filter(id => Mods.porId(id).familia === 'duo');
+    if (duos.length) anexar(box, el('div', { class: 'esc-naipe' }, el('span', { class: 'esc-naipe-sym esc-naipe-duo' }, 'Duos'), ...duos.map(pilula)));
     if (run.reliquias.length) {
       anexar(box, el('div', { class: 'esc-naipe' }, icone('i-relic'),
         ...run.reliquias.map(id => { const d = Mods.porId(id); return el('span', { class: 'esc-item rar-' + d.raridade, title: limpo(d.efeito) }, d.nome); })));
@@ -168,11 +171,15 @@
   // Uma opção da oferta. Tocar só escolhe (marca); quem confirma é o botão embaixo (blocoOferta)
   function cartaOferta(o, i, tipo, aoTocar) {
     const d = Mods.porId(o.id);
-    const texto = tipo === 'melhoria' ? limpo(Mods.textoNivel(o.id, o.nivel)) : maiuscula(limpo(d.efeito));
+    const it = tipo === 'melhoria' ? itemDaBuild(o.id, o.nivel) : null;
+    const texto = it ? it.texto : maiuscula(limpo(d.efeito));
     const exp = tipo === 'melhoria' ? Mods.explicacao(o.id) : '';
-    const sub = tipo === 'melhoria'
-      ? (o.evoluir ? `Evoluir ${ROMANO[o.evoluir]} → ${ROMANO[o.nivel]}` : `Nova · nível ${ROMANO[o.nivel]}`)
-      : (d.boss ? `Do ${Mods.porId(d.boss).nome}` : 'Geral');
+    // Lendário e Duo (Modo II em diante): sem nível; mostram os pré-requisitos que você cumpriu
+    const especial = it && (it.familia === 'lendario' || it.familia === 'duo');
+    const sub = especial ? (it.familia === 'duo' ? `Junta ${d.naipesLista.join(' e ')}` : `Topo da árvore de ${NOME_NAIPE[d.naipe]}`)
+      : tipo === 'melhoria'
+        ? (o.evoluir ? `Evoluir ${ROMANO[o.evoluir]} → ${ROMANO[o.nivel]}` : `Nova · nível ${ROMANO[o.nivel]}`)
+        : (d.boss ? `Do ${Mods.porId(d.boss).nome}` : 'Geral');
     // Evolução: o que muda em destaque, e o antes/depois (pedido do Eduardo: deixar claro o que é adicionado)
     const evolui = tipo === 'melhoria' && o.evoluir > 0;
     const muda = evolui ? Mods.textoMuda(o.id, o.evoluir, o.nivel) : '';
@@ -180,11 +187,12 @@
       ? [muda ? el('span', { class: 'esc-oferta-muda' }, icone('i-plus'), el('span', {}, muda)) : null,
         el('span', { class: 'esc-oferta-antes' }, el('em', {}, `Agora (${ROMANO[o.evoluir]}): `), limpo(Mods.textoNivel(o.id, o.evoluir))),
         el('span', { class: 'esc-oferta-txt' }, el('em', {}, `Com ${ROMANO[o.nivel]}: `), texto)]
-      : [el('span', { class: 'esc-oferta-txt' }, texto), exp ? el('span', { class: 'esc-oferta-exp' }, exp) : null];
+      : [el('span', { class: 'esc-oferta-txt' }, texto), exp ? el('span', { class: 'esc-oferta-exp' }, exp) : null,
+        especial && it.requisitos ? el('span', { class: 'esc-oferta-req' }, icone('i-check'), el('span', {}, it.requisitos.replace(/^Precisa de/, 'Você cumpriu:'))) : null];
     return el('button', { type: 'button', class: 'esc-oferta rar-' + o.raridade + (evolui ? ' esc-evolui' : ''), style: { '--i': i }, 'aria-pressed': 'false', on: { click: () => aoTocar(i) },
       'aria-label': evolui ? `${d.nome}, evoluir do nível ${ROMANO[o.evoluir]} para ${ROMANO[o.nivel]}. ${muda}. Com ${ROMANO[o.nivel]}: ${texto}` : null },
       el('span', { class: 'esc-rar' }, NOME_RARIDADE[o.raridade] || ''),
-      el('b', {}, d.naipe ? `${d.naipe} ${d.nome}` : d.nome),
+      el('b', {}, it ? `${it.naipe} ${d.nome}` : d.nome),
       el('small', {}, sub + (o.bonusLimpa ? ' · bônus de vitória limpa' : o.bonusPrimeiro ? ' · bônus de 1º lugar' : '')),
       ...corpo);
   }

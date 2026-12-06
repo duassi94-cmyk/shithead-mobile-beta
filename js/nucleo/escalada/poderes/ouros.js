@@ -5,7 +5,8 @@
    Cada poder: { id, momentos } (os momentos estão em registro.js). Onde mexer: o que um
    poder de Ouros faz. */
 import { aplicarEstado } from '../estados.js';
-import { efeito, nivel, podeUsar, usar, vizinho } from '../jogador.js';
+import { efeito, nivel, podeUsar, usar, usos, vizinho } from '../jogador.js';
+import { BOTOES } from '../textos.js';
 
 const BOLSO_FUNDO = {
   id: 'bolso_fundo',
@@ -100,6 +101,14 @@ const TROCA_OUSADA = {
       E.push({ type: 'swapped', playerId: p.id, ok: true });
       E.push({ type: 'changed' });
       return { ok: true, events: E };
+    },
+    // Tela: na preparação, o botão com os 2 passos (qual carta da mão, qual fechada)
+    botoesNaVez(state, p) {
+      if (state.phase !== 'SWAP' || p.readySwap || !podeUsar(p, 'troca_ousada') || !p.hand.length || !p.closed.length) return [];
+      const resta = nivel(p, 'troca_ousada') - usos(p, 'troca_ousada');
+      return [{ id: 'troca_ousada', txt: BOTOES.trocaOusada(resta), acao: { type: 'SWAP_CLOSED' }, passos: [
+        { titulo: BOTOES.trocaOusadaMao, opcoes: p.hand.slice().sort((a, b) => a.val - b.val).map(c => ({ txt: BOTOES.cartaDaMao(c), campos: { handId: c.id } })) },
+        { titulo: BOTOES.trocaOusadaFechada, opcoes: p.closed.map((c, i) => ({ txt: BOTOES.fechadaN(c, i), campos: { closedId: c.id } })) }] }];
     },
     // IA (o bot já nasce pronto): guarda nas fechadas os especiais que sobraram na mão (2, 10, Coringa)
     iaPreparacao(state, bot) {
