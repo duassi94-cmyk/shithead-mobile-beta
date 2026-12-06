@@ -4,6 +4,7 @@
 /* Modo Escalada · AJUDANTES DO JOGADOR, usados por estados, efeitos e bosses: nível de uma
    melhoria, usos por partida (LIMITE_USOS), o evento "efeito", os vizinhos na mesa e a menor
    carta para um poder queimar. Onde mexer: limite de usos por partida de um poder. */
+import { POR_ID } from './catalogo.js';
 // Nível efetivo de uma melhoria no jogador (0 = não tem)
 function nivel(player, id) {
   return (player && player.mods && player.mods[id]) || 0;
@@ -16,6 +17,9 @@ const LIMITE_USOS = {
   seguro_de_monte: (n) => n + 1,
   rede_de_seguranca: (n) => (n === 1 ? 1 : 2),
   revide: (n) => n,
+  mao_enxuta: (n) => (n === 3 ? Infinity : n),
+  troca_ousada: (n) => n,
+  mao_do_ladrao: (n) => (n === 1 ? 1 : 2),
   escudo_de_monte: () => 1,
   coroa_gelada: () => 1,
   reflexo: () => 1
@@ -23,11 +27,17 @@ const LIMITE_USOS = {
 function usos(player, id) {
   return (player && player.usedOnce && player.usedOnce[id]) || 0;
 }
+// Usos a mais num efeito com limite: Catalisador (+1 em todos) e afinidade de ♠ com 4 (+1 nos de ♠)
+function usosExtras(player, id) {
+  let extra = nivel(player, 'catalisador') ? 1 : 0;
+  const x = POR_ID.get(id);
+  if (x && x.naipe === '♠' && nivel(player, 'afinidade_espadas') >= 2) extra += 1;
+  return extra;
+}
 function podeUsar(player, id) {
   const n = nivel(player, id);
   if (!n) return false;
-  // Catalisador: todo efeito com limite por partida ganha +1 uso
-  const lim = LIMITE_USOS[id] ? LIMITE_USOS[id](n) + (nivel(player, 'catalisador') ? 1 : 0) : Infinity;
+  const lim = LIMITE_USOS[id] ? LIMITE_USOS[id](n) + usosExtras(player, id) : Infinity;
   return usos(player, id) < lim;
 }
 // Catalisador: este poder, neste nível, tem limite por partida (e ganha +1 uso)?
@@ -70,4 +80,23 @@ function tirarMenorCarta(state, quem) {
   return zona.splice(k, 1)[0];
 }
 
-export { nivel, usos, podeUsar, usar, efeito, vizinho, tirarMenorCarta, ganhaUsoExtra };
+/* Queima até n cartas da MÃO de alguém, as mais baixas (Fornalha, Choque Térmico, Cinzas),
+   só entre as que passam no filtro. Nunca a última carta: escapar fica para uma jogada.
+   Devolve as cartas queimadas (já contadas em burnedCount). */
+function queimarDaMao(state, quem, n, filtro = () => true) {
+  const fora = [];
+  for (let i = 0; i < n; i++) {
+    const sobra = quem.hand.length + quem.open.length + quem.closed.length + state.deck.length - 1;
+    const pode = quem.hand.filter(filtro);
+    if (sobra <= 0 || !pode.length) break;
+    const c = pode.reduce((a, b) => (valorBaixo(b) < valorBaixo(a) ? b : a));
+    quem.hand.splice(quem.hand.indexOf(c), 1);
+    fora.push(c);
+  }
+  state.burnedCount = (state.burnedCount || 0) + fora.length;
+  return fora;
+}
+// Quem jogou a carta de cima do monte (guardado a cada jogada em efeitos.aposJogada), ou null
+const quemJogouOTopo = (state, id) => state.players.find(p => p.id === id) || null;
+
+export { nivel, usos, podeUsar, usar, efeito, vizinho, tirarMenorCarta, queimarDaMao, quemJogouOTopo, valorBaixo, ganhaUsoExtra };

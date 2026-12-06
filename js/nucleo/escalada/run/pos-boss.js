@@ -10,6 +10,7 @@
 import { Mods } from '../../modificadores.js';
 import { rngDe, clonar } from './base.js';
 import { bossDaPartida } from './inimigos.js';
+import { aplicarBonusDeVida } from './build.js';
 
 function sortearReliquias(run, partida, { limpa = false } = {}) {
   const rng = rngDe(run, `reliquias:${partida}`);
@@ -45,7 +46,7 @@ function escolherReliquia(run, idx) {
   r.historico.push({ reliquia: o ? o.id : 'pulou', partida: r.ofertaReliquias.partida });
   r.ofertaReliquias = null;
   r.partida += 1;
-  return r;
+  return aplicarBonusDeVida(r); // o Talismã de Copas pode completar a afinidade de ♥
 }
 
 export { sortearReliquias, escolherReliquia };

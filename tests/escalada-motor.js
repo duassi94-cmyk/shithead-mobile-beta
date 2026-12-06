@@ -1039,7 +1039,7 @@ window.EscaladaMotor = (() => {
   const RELIQ = ['talisma_espadas', 'talisma_copas', 'talisma_ouros', 'talisma_paus', 'coringa_particular', 'catalisador', 'escudo_de_monte',
     'pa_do_coveiro', 'lapide', 'cetro_de_gelo', 'coroa_gelada', 'bolsa_do_barao', 'heranca', 'caco_de_espelho', 'reflexo'];
   const TRACOS = ['acumulador', 'incendiario', 'trapaceiro', 'teimoso', 'sortudo'];
-  function fuzz({ partidas = 300, maxAcoes = 4000, semente = 12345, comMelhorias = true, comReliquias = true, comExperimentais = false } = {}) {
+  function fuzz({ partidas = 300, maxAcoes = 4000, semente = 12345, comMelhorias = true, comReliquias = true, comExperimentais = false, comArvores = false } = {}) {
     let x = semente >>> 0;
     const rnd = () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
     const hex = () => Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(rnd() * 16)]).join('');
@@ -1057,9 +1057,12 @@ window.EscaladaMotor = (() => {
         const build = {};
         if (comMelhorias) ANDAR1.forEach(id => { if (rnd() < 0.35) build[id] = 1 + Math.floor(rnd() * 3); });
         if (comExperimentais) Mods.EXPERIMENTAIS.forEach(x => { if (rnd() < 0.5) build[x.id] = 1 + Math.floor(rnd() * 3); });
+        // Modo II em diante: andar 2, Lendários e Duos (B1), e a afinidade que a build dá
+        if (comArvores) Mods.REGISTRO.filter(x => (x.familia === 'melhoria' && x.andar === 2) || x.familia === 'lendario' || x.familia === 'duo')
+          .forEach(x => { if (rnd() < 0.3) build[x.id] = x.familia === 'melhoria' ? 1 + Math.floor(rnd() * 3) : 1; });
         const reliquias = comReliquias ? RELIQ.filter(() => rnd() < 0.2) : [];
         const tracos = comReliquias ? Mods.modsDeTracos(TRACOS.filter(() => rnd() < 0.2), 1 + Math.floor(rnd() * 45)) : {};
-        jogadores['b' + i] = { T: 1 + Math.floor(rnd() * 6), mods: { ...tracos, ...Mods.nivelEfetivo(build, reliquias) } };
+        jogadores['b' + i] = { T: 1 + Math.floor(rnd() * 6), mods: { ...tracos, ...Mods.nivelEfetivo(build, reliquias), ...(comArvores ? Mods.modsDeAfinidade(build, reliquias) : {}) } };
       }
       let bossCfg = null;
       if (comReliquias && rnd() < 0.4) {
@@ -1103,5 +1106,6 @@ window.EscaladaMotor = (() => {
     return res;
   }
 
-  return { run, fuzz, mesa, carta, ANDAR1 };
+  // mesa, carta, cartas, P e vez também servem aos testes das árvores (tests/escalada-arvores.js)
+  return { run, fuzz, mesa, carta, cartas, P, vez, CASA, ANDAR1 };
 })();

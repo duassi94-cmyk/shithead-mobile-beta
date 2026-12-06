@@ -47,7 +47,7 @@ const ECO = {
         if (prox && prox !== player && !prox.escaped) aplicarEstado(state, prox, 'marcado', { por: player.id }, E);
       }
       efeito(E, player, 'eco');
-      return true;
+      return 'Eco';
     },
     // Na vez extra, a fechada desconhecida que não serve vai para a mão e a vez passa, sem
     // recolher. A espiada (já conhecida) segue a regra normal.
@@ -75,4 +75,78 @@ const OLHO_MAGICO = {
   }
 };
 
-export default [BOLSO_FUNDO, DOIS_NA_MANGA, ECO, OLHO_MAGICO];
+/* ---- Andar 2 (Modo II em diante) ---- */
+// Carta que vale a pena guardar nas fechadas (a IA da Troca Ousada): 2, 10 e Coringa
+const especial = (c, r) => (c.isJoker && r.pjoker) || (c.val === 15 && r.p2) || (c.val === 10 && r.p10);
+// A troca em si: a carta da mão vai para as fechadas (você sabe qual é: fica espiada) e a fechada vem para a mão
+function trocarFechada(p, h, f, E) {
+  const daMao = p.hand[h];
+  p.hand[h] = p.closed[f];
+  p.closed[f] = daMao;
+  daMao.espiada = true;
+  usar(p, 'troca_ousada');
+  efeito(E, p, 'troca_ousada');
+}
+const TROCA_OUSADA = {
+  id: 'troca_ousada',
+  momentos: {
+    // Ação SWAP_CLOSED { handId, closedId } na preparação, antes de "Pronto". I: 1 troca, II: 2, III: 3
+    acao(state, p, action, E) {
+      if (action.type !== 'SWAP_CLOSED') return null;
+      const h = p.hand.findIndex(c => c.id === action.handId);
+      const f = p.closed.findIndex(c => c.id === action.closedId);
+      if (state.phase !== 'SWAP' || p.readySwap || h === -1 || f === -1 || !podeUsar(p, 'troca_ousada')) return { ok: false, events: E };
+      trocarFechada(p, h, f, E);
+      E.push({ type: 'swapped', playerId: p.id, ok: true });
+      E.push({ type: 'changed' });
+      return { ok: true, events: E };
+    },
+    // IA (o bot já nasce pronto): guarda nas fechadas os especiais que sobraram na mão (2, 10, Coringa)
+    iaPreparacao(state, bot) {
+      while (podeUsar(bot, 'troca_ousada')) {
+        const h = bot.hand.findIndex(x => especial(x, state.rules));
+        const f = bot.closed.findIndex(x => !x.espiada);
+        if (h === -1 || f === -1) break;
+        trocarFechada(bot, h, f, null);
+      }
+    }
+  }
+};
+
+const AVALANCHE = {
+  id: 'avalanche',
+  momentos: {
+    // Jogar 2 iguais ou mais: o próximo fica Sobrecarregado (II: +2; III: todos os adversários, +2)
+    aposJogada(state, player, sample, burned, playAgain, E, prox, ctx) {
+      const n = nivel(player, 'avalanche');
+      if (!n || !ctx || ctx.count < 2) return;
+      const alvos = (n === 3 ? state.players : [prox]).filter(p => p && p !== player && !p.escaped);
+      const feitos = alvos.filter(a => aplicarEstado(state, a, 'sobrecarregado', { mais: n >= 2 ? 2 : 1, por: player.id }, E));
+      if (feitos.length) efeito(E, player, 'avalanche', { alvos: feitos.map(a => a.id) });
+    }
+  }
+};
+
+/* ---- Lendário ---- */
+// Fortuna: com 5 cartas ou mais na mão no início da vez, uma segunda jogada (opcional), de outro valor
+const valorDe = (c) => (c.isJoker ? 'J' : c.val);
+const FORTUNA = {
+  id: 'fortuna',
+  momentos: {
+    // A 1ª jogada da vez, com 5 ou mais na mão antes dela, dá a 2ª (que não dispara de novo)
+    cobrirTopo(state, player, sample, topoAntes, E, ctx) {
+      if (!state.escalada || !nivel(player, 'fortuna') || !ctx || ctx.maoAntes < 5 || state.ecoPendente === player.id) return false;
+      state.fortuna = { id: player.id, val: valorDe(sample) };
+      efeito(E, player, 'fortuna');
+      return 'Fortuna';
+    },
+    // Na 2ª jogada, o valor da 1ª não vale (a carta de cima já pede igual ou maior)
+    cartaBloqueada(state, card, player) {
+      const f = state.fortuna;
+      return f && f.id === player.id && state.ecoPendente === player.id && valorDe(card) === f.val
+        ? 'Fortuna: a segunda jogada precisa ser de outro valor.' : false;
+    }
+  }
+};
+
+export default [BOLSO_FUNDO, DOIS_NA_MANGA, ECO, OLHO_MAGICO, TROCA_OUSADA, AVALANCHE, FORTUNA];

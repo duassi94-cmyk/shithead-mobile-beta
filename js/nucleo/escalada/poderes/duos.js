@@ -1,0 +1,89 @@
+// Módulo ES (sem etapa de build): importa só com caminho relativo, sem import map,
+// para funcionar no Safari do iOS 15.4+. Veja js/ponte.js.
+
+/* Modo Escalada · DUOS (spec 6): um poder de dois naipes, que aparece nas ofertas de qualquer
+   um dos dois quando você cumpre os pré-requisitos (catalogo.js: REQUISITOS).
+   Cada Duo: { id, momentos } (os momentos estão em registro.js). Onde mexer: o que um Duo faz.
+   Cofre usa o mecanismo comum do recolher (../recolher.js). */
+import { aplicarEstado, temEstado } from '../estados.js';
+import { efeito, nivel, queimarDaMao } from '../jogador.js';
+
+const FORNALHA = {
+  id: 'fornalha',
+  momentos: {
+    // Quando você queima o monte, queima junto 1 carta da mão (2 com 5 ou mais), as mais baixas
+    aoQueimarMonte(state, quem, E) {
+      if (!quem || quem.escaped || !nivel(quem, 'fornalha')) return;
+      const fora = queimarDaMao(state, quem, quem.hand.length >= 5 ? 2 : 1);
+      if (fora.length) efeito(E, quem, 'fornalha', { cards: fora, queima: 'mao' });
+    }
+  }
+};
+
+const BRASA_PROTETORA = {
+  id: 'brasa_protetora',
+  momentos: {
+    // Cada queima sua dá 1 escudo (até 3)
+    aoQueimarMonte(state, quem, E) {
+      if (!quem || !nivel(quem, 'brasa_protetora') || (quem.escudos || 0) >= 3) return;
+      quem.escudos = (quem.escudos || 0) + 1;
+      efeito(E, quem, 'brasa_protetora');
+    }
+  }
+};
+
+const CHOQUE_TERMICO = {
+  id: 'choque_termico',
+  momentos: {
+    // Quando um adversário Vulnerável (2 estados ou mais antes de recolher) recolhe, você queima 2 cartas da mão
+    aoRecolher(state, player, count, E, marcas) {
+      if (!marcas.vulneravel) return;
+      state.players.forEach(p => {
+        if (p === player || p.escaped || !nivel(p, 'choque_termico')) return;
+        const fora = queimarDaMao(state, p, 2);
+        if (fora.length) efeito(E, p, 'choque_termico', { alvos: [player.id], cards: fora, queima: 'mao' });
+      });
+    }
+  }
+};
+
+// Cofre: recolher 8 ou mais queima as recolhidas abaixo de 7 (mecanismo em ../recolher.js)
+const COFRE = { id: 'cofre', mecanismo: 'recolher' };
+
+const VINGANCA = {
+  id: 'vinganca',
+  momentos: {
+    // Quando você recolhe, quem jogou a carta de cima fica Gelado e Desfalcado
+    aoRecolher(state, player, count, E, marcas) {
+      const alvo = marcas.topoDe;
+      if (!nivel(player, 'vinganca') || !alvo || alvo === player || alvo.escaped) return;
+      aplicarEstado(state, alvo, 'gelado', { por: player.id }, E);
+      aplicarEstado(state, alvo, 'desfalcado', { por: player.id }, E);
+      efeito(E, player, 'vinganca', { alvos: [alvo.id] });
+    }
+  }
+};
+
+const PAGAR_EM_DOBRO = {
+  id: 'pagar_em_dobro',
+  momentos: {
+    // Com 5 cartas ou mais na mão, cada jogada sua deixa o próximo Sobrecarregado +1 (somando, até +3)
+    aposJogada(state, player, sample, burned, playAgain, E, prox, ctx) {
+      if (state.dobroPulou) delete state.dobroPulou[player.id]; // jogou: pode perder a vez de novo depois
+      if (!nivel(player, 'pagar_em_dobro') || !ctx || ctx.maoAntes < 5 || !prox || prox === player) return;
+      const antes = temEstado(prox, 'sobrecarregado') ? (prox.estados.sobrecarregado.mais || 1) : 0;
+      if (aplicarEstado(state, prox, 'sobrecarregado', { mais: Math.min(3, antes + 1), por: player.id }, E)) efeito(E, player, 'pagar_em_dobro', { alvos: [prox.id] });
+    },
+    // Adversário Sobrecarregado e Desfalcado ao mesmo tempo perde a próxima vez (1 vez, até jogar de novo)
+    perdeAVez(state, atual) {
+      if (nivel(atual, 'pagar_em_dobro') || !temEstado(atual, 'sobrecarregado') || !temEstado(atual, 'desfalcado')) return false;
+      if (!state.players.some(p => p !== atual && !p.escaped && nivel(p, 'pagar_em_dobro'))) return false;
+      if (state.dobroPulou && state.dobroPulou[atual.id]) return false;
+      (state.dobroPulou || (state.dobroPulou = {}))[atual.id] = true;
+      return true;
+    },
+    aoRecolher(state, player) { if (state.dobroPulou) delete state.dobroPulou[player.id]; }
+  }
+};
+
+export default [FORNALHA, BRASA_PROTETORA, CHOQUE_TERMICO, COFRE, VINGANCA, PAGAR_EM_DOBRO];

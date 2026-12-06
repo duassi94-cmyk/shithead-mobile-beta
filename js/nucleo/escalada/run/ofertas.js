@@ -2,13 +2,21 @@
 // para funcionar no Safari do iOS 15.4+. Veja js/ponte.js.
 
 /* Modo Escalada · A OFERTA DE MELHORIAS DEPOIS DE UMA PARTIDA COMUM (spec 4.2)
-   1 entre 3 (ou pular): raridade pela tabela do ciclo e pela pressão, naipes sorteados,
-   peso de cada melhoria e os bônus de 1º lugar e de vitória limpa. O perfil do modo diz
-   quais melhorias entram (run/modos.js: andares; Lendários e Duos chegam na B1).
-   Onde mexer: TABELA_RARIDADE, o peso de uma melhoria (catalogo.js) e os bônus. */
+   1 entre 3 (ou pular): raridade pela tabela do ciclo e pela pressão, naipes sorteados (ou um
+   naipe só: a mesa de um naipe, B2), peso de cada melhoria e os bônus de 1º lugar e de vitória
+   limpa. O perfil do modo diz o que entra (run/modos.js):
+     andares   o andar 2 só com uma melhoria do andar 1 do mesmo naipe (arvores.js);
+     lendarios o Lendário do naipe, com os pré-requisitos, em 20% das ofertas daquele naipe;
+     duos      um Duo do naipe, com os pré-requisitos, em 25% delas;
+     afinidade a de ♦ com 2 dá 4 opções nas ofertas de ♦.
+   Proteção contra azar: Lendário ou Duo disponível que não aparece em 4 ofertas seguidas do
+   naipe dele vem garantido na próxima (a contagem fica em run.azar).
+   Onde mexer: TABELA_RARIDADE, CHANCE_ESPECIAL, AZAR_MAX, o peso de uma melhoria (catalogo.js). */
 import { Mods } from '../../modificadores.js';
+import { requisitosCumpridos, modsDeAfinidade } from '../arvores.js';
 import { MODOS } from './modos.js';
 import { rngDe, ciclo, pressao, clonar } from './base.js';
+import { aplicarBonusDeVida } from './build.js';
 
 const TABELA_RARIDADE = [
   [65, 28, 7], // ciclo 1
@@ -28,10 +36,42 @@ function sortearRaridade(rng, partida, run = null) {
   return x < t[0] ? 1 : x < t[0] + t[1] ? 2 : 3;
 }
 
-// Melhorias que o perfil do modo permite e que servem para as regras da run
+// Melhorias que o perfil do modo permite, que servem para as regras da run e cujo andar está aberto
 function elegiveis(run) {
   const perfil = MODOS[run.modo];
-  return Mods.REGISTRO.filter(x => x.familia === 'melhoria' && perfil.andares.includes(x.andar) && Mods.compativel(x, run.regras));
+  return Mods.REGISTRO.filter(x => x.familia === 'melhoria' && perfil.andares.includes(x.andar) && Mods.compativel(x, run.regras)
+    && (x.andar === 1 || requisitosCumpridos(x, run.build, run.regras)));
+}
+
+/* ---- Lendários e Duos (spec 4.2, itens 3, 4 e 6) ------------------------------------ */
+const CHANCE_ESPECIAL = { lendario: 0.2, duo: 0.25 };
+const AZAR_MAX = 4; // ofertas seguidas do naipe sem aparecer: a próxima traz garantido
+const naipesDe = (x) => (x.familia === 'duo' ? x.naipesLista : [x.naipe]);
+// Lendários e Duos que você ainda não tem, que o perfil permite e cujos pré-requisitos você cumpre
+function especiaisDisponiveis(run) {
+  const perfil = MODOS[run.modo];
+  return Mods.REGISTRO.filter(x => ((x.familia === 'lendario' && perfil.lendarios) || (x.familia === 'duo' && perfil.duos))
+    && !run.build[x.id] && Mods.compativel(x, run.regras) && requisitosCumpridos(x, run.build, run.regras));
+}
+/* Põe Lendários e Duos na oferta (troca opções comuns, nunca outra especial). naipes: os naipes da
+   oferta. Devolve a contagem de azar nova ({ id: ofertas seguidas sem aparecer }). */
+function porEspeciais(run, rng, opcoes, naipes) {
+  const azar = { ...(run.azar || {}) };
+  const disp = especiaisDisponiveis(run).filter(x => naipesDe(x).some(s => naipes.includes(s)));
+  for (const familia of ['lendario', 'duo']) {
+    const daFamilia = disp.filter(x => x.familia === familia);
+    if (!daFamilia.length) continue;
+    const garantido = daFamilia.find(x => (azar[x.id] || 0) >= AZAR_MAX);
+    const sorteio = rng.next() < CHANCE_ESPECIAL[familia];
+    const x = garantido || (sorteio ? daFamilia[rng.int(daFamilia.length)] : null);
+    const livres = opcoes.map((o, i) => (o.especial ? -1 : i)).filter(i => i >= 0);
+    if (x && livres.length) {
+      const naipe = naipesDe(x).find(s => naipes.includes(s));
+      opcoes[livres[rng.int(livres.length)]] = { id: x.id, naipe, nivel: 1, evoluir: 0, especial: true, raridade: familia };
+    }
+    daFamilia.forEach(d => { if (opcoes.some(o => o.id === d.id)) delete azar[d.id]; else azar[d.id] = (azar[d.id] || 0) + 1; });
+  }
+  return azar;
 }
 
 /* 3 opções diferentes, de naipes sorteados. Cada uma:
@@ -52,11 +92,15 @@ function sortearComPeso(rng, lista) {
   for (let i = 0; i < lista.length; i++) { alvo -= pesos[i]; if (alvo < 0) return lista[i]; }
   return lista[lista.length - 1];
 }
-function sortearOferta(run, { primeiro = false, limpa = false } = {}) {
+// naipe: a oferta é só daquele naipe (a mesa de um naipe, B2); null = naipes sorteados (a Trilha)
+function sortearOferta(run, { primeiro = false, limpa = false, naipe = null } = {}) {
+  const perfil = MODOS[run.modo];
   const rng = rngDe(run, `oferta:${run.partida}`);
-  const todas = elegiveis(run);
+  const todas = elegiveis(run).filter(x => !naipe || x.naipe === naipe);
   const opcoes = [];
-  for (let k = 0; k < 3; k++) {
+  // Afinidade de ♦ com 2: as ofertas de ♦ mostram 4 opções
+  const quantas = naipe === '♦' && perfil.afinidade && modsDeAfinidade(run.build, run.reliquias).afinidade_ouros ? 4 : 3;
+  for (let k = 0; k < quantas; k++) {
     const R = sortearRaridade(rng, run.partida, run);
     const candidatas = (alvo) => todas.filter(x => !opcoes.some(o => o.id === x.id)).map(x => {
       const L = run.build[x.id] || 0;
@@ -79,18 +123,21 @@ function sortearOferta(run, { primeiro = false, limpa = false } = {}) {
     if (!escolhida) break;
     opcoes.push(escolhida);
   }
-  if (limpa) { // vitória limpa: as 3 opções sobem um nível (até III)
-    opcoes.forEach(o => { if (o.nivel < 3) { o.nivel += 1; o.bonusLimpa = true; } });
+  // Lendários e Duos (só nos modos que os têm: a Trilha não sorteia nada a mais aqui)
+  let azar = null;
+  if (perfil.lendarios || perfil.duos) azar = porEspeciais(run, rng, opcoes, naipe ? [naipe] : [...new Set(opcoes.map(o => o.naipe))]);
+  if (limpa) { // vitória limpa: as opções sobem um nível (até III; Lendário e Duo não têm nível)
+    opcoes.forEach(o => { if (!o.especial && o.nivel < 3) { o.nivel += 1; o.bonusLimpa = true; } });
   } else if (primeiro && opcoes.length) {
-    const sobe = opcoes.filter(o => o.nivel < 3);
+    const sobe = opcoes.filter(o => !o.especial && o.nivel < 3);
     if (sobe.length) {
       const o = sobe[rng.int(sobe.length)];
       o.nivel += 1;
       o.bonusPrimeiro = true;
     }
   }
-  opcoes.forEach(o => { o.raridade = RARIDADE_DO_NIVEL[o.nivel]; });
-  return { partida: run.partida, opcoes };
+  opcoes.forEach(o => { if (!o.especial) o.raridade = RARIDADE_DO_NIVEL[o.nivel]; });
+  return azar ? { partida: run.partida, opcoes, naipe, azar } : { partida: run.partida, opcoes };
 }
 
 // idx = índice da opção escolhida, ou null para Pular
@@ -99,9 +146,13 @@ function escolherMelhoria(run, idx) {
   const r = clonar(run);
   const o = idx == null ? null : r.oferta.opcoes[idx];
   if (o) r.build[o.id] = Math.max(r.build[o.id] || 0, o.nivel);
+  if (r.oferta.azar) { // proteção contra azar: a contagem desta oferta (zerada para quem foi escolhido)
+    r.azar = { ...r.oferta.azar };
+    if (o) delete r.azar[o.id];
+  }
   r.historico.push({ escolha: o ? { id: o.id, nivel: o.nivel } : 'pulou', partida: r.oferta.partida });
   r.oferta = null;
-  return r;
+  return aplicarBonusDeVida(r);
 }
 
-export { TABELA_RARIDADE, elegiveis, sortearOferta, escolherMelhoria };
+export { TABELA_RARIDADE, CHANCE_ESPECIAL, AZAR_MAX, elegiveis, especiaisDisponiveis, sortearOferta, escolherMelhoria };

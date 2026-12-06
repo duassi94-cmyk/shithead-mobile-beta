@@ -4,8 +4,9 @@
 /* Modo Escalada · PODERES DE ♠ ESPADAS (queimar e correr)
    Cada poder: { id, momentos } (os momentos estão em registro.js). Dados e textos no
    catálogo (../catalogo.js, ../textos.js). Onde mexer: o que um poder de Espadas faz. */
-import { aplicarEstado } from '../estados.js';
-import { efeito, nivel, podeUsar, usar, vizinho } from '../jogador.js';
+import { aplicarEstado, tamanhoMao } from '../estados.js';
+import { efeito, nivel, podeUsar, usar, vizinho, queimarDaMao } from '../jogador.js';
+import { BOTOES } from '../textos.js';
 
 const NOVE_ARDENTE = {
   id: 'nove_ardente',
@@ -59,4 +60,69 @@ const PONTA_DE_FACA = {
   }
 };
 
-export default [NOVE_ARDENTE, TRINCA_FATAL, PONTA_DE_FACA];
+/* ---- Andar 2 (Modo II em diante) ---- */
+const MAO_ENXUTA = {
+  id: 'mao_enxuta',
+  momentos: {
+    // O seu T desce 1
+    tamanhoExtra: (p) => (nivel(p, 'mao_enxuta') ? -1 : 0),
+    /* A jogada que esvazia a mão (as cartas saíram da mão) queima o monte (I: 1x, II: 2x por
+       partida, III: sempre). O 10 que já queima e o Coringa (que gira as mãos) não contam. */
+    queimaAoJogar(state, player, sample, count, E, ctx) {
+      if (!state.escalada || !ctx || !ctx.maoAntes || player.hand.length > 0 || sample.isJoker) return null;
+      if (sample.val === 10 && state.rules.p10) return null;
+      if (!podeUsar(player, 'mao_enxuta')) return null;
+      if (nivel(player, 'mao_enxuta') < 3) usar(player, 'mao_enxuta');
+      efeito(E, player, 'mao_enxuta');
+      return { queima: true, deNovo: false };
+    }
+  }
+};
+
+// Cinzas: o valor mais alto que pode queimar (I: até 5, II: até 8, III: qualquer)
+const LIMITE_CINZAS = [0, 5, 8, Infinity];
+const CINZAS = {
+  id: 'cinzas',
+  momentos: {
+    // Toda queima do monte, de quem for: quem tem Cinzas queima 1 carta baixa da própria mão
+    aoQueimarMonte(state, quem, E) {
+      state.players.forEach(p => {
+        const n = nivel(p, 'cinzas');
+        if (!n || p.escaped) return;
+        const lim = LIMITE_CINZAS[n];
+        const fora = queimarDaMao(state, p, 1, c => n === 3 || (!c.isJoker && c.val <= lim));
+        if (fora.length) efeito(E, p, 'cinzas', { cards: fora, queima: 'mao' });
+      });
+    }
+  }
+};
+
+/* ---- Lendário ---- */
+// Atalho: com a mão vazia e ainda havendo baralho, as abertas da mesa podem ser jogadas antes de comprar
+const maoVaziaComBaralho = (state, p) => !!nivel(p, 'atalho') && p.hand.length === 0 && state.deck.length > 0;
+const ATALHO = {
+  id: 'atalho',
+  momentos: {
+    mesaCedo: (state, p) => maoVaziaComBaralho(state, p) && p.open.length > 0,
+    // Não completa a mão sozinho enquanto houver abertas: quem joga decide (jogar a mesa ou comprar)
+    adiarCompra: (state, p) => maoVaziaComBaralho(state, p) && p.open.length > 0,
+    // Ação ATALHO_COMPRAR: completa a mão agora; a vez continua
+    acao(state, p, action, E) {
+      if (action.type !== 'ATALHO_COMPRAR') return null;
+      if (state.phase !== 'PLAY' || state.players[state.turnIdx] !== p || !maoVaziaComBaralho(state, p)) return { ok: false, events: E };
+      const n = Math.min(tamanhoMao(p), state.deck.length);
+      p.hand.push(...state.deck.splice(0, n));
+      E.push({ type: 'turnLog', entry: { player: p.name, persona: p.persona || 'human', action: 'ATALHO_DRAW', count: n, deckCount: state.deck.length } });
+      E.push({ type: 'flight', fx: { kind: 'DRAW', actorId: p.id, count: n } });
+      state.bannerText = `${p.name} comprou ${n} ${n === 1 ? 'carta' : 'cartas'}.`;
+      E.push({ type: 'turnAdvanced', fx: null }); // a vez continua: redesenha e chama o bot de novo
+      return { ok: true, events: E };
+    },
+    // IA: sem jogada na mesa, compra (em vez de recolher)
+    iaSemJogada: (state, bot) => (maoVaziaComBaralho(state, bot) ? { type: 'ATALHO_COMPRAR' } : null),
+    // Tela: o botão Comprar na sua vez, com a mão vazia
+    botoesNaVez: (state, p) => (maoVaziaComBaralho(state, p) ? [{ id: 'atalho', txt: BOTOES.atalhoComprar, acao: { type: 'ATALHO_COMPRAR' } }] : [])
+  }
+};
+
+export default [NOVE_ARDENTE, TRINCA_FATAL, PONTA_DE_FACA, MAO_ENXUTA, CINZAS, ATALHO];

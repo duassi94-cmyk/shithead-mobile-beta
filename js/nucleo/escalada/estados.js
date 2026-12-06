@@ -6,7 +6,7 @@
    Onde mexer: duração ou efeito de um estado, T, o que a cópia para simulação leva. */
 import { dezSemPoder } from './bosses.js';
 import { POR_ID, T_MAX, T_MIN, T_PADRAO } from './catalogo.js';
-import { tirarMenorCarta } from './jogador.js';
+import { nivel, tirarMenorCarta } from './jogador.js';
 import { PODERES } from './poderes/index.js';
 
 /* ==========================================================================
@@ -52,7 +52,8 @@ function cartaBloqueadaPorEstado(state, card, player) {
 }
 
 /* Aplica um estado (substitui o que houver do mesmo tipo).
-   opcoes: { por } para Marcado; { mais } para Sobrecarregado com +2. */
+   opcoes: { por } = quem aplicou (o Marcado guarda; a afinidade de ♣ com 2 faz durar +1 vez,
+   ou +1 queima no Marcado); { mais } para Sobrecarregado com +2. */
 /* A mesa esfria: com o baralho vazio e muitas vezes sem ninguém se livrar de cartas
    (o mesmo critério da IA para "travada", 12 vezes por jogador), nenhum estado novo é
    aplicado. Sem isso, Gelo Fino e Rasteira podem congelar dois jogadores num ciclo sem fim. */
@@ -66,12 +67,14 @@ function aplicarEstado(state, player, id, opcoes = {}, E = null) {
   if (!def || def.familia !== 'estado' || !player || player.escaped) return false;
   if (mesaEsfriou(state)) return false;
   if (!player.estados) player.estados = {};
+  const por = opcoes.por ? state.players.find(p => p.id === opcoes.por) : null;
+  const amais = por && por !== player && nivel(por, 'afinidade_paus') ? 1 : 0; // afinidade de ♣ (spec 3.4)
   let valor;
   if (def.duracao === 'vezes') {
-    valor = { vezes: opcoes.vezes || def.vezes };
+    valor = { vezes: (opcoes.vezes || def.vezes) + amais };
     if (opcoes.ateBaralho) valor.ateBaralho = true; // Rasteira III: até o baralho acabar
   }
-  else if (def.duracao === 'marcado') valor = { por: opcoes.por || null, queimas: def.queimas };
+  else if (def.duracao === 'marcado') valor = { por: opcoes.por || null, queimas: def.queimas + amais };
   else valor = { mais: opcoes.mais || 1 };
   player.estados[id] = valor;
   if (E) E.push({ type: 'estado', playerId: player.id, estado: id, acao: 'aplicado' });
@@ -96,9 +99,11 @@ function tickEstados(player, E = null) {
   }
 }
 
-// O monte foi queimado: Marcado conta a queima; quem queimou sai de Sobrecarregado
+// O monte foi queimado: Marcado conta a queima; quem queimou sai de Sobrecarregado; e os poderes
+// que agem em toda queima, de quem for (Cinzas)
 function aoQueimar(state, quemQueimou, E = null) {
   if (!state.escalada) return;
+  PODERES.todos('aoQueimarMonte', state, quemQueimou, E);
   state.players.forEach(p => {
     if (!temEstado(p, 'marcado')) return;
     p.estados.marcado.queimas -= 1;

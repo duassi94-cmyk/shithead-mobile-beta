@@ -70,7 +70,53 @@ const AJUDA = {
     explica: 'Depois de recolher, você não espera a volta: joga logo em seguida, com o monte vazio, e pode se livrar do que acabou de pegar.',
     niveis: ['1 vez por partida: depois de recolher o monte, você joga em seguida.', '2 vezes por partida: depois de recolher o monte, você joga em seguida.', '3 vezes por partida: depois de recolher o monte, você joga em seguida.']
   },
+  // Andar 2 (Modo II em diante)
+  mao_enxuta: {
+    explica: 'Mão menor e queimas de graça: você completa a mão com 1 carta a menos, e esvaziar a mão com uma jogada queima o monte.',
+    niveis: ['Você completa a mão com 1 carta a menos. 1 vez por partida, a jogada que esvazia a sua mão queima o monte.', 'Você completa a mão com 1 carta a menos. 2 vezes por partida, a jogada que esvazia a sua mão queima o monte.', 'Você completa a mão com 1 carta a menos. Toda jogada que esvazia a sua mão queima o monte.']
+  },
+  cinzas: {
+    explica: 'Toda queima do monte, de qualquer jogador, leva junto uma carta baixa da sua mão.',
+    niveis: ['Quando o monte é queimado, por qualquer um, você queima 1 carta sua de valor até 5.', 'Quando o monte é queimado, por qualquer um, você queima 1 carta sua de valor até 8.', 'Quando o monte é queimado, por qualquer um, você queima a sua carta mais baixa (de qualquer valor).']
+  },
+  troco: {
+    explica: 'Recolher o monte também pesa para quem jogou a carta de cima: ele recebe as cartas mais baixas que você já tinha na mão (nunca as que você acabou de recolher).',
+    niveis: ['Quando você recolhe o monte, quem jogou a carta de cima recebe 1 carta da sua mão (a mais baixa).', 'Quando você recolhe o monte, quem jogou a carta de cima recebe 2 cartas da sua mão (as mais baixas).', 'Quando você recolhe o monte, quem jogou a carta de cima recebe 3 cartas da sua mão (as mais baixas).']
+  },
+  folego_longo: {
+    explica: 'Mais vidas ao longo da run.',
+    niveis: ['Vencer um boss recupera 1 vida a mais.', 'Vencer um boss recupera 1 vida a mais, e escapar em 1º tem 25% de chance de recuperar 1 vida.', 'Como no nível II, e você ganha +1 vida máxima.']
+  },
+  troca_ousada: {
+    explica: 'Na preparação, uma carta da mão vai para as fechadas (você sabe qual é) e uma fechada vem para a mão. Toque numa carta da mão e depois numa fechada.',
+    niveis: ['Na preparação, troca 1 carta fechada com uma da mão.', 'Na preparação, troca até 2 cartas fechadas com cartas da mão.', 'Na preparação, troca até 3 cartas fechadas com cartas da mão.']
+  },
+  avalanche: {
+    explica: 'Jogar cartas iguais juntas enche a mão dos adversários: Sobrecarregado completa a mão com cartas a mais.',
+    niveis: ['Jogar 2 cartas iguais ou mais deixa o próximo jogador Sobrecarregado.', 'Jogar 2 cartas iguais ou mais deixa o próximo jogador Sobrecarregado com 2 cartas a mais.', 'Jogar 2 cartas iguais ou mais deixa todos os adversários Sobrecarregados com 2 cartas a mais.']
+  },
+  mao_do_ladrao: {
+    explica: 'Na sua vez, sem gastar a vez: troque uma carta da sua mão por uma carta aberta da mesa de um adversário.',
+    niveis: ['1 vez por partida, troca uma carta da sua mão por uma aberta de um adversário.', '2 vezes por partida, troca uma carta da sua mão por uma aberta de um adversário.', '2 vezes por partida, troca uma carta da sua mão por uma aberta de um adversário, ou às cegas com uma carta da mão dele.']
+  },
+  interrogatorio: {
+    explica: 'Adversários Gelados ou Desfalcados mostram cartas da mão para você.',
+    niveis: ['Adversários Gelados ou Desfalcados mostram 1 carta da mão para você.', 'Adversários Gelados ou Desfalcados mostram 2 cartas da mão para você.', 'Adversários Gelados ou Desfalcados mostram a mão inteira para você.']
+  },
+  // Lendários (sem nível)
+  atalho: { explica: 'Com a mão vazia e ainda havendo baralho, você pode jogar as suas abertas da mesa antes de comprar (o botão Comprar completa a mão quando você quiser).' },
+  coracao_de_pedra: { explica: 'Você nunca leva mais de 5 cartas ao recolher o monte: as que passarem disso são queimadas.' },
+  fortuna: { explica: 'Com 5 cartas ou mais na mão no começo da vez, você pode fazer duas jogadas seguidas: a segunda de outro valor. A segunda é opcional (Passar a vez).' },
+  inverno: { explica: 'Todos os adversários começam a partida Gelados, e o 7 de qualquer jogador obedece ao seu Sete Afiado.' },
+  // Duos (sem nível)
+  fornalha: { explica: 'Quando você queima o monte, queima junto a carta mais baixa da sua mão (as 2 mais baixas se a mão tiver 5 ou mais).' },
+  brasa_protetora: { explica: 'Cada queima sua dá 1 escudo (até 3).' },
+  choque_termico: { explica: 'Quando um adversário Vulnerável (2 estados ou mais) recolhe o monte, você queima as 2 cartas mais baixas da sua mão.' },
+  cofre: { explica: 'Quando você recolhe 8 cartas ou mais, as recolhidas abaixo de 7 são queimadas.' },
+  vinganca: { explica: 'Quando você recolhe o monte, quem jogou a carta de cima fica Gelado e Desfalcado.' },
+  pagar_em_dobro: { explica: 'Com 5 cartas ou mais na mão, cada jogada sua deixa o próximo Sobrecarregado (somando até 3 cartas a mais), e adversários Sobrecarregados e Desfalcados ao mesmo tempo perdem a próxima vez.' },
   // Estados e escudo
+  vulneravel: { explica: 'Com 2 estados ou mais ao mesmo tempo, o jogador fica Vulnerável: alguns Duos e Lendários só agem contra Vulneráveis.' },
   marcado: { explica: 'Se recolher o monte enquanto Marcado, quem marcou queima a carta mais baixa da própria mão. Dura até recolher ou até o monte ser queimado 2 vezes.' },
   gelado: { explica: 'Na próxima vez, só pode jogar 1 carta (sem grupos de iguais) e não pode usar 2 nem 10.' },
   desfalcado: { explica: 'Completa a mão com 1 carta a menos enquanto durar.' },
@@ -95,7 +141,15 @@ const MUDA = {
   sete_afiado: { 12: 'O próximo só pode jogar 4 ou menos (antes, 5)', 23: 'O próximo só pode jogar 3 ou menos (antes, 4)', 13: 'O próximo só pode jogar 3 ou menos (antes, 5)' },
   gelo_fino: { 12: 'Seu 8 também gela', 23: 'Também gelam o 2, o 10 e o Coringa', 13: 'Também gelam o 8, o 2, o 10 e o Coringa' },
   rasteira: { 12: 'Desfalcado até o baralho acabar (antes, 3 vezes)', 23: 'E também fica Gelado', 13: 'Desfalcado até o baralho acabar e também Gelado' },
-  xeque: { 12: 'Vale com qualquer monte (antes, só com 5 ou mais)', 23: 'Queima 2 cartas se o monte tinha 8 ou mais', 13: 'Vale com qualquer monte, e queima 2 se tinha 8 ou mais' }
+  xeque: { 12: 'Vale com qualquer monte (antes, só com 5 ou mais)', 23: 'Queima 2 cartas se o monte tinha 8 ou mais', 13: 'Vale com qualquer monte, e queima 2 se tinha 8 ou mais' },
+  mao_enxuta: { 12: '+1 uso: 2 vezes por partida', 23: 'Sem limite: toda mão esvaziada queima', 13: 'Sem limite: toda mão esvaziada queima' },
+  cinzas: { 12: 'Queima carta de valor até 8 (antes, 5)', 23: 'Queima a mais baixa, de qualquer valor', 13: 'Queima a mais baixa, de qualquer valor' },
+  troco: { 12: 'Entrega 2 cartas (antes, 1)', 23: 'Entrega 3 cartas (antes, 2)', 13: 'Entrega 3 cartas (antes, 1)' },
+  folego_longo: { 12: 'E escapar em 1º tem 25% de chance de recuperar 1 vida', 23: 'E +1 vida máxima', 13: '25% de recuperar 1 vida ao escapar em 1º, e +1 vida máxima' },
+  troca_ousada: { 12: '+1 troca: 2 na preparação', 23: '+1 troca: 3 na preparação', 13: '+2 trocas: 3 na preparação' },
+  avalanche: { 12: 'Sobrecarregado com 2 cartas a mais', 23: 'Vale para todos os adversários', 13: 'Todos os adversários, com 2 cartas a mais' },
+  mao_do_ladrao: { 12: '+1 uso: 2 vezes por partida', 23: 'Pode trocar às cegas com a mão do adversário', 13: '+1 uso (2 por partida), e pode trocar às cegas' },
+  interrogatorio: { 12: 'Mostram 2 cartas (antes, 1)', 23: 'Mostram a mão inteira', 13: 'Mostram a mão inteira' }
 };
 const textoMuda = (id, de, para) => (MUDA[id] && MUDA[id][`${de}${para}`]) || '';
 
@@ -133,6 +187,10 @@ const BOTOES = {
   usarEscudo: (cartas, sobram) => `Usar o Escudo: queimar ${valoresDoEscudo(cartas)} (fica ${sobram})`,
   usarSeguro: (n) => `Usar o Seguro: levar só ${Math.ceil(n / 2)} de cima`,
   usarOsDois: 'Usar os dois',
+  // Na sua vez (ações próprias de um poder)
+  atalhoComprar: 'Comprar',
+  maoDoLadrao: 'Mão do Ladrão',
+  maoDoLadraoEscolher: 'Mão do Ladrão: toque numa carta da sua mão e depois numa aberta de um adversário.',
   // Menu ⋯
   coroa: 'Coroa Gelada: o próximo perde a vez',
   coroaArmada: 'Coroa Gelada pronta: vale na sua próxima jogada.',

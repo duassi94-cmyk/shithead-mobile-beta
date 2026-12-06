@@ -216,6 +216,10 @@ const Core = (() => {
     const t = action.type;
     const H = ganchosDe(S); // modo Escalada (js/nucleo/escalada/ganchos.js) ou neutro
 
+    // Ação própria de um poder (Troca Ousada, Mão do Ladrão, Atalho): o gancho resolve inteira
+    const propria = H.acaoDoPoder(S, player, action, E, M);
+    if (propria) return propria;
+
     if (t === 'SWAP_CARDS' && S.phase === 'SWAP') {
       const hIdx = player.hand.findIndex(c => c.id === action.handId);
       const oIdx = player.open.findIndex(c => c.id === action.openId);
@@ -350,7 +354,7 @@ const Core = (() => {
         if (S.deck.length > 0 || handChosen.length !== player.hand.length) return { ok: false, events: E };
       }
       if (handChosen.length === 0 && player.hand.length > 0) return { ok: false, events: E };
-      if (openChosen.length > 0 && S.deck.length > 0) return { ok: false, events: E }; // mesa só depois do baralho acabar
+      if (openChosen.length > 0 && S.deck.length > 0 && !H.mesaCedo(S, player)) return { ok: false, events: E }; // mesa só depois do baralho acabar (Atalho: antes)
       if (action.coroa && !H.usarCoroa(S, player)) return { ok: false, events: E }; // Coroa Gelada: o próximo perde a vez
       const handBefore = player.hand.map(label);
       const openBefore = player.open.map(label);
@@ -419,6 +423,7 @@ const Core = (() => {
     S.openingLabel = null;
     const sample = cardsPlayed[0];
     const countPlayed = cardsPlayed.length;
+    const ctx = { count: countPlayed, maoAntes: handBefore.length }; // para os ganchos da jogada
 
     E.push({ type: 'turnLog', entry: {
       player: player.name,
@@ -437,7 +442,7 @@ const Core = (() => {
 
     const topoAntes = S.discard.length ? S.discard[S.discard.length - 1] : null; // Eco (C1)
     S.discard.push(...cardsPlayed);
-    S.discardPlayGroups.push({ playerName: player.name, cards: cardsPlayed.map(c => ({ ...c })) });
+    S.discardPlayGroups.push({ playerName: player.name, playerId: player.id, cards: cardsPlayed.map(c => ({ ...c })) });
     S.constraint7 = false;
     S.freePlayAfterJoker = false;
     S.freePlayAfter2 = false;
@@ -474,14 +479,15 @@ const Core = (() => {
     }
 
     // Queimas extras dos ganchos (Nove Ardente, Pá do Coveiro, Trinca Fatal)
-    const extra = H.queimaExtra(S, player, sample, countPlayed, E);
+    const extra = H.queimaExtra(S, player, sample, countPlayed, E, ctx);
     if (extra) {
       burned = true;
       sfxTag = 'BURN10';
       if (extra.deNovo) playAgain = true;
     }
 
-    const ecoDisparou = !burned && !playAgain && H.ecoAplica(S, player, sample, topoAntes, E);
+    // Vez extra opcional (Eco, Fortuna): o nome do poder, para a faixa
+    const ecoDisparou = !burned && !playAgain && H.ecoAplica(S, player, sample, topoAntes, E, ctx);
     if (ecoDisparou) playAgain = true;
     const ecoLivre = !!S.ecoLivre; // Eco II/III: a jogada extra é livre
     if (ecoLivre) delete S.ecoLivre;
@@ -496,7 +502,7 @@ const Core = (() => {
       playAgain = true;
       S.freePlayAfter2 = true;
       sfxTag = 'POWER2';
-      if (player.hand.length === 0 && S.deck.length > 0) {
+      if (player.hand.length === 0 && S.deck.length > 0 && !H.adiarCompra(S, player)) {
         const drawCount = Math.min(r.draw2, S.deck.length);
         player.hand.push(...S.deck.splice(0, drawCount));
         E.push({ type: 'flight', fx: { kind: 'DRAW', actorId: player.id, count: drawCount } });
@@ -524,7 +530,7 @@ const Core = (() => {
     }
 
     const tamanho = ganchosDoJogador(player).tamanhoMao(player); // 3, salvo no modo Escalada
-    if (!playAgain && S.deck.length > 0 && player.hand.length < tamanho) {
+    if (!playAgain && S.deck.length > 0 && player.hand.length < tamanho && !H.adiarCompra(S, player)) {
       const needed = Math.min(tamanho - player.hand.length, S.deck.length);
       player.hand.push(...S.deck.splice(0, needed));
       E.push({ type: 'flight', fx: { kind: 'DRAW', actorId: player.id, count: needed } });
@@ -537,7 +543,7 @@ const Core = (() => {
     else if (burned) S.bannerText = `${desc} (Monte Queimado!)`;
     else if (reversed) S.bannerText = `${desc} (Ordem Invertida!)`;
     else S.bannerText = desc;
-    if (ecoDisparou && !player.escaped) S.bannerText += ` · Eco: ${player.name} joga de novo${ecoLivre ? ' (livre)' : ''}!`;
+    if (ecoDisparou && !player.escaped) S.bannerText += ` · ${ecoDisparou}: ${player.name} joga de novo${ecoLivre ? ' (livre)' : ''}!`;
 
     const activeRemaining = S.players.filter(p => !p.escaped);
     if (activeRemaining.length <= 1) {
@@ -553,7 +559,7 @@ const Core = (() => {
     E.push({ type: 'flight', fx, useFromRect: true });
     E.push({ type: 'botReact', playerId: player.id, kind: burned ? 'BURN' : (reversed ? 'REVERSE' : (sample.isJoker ? 'JOKER' : null)) });
     if (player.escaped) playAgain = false;
-    H.aposJogada(S, player, sample, burned, playAgain, E); // Ponta de Faca, Gelo Fino, Rasteira
+    H.aposJogada(S, player, sample, burned, playAgain, E, ctx); // Ponta de Faca, Gelo Fino, Rasteira
     advance(S, E, playAgain, fx);
     // Eco: a vez extra é opcional (PASS_TURN); vale até a próxima ação
     if (ecoDisparou && S.phase === 'PLAY' && S.players[S.turnIdx] === player) S.ecoPendente = player.id;
@@ -581,7 +587,7 @@ const Core = (() => {
   function refillAtTurnStart(S, E, samePlayerAgain) {
     if (S.phase !== 'PLAY' || S.deck.length === 0) return;
     const p = S.players[S.turnIdx];
-    if (!p || p.escaped) return;
+    if (!p || p.escaped || ganchosDe(S).adiarCompra(S, p)) return; // Atalho: a pessoa escolhe
     const tamanho = ganchosDoJogador(p).tamanhoMao(p);
     const target = samePlayerAgain ? (p.hand.length === 0 ? Math.min(tamanho, S.rules.draw2 || 1) : 0) : tamanho;
     const need = Math.min(target - p.hand.length, S.deck.length);

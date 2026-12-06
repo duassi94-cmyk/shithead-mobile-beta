@@ -14,26 +14,34 @@
 
 /* Os momentos, o que recebem e como se juntam (para quem cria um poder):
    todos = todos rodam; soma = soma das respostas; algum = o primeiro "sim" vale;
-   lista = junta as listas de todos, na ordem do registro. */
+   lista = junta as listas de todos, na ordem do registro.
+   ctx (nos momentos da jogada): { count: cartas jogadas, maoAntes: cartas na mão antes da jogada }. */
 const MOMENTOS = Object.freeze({
   // Distribuição
   reservar: 'todos',         // (p, pegar, regras): separar cartas extras do baralho; p = { mods }; pegar(teste)
   maoInicialExtra: 'soma',   // (p) → cartas a mais na mão ao distribuir (além do T)
   tamanhoExtra: 'soma',      // (p) → somado ao T da mão durante a partida
   aoDistribuir: 'todos',     // (state, p): depois de distribuir, para cada jogador
+  iaPreparacao: 'todos',     // (state, bot): o bot usa os poderes da preparação (Troca Ousada), depois da troca dele
   quantasEspiar: 'soma',     // (p) → fechadas que a pessoa conhece desde o início (Infinity = todas)
   // Jogar
-  queimaAoJogar: 'todos',    // (state, player, sample, count, E) → { queima, deNovo } ou null
+  queimaAoJogar: 'todos',    // (state, player, sample, count, E, ctx) → { queima, deNovo } ou null
   limite7: 'menor',          // (player) → o maior valor que vale sobre o 7 desta pessoa (padrão 7)
   limite7Mesa: 'menor',      // (state, player, limite) → limite do 7 na mesa (regras de boss)
   seteSemFuga: 'algum',      // (state, player) → true = sobre o 7 desta pessoa não dá para fugir com o 2
-  cobrirTopo: 'algum',       // (state, player, sample, topoAntes, E) → true = joga de novo (Eco)
-  aposJogada: 'todos',       // (state, player, sample, burned, playAgain, E, prox)
+  cobrirTopo: 'algum',       // (state, player, sample, topoAntes, E, ctx) → nome do poder = joga de novo, e a vez extra é opcional (Eco, Fortuna)
+  cartaBloqueada: 'algum',   // (state, card, player) → texto do motivo = esta carta não vale agora para esta pessoa (Fortuna)
+  aposJogada: 'todos',       // (state, player, sample, burned, playAgain, E, prox, ctx)
+  aoQueimarMonte: 'todos',   // (state, quemQueimou, E): o monte foi queimado (quemQueimou pode ser null), para cada poder de qualquer jogador
+  mesaCedo: 'algum',         // (state, player) → true = pode jogar as abertas da mesa com baralho ainda (Atalho)
+  adiarCompra: 'algum',      // (state, player) → true = não completa a mão agora (Atalho: joga a mesa antes de comprar)
+  acao: 'algum',             // (state, player, action, E, M) → resultado { ok, events } de uma ação própria do poder, ou null (não é dele)
+  perdeAVez: 'algum',        // (state, player) → true = quem recebe a vez a perde (Pagar em Dobro)
   usarCoroa: 'algum',        // (state, player) → true = o pedido da jogada foi aceito
   dezSemPoder: 'algum',      // (state, player) → true = o 10 desta pessoa não queima
   // Recolher e carta fechada
   recolherNoLugar: 'algum',  // (state, E, player, action, M) → resultado da ação, ou null
-  aoRecolher: 'todos',       // (state, player, count, E, marcas): marcas = { rasteira, xeque } da jogada anterior
+  aoRecolher: 'todos',       // (state, player, count, E, marcas): marcas = { rasteira, xeque, topoDe, vulneravel, maoAntes } (da jogada anterior e de antes de recolher; maoAntes: ids)
   aoUsarEscudo: 'todos',     // (state, player, E): gastou um escudo
   jogaAposRecolher: 'algum', // (state, player, E) → true = quem recolheu joga em seguida (Revide)
   fechadaInvalida: 'algum',  // (state, E, player, chosen, cIdx, M) → true = resolveu
@@ -41,9 +49,14 @@ const MOMENTOS = Object.freeze({
   queimaComoDez: 'algum',    // (p, card) → true = esta carta queima como um 10 nas mãos dela (IA e ícone da carta)
   iaEco: 'algum',            // (bot, topo, sample) → true = cobrir o topo dá a vez extra
   iaOpcoesJogada: 'junta',   // (state, bot, next, totalCards) → { campo: valor } pedidos para a jogada
+  iaAntesDeJogar: 'algum',   // (state, bot, peso) → ação do poder que o bot faz antes de jogar (Mão do Ladrão), ou null
+  iaSemJogada: 'algum',      // (state, bot) → ação no lugar de recolher quando não há jogada (Atalho: comprar), ou null
+  // Informação (tela e IA)
+  cartasMostradas: 'soma',   // (state, quemVe, alvo) → quantas cartas da mão de alvo quemVe enxerga (Interrogatório; Infinity = todas)
   // Tela (o botão do poder fica junto do poder; o texto, em ../textos.js)
   opcoesRecolher: 'lista',   // (state, player) → [{ txt, acao }]: botões da escolha "Pegar o monte"
-  pedidosNoMenu: 'lista'     // (player) → [{ id, txt, icone, pedido, pode, aoArmar, aoGuardar }]: botão do menu ⋯ que arma um pedido para a próxima jogada
+  pedidosNoMenu: 'lista',    // (player) → [{ id, txt, icone, pedido, pode, aoArmar, aoGuardar }]: botão do menu ⋯ que arma um pedido para a próxima jogada
+  botoesNaVez: 'lista'       // (state, player) → [{ id, txt, acao }]: botão de ação própria do poder na sua vez (Mão do Ladrão, Atalho: comprar)
 });
 
 function criarRegistro(defs) {

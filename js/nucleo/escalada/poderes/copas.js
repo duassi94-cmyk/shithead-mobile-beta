@@ -4,8 +4,8 @@
 /* Modo Escalada · PODERES DE ♥ COPAS (aguentar o tranco)
    Cada poder: { id, momentos } (os momentos estão em registro.js). Onde mexer: o que um
    poder de Copas faz. Seguro de Monte usa o mecanismo comum do recolher (../recolher.js). */
-import { removerEstado } from '../estados.js';
-import { efeito, nivel, podeUsar, usar } from '../jogador.js';
+import { mesaEsfriou, removerEstado } from '../estados.js';
+import { efeito, nivel, podeUsar, usar, valorBaixo } from '../jogador.js';
 
 const CORACAO_QUENTE = {
   id: 'coracao_quente',
@@ -61,4 +61,38 @@ const REVIDE = {
   }
 };
 
-export default [CORACAO_QUENTE, SEGURO_DE_MONTE, REDE_DE_SEGURANCA, REVIDE];
+/* ---- Andar 2 (Modo II em diante) ---- */
+const TROCO = {
+  id: 'troco',
+  momentos: {
+    /* Ao recolher, quem jogou a carta de cima recebe 1, 2 ou 3 cartas da sua mão: as mais
+       baixas (o 2, o 10 e o Coringa por último) entre as que você já tinha antes de recolher
+       (a recolhida voltaria para ele e os dois ficariam num vaivém). Você fica sempre com 1.
+       Com a mesa fria (estados.js: mesaEsfriou), não age: entre dois jogadores presos, as cartas
+       só trocariam de mão para sempre (fuzz, 2026-12-06). */
+    aoRecolher(state, player, count, E, marcas) {
+      const n = nivel(player, 'troco');
+      const alvo = marcas.topoDe;
+      if (!n || !alvo || alvo === player || alvo.escaped || mesaEsfriou(state)) return;
+      const dadas = [];
+      for (let i = 0; i < n && player.hand.length > 1; i++) {
+        const minhas = player.hand.filter(c => marcas.maoAntes.has(c.id));
+        if (!minhas.length) break;
+        const c = minhas.reduce((a, b) => (valorBaixo(b) < valorBaixo(a) ? b : a));
+        player.hand.splice(player.hand.indexOf(c), 1);
+        c.public = true;
+        alvo.hand.push(c);
+        dadas.push(c);
+      }
+      if (dadas.length) efeito(E, player, 'troco', { alvos: [alvo.id], cards: dadas });
+    }
+  }
+};
+// Fôlego Longo: vidas da run (vencer boss, escapar em 1º, vida máxima), em ../run.js
+const FOLEGO_LONGO = { id: 'folego_longo', naRun: true };
+
+/* ---- Lendário ---- */
+// Coração de Pedra: nunca leva mais de 5 cartas ao recolher (mecanismo em ../recolher.js)
+const CORACAO_DE_PEDRA = { id: 'coracao_de_pedra', mecanismo: 'recolher' };
+
+export default [CORACAO_QUENTE, SEGURO_DE_MONTE, REDE_DE_SEGURANCA, REVIDE, TROCO, FOLEGO_LONGO, CORACAO_DE_PEDRA];

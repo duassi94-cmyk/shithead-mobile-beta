@@ -1,13 +1,14 @@
 // node tests/node/poderes.mjs → cada poder num lugar só (js/nucleo/escalada/poderes/).
 // Confere, sem jogar:
-//   1. todo poder do catálogo que já está no jogo (melhorias do andar 1 e relíquias) tem a sua
+//   1. todo poder do catálogo que já está no jogo (melhorias dos andares 1 e 2, Lendários, Duos,
+//      afinidades e relíquias) tem a sua
 //      entrada no registro (com momentos, um mecanismo ou "naRun"), e só uma;
 //   2. o registro não tem entrada que não esteja no catálogo (fora as regras de boss);
 //   3. todo momento usado existe em MOMENTOS (registro.js) e todo momento tem comentário;
 //   4. a camada comum (efeitos.js, ganchos.js, recolher.js) não cita poder pelo nome: o que um
 //      poder faz mora no arquivo do naipe dele (exceção: o mecanismo do recolher, que é de
 //      Seguro, Escudo de Monte, Reflexo e Herança por definição).
-//   5. quando os modos ganharem conteúdo novo (andar 2, Duos...), cada item entra aqui ao ser feito;
+//   5. quando os modos ganharem conteúdo novo (Pactos, truques...), cada família entra aqui ao ser feita;
 //   6. a tela (js/jogo/, js/escalada-ui/) não cita poder pelo nome: o botão, o texto e a regra
 //      vêm do poder (momentos opcoesRecolher e pedidosNoMenu) e do catálogo. Os estados podem.
 import { resolve } from 'node:path';
@@ -19,8 +20,9 @@ const [{ PODERES }, { MOMENTOS }, { REGISTRO }] = await Promise.all([
   imp('js/nucleo/escalada/poderes/index.js'), imp('js/nucleo/escalada/poderes/registro.js'), imp('js/nucleo/escalada/catalogo.js')]);
 const problemas = [];
 
-// Já no jogo: melhorias do andar 1 e todas as relíquias. Bosses: as regras de partida.
-const noJogo = REGISTRO.filter(x => (x.familia === 'melhoria' && x.andar === 1) || x.familia === 'reliquia');
+// Já no jogo: melhorias (andares 1 e 2), Lendários, Duos, afinidades (B1) e relíquias. Bosses: as regras de partida.
+const NO_JOGO = ['melhoria', 'lendario', 'duo', 'afinidade', 'reliquia'];
+const noJogo = REGISTRO.filter(x => NO_JOGO.includes(x.familia));
 const bosses = new Set(REGISTRO.filter(x => x.familia === 'boss').map(x => x.id));
 const ids = PODERES.ids();
 for (const x of noJogo) if (!ids.includes(x.id)) problemas.push(`${x.id} (${x.familia}): está no jogo, mas não tem entrada em poderes/`);

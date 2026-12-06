@@ -144,7 +144,10 @@ esta tabela, os comentários e que não sobrou `Mods.`/`.escalada` no motor, nas
 | `reservarExtras` | `deal` | cartas extras separadas (Dois na Manga, Coringa Particular) | `{}` |
 | `maoInicial` | `deal` | T do lugar | 3 |
 | `prepararJogador` | `deal` | grava T, melhorias, estados, escudos | nada |
-| `aposDistribuir` | `deal` | marca `S.escalada`, boss, efeitos do início | nada |
+| `aposDistribuir` | `deal` | marca `S.escalada`, boss, Vulnerável, efeitos do início | nada |
+| `acaoDoPoder` | `apply` (antes de tudo) | ação própria de um poder: SWAP_CLOSED (Troca Ousada), THIEF_SWAP (Mão do Ladrão), ATALHO_COMPRAR (Atalho) | `null` |
+| `mesaCedo` | `apply` PLAY_CARDS | Atalho: abertas com baralho, com a mão vazia | `false` |
+| `adiarCompra` | `playCards`, `refillAtTurnStart` | Atalho: não completa a mão sozinho | `false` |
 | `podePassar` | `apply` PASS_TURN | vez extra do Eco | `false` |
 | `recolherEspecial` | `apply` PICKUP_PILE | Escudo de Monte, Reflexo | `null` |
 | `planoRecolher` | `apply` recolher/fechada | Seguro, Escudo, Herança | `null` |
@@ -157,21 +160,24 @@ esta tabela, os comentários e que não sobrou `Mods.`/`.escalada` no motor, nas
 | `validarJogada` | `apply` PLAY_CARDS | espiada não entra; Gelado: 1 carta | `true` |
 | `usarCoroa` | `apply` PLAY_CARDS | Coroa Gelada | `false` (recusa) |
 | `dezSemPoder` | `playCards`, regras, IA, ícone da carta | O Coveiro | `false` |
-| `queimaExtra` | `playCards` | Nove Ardente, Pá do Coveiro, Trinca Fatal | `null` |
-| `ecoAplica` | `playCards` | Eco | `false` |
+| `queimaExtra` | `playCards` | Nove Ardente, Pá do Coveiro, Trinca Fatal, Mão Enxuta | `null` |
+| `ecoAplica` | `playCards` | vez extra opcional: Eco, Fortuna (devolve o nome, para a faixa) | `false` |
 | `aoJogarSete` | `playCards` | Sete Afiado, Rainha do Gelo, Cetro de Gelo | nada |
 | `aoQueimar` | `playCards` | estados que acabam com a queima | nada |
-| `aposJogada` | `playCards` | Ponta de Faca, Gelo Fino, Rasteira | nada |
+| `aposJogada` | `playCards` | Ponta de Faca, Gelo Fino, Rasteira, Avalanche, Pagar em Dobro | nada |
 | `aoEscapar` | `marcarFugas` | vitória limpa | nada |
 | `aoFimDaVez` | `advance` | estados contam uma vez | nada |
-| `perdeAVez` | `advance` | Coroa Gelada | `false` |
+| `perdeAVez` | `advance` | Coroa Gelada, Pagar em Dobro | `false` |
 | `aoBaralhoAcabar` | `advance` | estados até o baralho acabar | nada |
 | `copiarParaSimulacao` | `cloneForSim` | campos da Escalada na mesa | nada |
 | `tamanhoMao` | `playCards`, `refillAtTurnStart` (por jogador) | T, Bolso Fundo, Desfalcado, Sobrecarregado | 3 |
 | `so1Carta` | IA; tela, antes de jogar (por jogador) | Gelado | `false` |
-| `cartaBloqueada` | regras (por jogador) | Gelado: sem 2 nem 10 | `false` |
+| `cartaBloqueada` | regras (por jogador) | Gelado: sem 2 nem 10; Fortuna: outro valor (texto do motivo) | `false` |
 | `copiarCampos` | `cloneForSim` (por jogador) | T, mods, estados, escudos, usos | `{}` |
 | `queimaComoDez` | IA, peso da carta; tela, ícone da carta (por jogador) | Nove Ardente | `false` |
+| `iaPreparacao` | IA, troca inicial | Troca Ousada | nada |
+| `iaAntesDeJogar` | IA, antes de jogar | Mão do Ladrão | `null` |
+| `iaSemJogada` | IA, sem jogada | Atalho: comprar | `null` |
 | `iaEscolherFechada` | IA | espiada que serve, senão desconhecida | qualquer uma |
 | `iaOpcoesRecolher` | IA | Escudo de Monte, Reflexo, Seguro, Escudo, Herança | `{}` |
 | `iaOpcoesJogada` | IA | Coroa Gelada | `{}` |
@@ -190,6 +196,7 @@ Cada sistema da run mora num arquivo de `js/nucleo/escalada/run/`, e o **perfil 
 |---|---|
 | `run/modos.js` | os modos como perfis de sistemas (a tabela "Sistema × modo" da spec). Um modo é jogável quando todo sistema que ele pede está feito |
 | `run/base.js` | sub-sementes, calendário (boss, ciclo), poder e pressão |
+| `run/build.js` | o que a build dá: poderes da partida (com a afinidade, pelo perfil) e +1 vida máxima uma vez por fonte |
 | `run/inimigos.js` | curva, bosses e a mesa dos bots (traços pelo perfil, cópia da build) |
 | `run/ofertas.js` | a oferta de melhorias (andares pelo perfil) |
 | `run/pos-boss.js` | as relíquias depois do boss |
@@ -217,6 +224,7 @@ flowchart TD
 
 - A run fica no aparelho (`Store`, chave `Escalada.chaveRun(modo)`); os recordes, em `Escalada.CHAVE_META`.
 - Conteúdo (poderes, relíquias, traços, bosses): `catalogo.js`; textos: `textos.js`; o que fazem na partida: `efeitos.js`, `estados.js` e `bosses.js`, ligados ao motor por `ganchos.js`.
+- Árvores da build (contagem por naipe, afinidade, pré-requisitos do andar 2, dos Lendários e dos Duos): `arvores.js`.
 
 ## 7. Desenho da mesa
 

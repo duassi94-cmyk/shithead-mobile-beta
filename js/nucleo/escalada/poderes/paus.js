@@ -4,8 +4,9 @@
 /* Modo Escalada · PODERES DE ♣ PAUS (atrapalhar a mesa)
    Cada poder: { id, momentos } (os momentos estão em registro.js). Onde mexer: o que um
    poder de Paus faz. */
-import { aplicarEstado } from '../estados.js';
-import { efeito, nivel, tirarMenorCarta } from '../jogador.js';
+import { aplicarEstado, temEstado } from '../estados.js';
+import { efeito, nivel, podeUsar, usar, tirarMenorCarta } from '../jogador.js';
+import { BOTOES } from '../textos.js';
 
 const SETE_AFIADO = {
   id: 'sete_afiado',
@@ -30,7 +31,7 @@ const GELO_FINO = {
   momentos: {
     aposJogada(state, player, sample, burned, playAgain, E, prox) {
       if (!prox || prox === player || !geloFinoAplica(player, sample, state.rules)) return;
-      aplicarEstado(state, prox, 'gelado', {}, E);
+      aplicarEstado(state, prox, 'gelado', { por: player.id }, E);
       efeito(E, player, 'gelo_fino', { alvos: [prox.id] });
     }
   }
@@ -51,8 +52,8 @@ const RASTEIRA = {
       const de = state.players.find(p => p.id === r.de);
       const n = nivel(de, 'rasteira');
       if (!n) return;
-      aplicarEstado(state, player, 'desfalcado', n >= 2 ? { vezes: 999, ateBaralho: true } : { vezes: 3 + 1 }, E);
-      if (n === 3) aplicarEstado(state, player, 'gelado', { vezes: 1 + 1 }, E);
+      aplicarEstado(state, player, 'desfalcado', n >= 2 ? { vezes: 999, ateBaralho: true, por: de.id } : { vezes: 3 + 1, por: de.id }, E);
+      if (n === 3) aplicarEstado(state, player, 'gelado', { vezes: 1 + 1, por: de.id }, E);
       efeito(E, de, 'rasteira', { alvos: [player.id] });
     }
   }
@@ -88,5 +89,91 @@ const XEQUE = {
   }
 };
 
-export default [SETE_AFIADO, GELO_FINO, RASTEIRA, XEQUE];
+/* ---- Andar 2 (Modo II em diante) ---- */
+const outros = (state, p) => state.players.filter(o => o !== p && !o.escaped);
+const podeRoubar = (state, p) => state.phase === 'PLAY' && state.players[state.turnIdx] === p && state.openingVal == null && podeUsar(p, 'mao_do_ladrao');
+const MAO_DO_LADRAO = {
+  id: 'mao_do_ladrao',
+  momentos: {
+    /* Ação THIEF_SWAP { handId, alvoId, openId } na sua vez (não gasta a vez): uma carta da sua
+       mão troca de lugar com uma aberta da mesa de outro jogador. III: ou às cegas, com uma
+       carta da mão dele ({ cego: true, maoIdx }). I: 1x por partida; II e III: 2x.
+       Não vale no 1º lance da partida (quem abre tem de abrir com a menor carta, que poderia sair). */
+    acao(state, p, action, E) {
+      if (action.type !== 'THIEF_SWAP') return null;
+      const nao = { ok: false, events: E };
+      if (!podeRoubar(state, p)) return nao;
+      const alvo = outros(state, p).find(o => o.id === action.alvoId);
+      const h = p.hand.findIndex(c => c.id === action.handId);
+      if (!alvo || h === -1) return nao;
+      let zona, k;
+      if (action.cego) {
+        if (nivel(p, 'mao_do_ladrao') < 3 || !Number.isInteger(action.maoIdx) || action.maoIdx < 0 || action.maoIdx >= alvo.hand.length) return nao;
+        zona = alvo.hand; k = action.maoIdx;
+      } else {
+        zona = alvo.open; k = alvo.open.findIndex(c => c.id === action.openId);
+        if (k === -1) return nao;
+      }
+      const minha = p.hand[h];
+      p.hand[h] = zona[k];
+      zona[k] = minha;
+      minha.public = !action.cego;
+      usar(p, 'mao_do_ladrao');
+      E.push({ type: 'turnLog', entry: { player: p.name, persona: p.persona || 'human', action: 'THIEF_SWAP', alvo: alvo.name, cego: !!action.cego } });
+      efeito(E, p, 'mao_do_ladrao', { alvos: [alvo.id], cego: !!action.cego });
+      state.bannerText = action.cego
+        ? `${p.name} usou a Mão do Ladrão: trocou uma carta com a mão de ${alvo.name}, às cegas.`
+        : `${p.name} usou a Mão do Ladrão: pegou ${p.hand[h].label}${p.hand[h].isJoker ? '' : p.hand[h].suit} da mesa de ${alvo.name}.`;
+      E.push({ type: 'turnAdvanced', fx: null }); // a vez continua: redesenha e chama o bot de novo
+      return { ok: true, events: E };
+    },
+    // IA: troca a pior carta da mão pela melhor aberta de outro jogador, quando a diferença é grande (um 10, um 2)
+    iaAntesDeJogar(state, bot, peso) {
+      if (!podeRoubar(state, bot) || !bot.hand.length) return null;
+      const r = state.rules;
+      const pior = bot.hand.reduce((a, b) => (peso(b, r, bot, state) < peso(a, r, bot, state) ? b : a));
+      let melhor = null;
+      for (const o of outros(state, bot)) for (const c of o.open) {
+        if (!melhor || peso(c, r, bot, state) > peso(melhor.c, r, bot, state)) melhor = { o, c };
+      }
+      if (!melhor || peso(melhor.c, r, bot, state) - peso(pior, r, bot, state) < 40) return null;
+      return { type: 'THIEF_SWAP', handId: pior.id, alvoId: melhor.o.id, openId: melhor.c.id };
+    },
+    // Tela: o botão na sua vez (a escolha das cartas é feita na mesa: js/escalada-ui/mesa.js)
+    botoesNaVez: (state, p) => (podeRoubar(state, p) && p.hand.length && outros(state, p).some(o => o.open.length || (nivel(p, 'mao_do_ladrao') === 3 && o.hand.length))
+      ? [{ id: 'mao_do_ladrao', txt: BOTOES.maoDoLadrao, acao: { type: 'THIEF_SWAP' }, escolher: true }] : [])
+  }
+};
+
+// Interrogatório: quantas cartas da mão de um adversário Gelado ou Desfalcado você vê (I: 1, II: 2, III: todas)
+const MOSTRA = [0, 1, 2, Infinity];
+const INTERROGATORIO = {
+  id: 'interrogatorio',
+  momentos: {
+    cartasMostradas(state, quemVe, alvo) {
+      const n = nivel(quemVe, 'interrogatorio');
+      if (!n || alvo === quemVe || !(temEstado(alvo, 'gelado') || temEstado(alvo, 'desfalcado'))) return 0;
+      return MOSTRA[n];
+    }
+  }
+};
+
+/* ---- Lendário ---- */
+const INVERNO = {
+  id: 'inverno',
+  momentos: {
+    // Todos os adversários começam a partida Gelados
+    aoDistribuir(state, p) {
+      if (!nivel(p, 'inverno')) return;
+      outros(state, p).forEach(o => aplicarEstado(state, o, 'gelado', { por: p.id }));
+    },
+    // O 7 de qualquer um obedece ao Sete Afiado de quem tem o Inverno
+    limite7Mesa(state, player, limite) {
+      const dono = state.players.find(o => nivel(o, 'inverno') && nivel(o, 'sete_afiado'));
+      return dono ? 6 - nivel(dono, 'sete_afiado') : null;
+    }
+  }
+};
+
+export default [SETE_AFIADO, GELO_FINO, RASTEIRA, XEQUE, MAO_DO_LADRAO, INTERROGATORIO, INVERNO];
 export { geloFinoAplica };

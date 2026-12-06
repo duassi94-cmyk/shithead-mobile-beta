@@ -43,18 +43,29 @@ const ESCALADA = {
   aposDistribuir(state, escalada) {
     state.escalada = true;
     if (escalada.boss) state.boss = { ...escalada.boss };
+    if (escalada.vulneravel) state.vulneravel = true; // o modo mostra o Vulnerável (2 estados ou mais)
     efeitos.aposDistribuir(state); // Dois na Manga, Coração Quente, fechadas espiadas
   },
 
   /* ---- Ações (Core.apply) ---- */
+  // Ação própria de um poder (SWAP_CLOSED, THIEF_SWAP, ATALHO_COMPRAR): { ok, events }, ou null (o motor segue); neutro: null
+  acaoDoPoder: efeitos.acaoDoPoder,
+  // Abertas da mesa jogadas ainda com baralho valem? (Atalho, com a mão vazia); neutro: false
+  mesaCedo: efeitos.mesaCedo,
+  // Pular a compra automática agora (Atalho: a pessoa escolhe jogar a mesa ou comprar)? neutro: false
+  adiarCompra: efeitos.adiarCompra,
   // PASS_TURN vale? (a vez extra do Eco é opcional); neutro: false (não existe passar)
   podePassar: (S, player) => S.ecoPendente === player.id,
   // Recolher pedido com opção especial (Escudo de Monte, Reflexo): resultado da ação, ou null
   recolherEspecial: efeitos.recolherNoLugar,
   // Plano do recolher (Seguro de Monte, Escudo, Herança): { ok, ... } ou null (recolher tudo)
   planoRecolher: (S, player, action, cego) => efeitos.planoRecolher(S, player, action, !!cego),
-  // Recolhe seguindo o plano; devolve quantas cartas foram para a mão, ou null (recolher tudo)
-  recolher: (S, player, plano, E) => (plano ? efeitos.executarRecolher(S, player, plano, E) : null),
+  // Recolhe seguindo o plano (antes, guarda quem jogou o topo e se quem recolhe está Vulnerável);
+  // devolve quantas cartas foram para a mão, ou null (recolher tudo)
+  recolher(S, player, plano, E) {
+    efeitos.antesDeRecolher(S, player);
+    return plano ? efeitos.executarRecolher(S, player, plano, E) : null;
+  },
   // Depois de recolher (Marcado, Rasteira, Xeque, Barão do Monte)
   aoRecolher(S, player, count, E) {
     estados.aoRecolher(S, player, E);        // Marcado: quem marcou queima a menor carta
@@ -79,7 +90,7 @@ const ESCALADA = {
   dezSemPoder: efeitos.dezSemPoder,
   // Queimas extras (Nove Ardente, Pá do Coveiro, Trinca Fatal): { queima, deNovo } ou null
   queimaExtra: efeitos.queimaExtra,
-  // Eco: cobrir o topo com o mesmo valor dá jogada extra? neutro: false
+  // Vez extra opcional (Eco: cobrir o topo com o mesmo valor; Fortuna): o nome do poder ou false; neutro: false
   ecoAplica: efeitos.ecoAplica,
   // Um 7 valeu: limite do 7 (Sete Afiado, Rainha do Gelo) e se o 2 escapa (Cetro de Gelo)
   aoJogarSete(S, player) {
@@ -98,11 +109,11 @@ const ESCALADA = {
   /* ---- Passar a vez (advance) ---- */
   // A vez desta pessoa acabou: os estados contam uma vez
   aoFimDaVez: (S, player, E) => estados.tickEstados(player, E),
-  // Quem recebe a vez a perde (Coroa Gelada)? true = pula para o seguinte
+  // Quem recebe a vez a perde (Coroa Gelada, Pagar em Dobro)? true = pula para o seguinte
   perdeAVez(S, E) {
     const atual = S.players[S.turnIdx];
-    if (!S.pularVez || atual.id !== S.pularVez) return false;
-    S.pularVez = null;
+    if (S.pularVez && atual.id === S.pularVez) S.pularVez = null;
+    else if (!efeitos.perdeAVez(S, atual)) return false;
     estados.tickEstados(atual, E);
     E.push({ type: 'efeito', playerId: atual.id, id: 'perdeu_a_vez', nivel: 0 });
     return true;
@@ -119,6 +130,9 @@ const ESCALADA = {
     if (S.boss) sim.boss = { ...S.boss };
     if (S.seteSem2) sim.seteSem2 = true;
     if (S.pularVez) sim.pularVez = S.pularVez;
+    if (S.fortuna) sim.fortuna = { ...S.fortuna };
+    if (S.dobroPulou) sim.dobroPulou = { ...S.dobroPulou };
+    if (S.vulneravel) sim.vulneravel = true;
   },
 
   /* ---- Do jogador (ganchosDoJogador) ---- */
@@ -126,14 +140,20 @@ const ESCALADA = {
   tamanhoMao: estados.tamanhoMao,
   // Só 1 carta por jogada (Gelado)? neutro: false
   so1Carta: estados.so1Carta,
-  // Carta proibida para esta pessoa agora (Gelado: sem 2 nem 10)? neutro: false
-  cartaBloqueada: estados.cartaBloqueadaPorEstado,
+  // Carta proibida para esta pessoa agora (Gelado: sem 2 nem 10; Fortuna: outro valor)? true, o texto do motivo ou false; neutro: false
+  cartaBloqueada: (state, card, player) => estados.cartaBloqueadaPorEstado(state, card, player) || efeitos.cartaBloqueada(state, card, player),
   // Campos da Escalada do jogador para a cópia da simulação; neutro: {}
   copiarCampos: estados.copiarCampos,
   // Esta carta queima como um 10 nas mãos desta pessoa (Nove Ardente)? IA e ícone da carta; neutro: false
   queimaComoDez: efeitos.queimaComoDez,
 
   /* ---- IA (js/bots/ia.js) ---- */
+  // Depois da troca inicial do bot: os poderes da preparação (Troca Ousada)
+  iaPreparacao: efeitos.iaPreparacao,
+  // Ação de um poder antes de jogar (Mão do Ladrão), ou null; neutro: null
+  iaAntesDeJogar: efeitos.iaAntesDeJogar,
+  // Sem jogada: ação de um poder no lugar de recolher (Atalho: comprar), ou null; neutro: null
+  iaSemJogada: efeitos.iaSemJogada,
   // Qual fechada virar: uma espiada que serve; senão, uma ainda desconhecida. neutro: qualquer uma
   iaEscolherFechada(state, bot, serve) {
     const boa = bot.closed.find(c => c.espiada && serve(c));
@@ -158,6 +178,9 @@ const NEUTRO = {
   maoInicial: () => 3,
   prepararJogador: nada,
   aposDistribuir: nada,
+  acaoDoPoder: () => null,
+  mesaCedo: () => false,
+  adiarCompra: () => false,
   podePassar: () => false,
   recolherEspecial: () => null,
   planoRecolher: () => null,
@@ -185,6 +208,9 @@ const NEUTRO = {
   cartaBloqueada: () => false,
   copiarCampos: () => ({}),
   queimaComoDez: () => false,
+  iaPreparacao: nada,
+  iaAntesDeJogar: () => null,
+  iaSemJogada: () => null,
   iaEscolherFechada: (state, bot) => bot.closed[Math.floor(Math.random() * bot.closed.length)],
   iaOpcoesRecolher: () => ({}),
   iaOpcoesJogada: () => ({}),

@@ -1,7 +1,7 @@
 // Módulo ES (sem etapa de build): importa só com caminho relativo, sem import map,
 // para funcionar no Safari do iOS 15.4+. Veja js/ponte.js.
 
-/* Modo Escalada · MECANISMO DO RECOLHER COM PLANO (Seguro de Monte, Escudo, Herança)
+/* Modo Escalada · MECANISMO DO RECOLHER COM PLANO (Seguro de Monte, Escudo, Herança, Cofre, Coração de Pedra)
    Um mecanismo comum que alguns poderes ligam, e não um poder: quem recolhe pode levar só
    parte do monte e queimar cartas do que leva. Também a escolha da IA para isso.
    Onde mexer: as regras do Seguro, do Escudo e da Herança ao recolher. */
@@ -13,7 +13,9 @@ import { BOTOES } from './textos.js';
      2 cartas ou mais);
    - Escudo: gasta 1 para queimar TODAS as cartas dos 2 menores valores entre as que vai
      levar (Coringa fora). Ex.: três 3, dois 4 e dois 5 → queima os 3 e os 4;
-   - Herança: até 3 cartas à escolha entre as que vai levar (fora as do Escudo).
+   - Herança: até 3 cartas à escolha entre as que vai levar (fora as do Escudo);
+   - Cofre (Duo): levando 8 ou mais, as abaixo de 7 (fora o Coringa) são queimadas;
+   - Coração de Pedra (Lendário): das que sobram, leva no máximo 5 (as de cima); o resto queima.
    estrito (PICKUP_PILE): opção que não vale recusa a ação, sem mexer na mesa.
    tolerante (carta fechada que não serviu): opção que não vale é ignorada. */
 // Escudo: todas as cartas dos 2 menores valores (o Coringa não conta)
@@ -48,9 +50,18 @@ function planoRecolher(state, player, action = {}, tolerante = false) {
     if (valido) heranca = cartas;
     else if (!tolerante) return { ok: false };
   }
+  // Cofre e Coração de Pedra: sem escolha, sobre o que ainda iria para a mão
+  const usadas = new Set([...escudo, ...heranca].map(c => c.id));
+  let resto = levar.filter(c => !usadas.has(c.id));
+  let cofre = [];
+  if (nivel(player, 'cofre') && levar.length >= 8) {
+    cofre = resto.filter(c => !c.isJoker && c.val < 7);
+    resto = resto.filter(c => !cofre.includes(c));
+  }
+  const pedra = nivel(player, 'coracao_de_pedra') && resto.length > 5 ? resto.slice(0, resto.length - 5) : [];
   return {
-    ok: true, seguro, levar, ficar, escudo, heranca,
-    levados: levar.length - escudo.length - heranca.length
+    ok: true, seguro, levar, ficar, escudo, heranca, cofre, pedra,
+    levados: resto.length - pedra.length
   };
 }
 
@@ -72,7 +83,7 @@ function gruposDeBaixo(grupos, k) {
    (Coração Quente III), passado por quem chama (../efeitos.js) para este mecanismo não
    depender da lista de poderes. */
 function executarRecolher(state, player, plano, E = null, aoUsarEscudo = () => {}) {
-  const fora = new Set([...plano.escudo, ...(plano.heranca || [])].map(c => c.id));
+  const fora = new Set([...plano.escudo, ...(plano.heranca || []), ...(plano.cofre || []), ...(plano.pedra || [])].map(c => c.id));
   plano.levar.forEach(c => { c.public = true; });
   player.hand.push(...plano.levar.filter(c => !fora.has(c.id)));
   if (plano.escudo.length) {
@@ -84,6 +95,12 @@ function executarRecolher(state, player, plano, E = null, aoUsarEscudo = () => {
   if (plano.heranca && plano.heranca.length) {
     state.burnedCount = (state.burnedCount || 0) + plano.heranca.length;
     efeito(E, player, 'heranca', { cards: plano.heranca.slice(), queima: 'monte' });
+  }
+  for (const id of ['cofre', 'pedra']) {
+    const cartas = plano[id] || [];
+    if (!cartas.length) continue;
+    state.burnedCount = (state.burnedCount || 0) + cartas.length;
+    efeito(E, player, id === 'pedra' ? 'coracao_de_pedra' : 'cofre', { cards: cartas.slice(), queima: 'monte' });
   }
   if (plano.seguro) {
     usar(player, 'seguro_de_monte');

@@ -64,11 +64,33 @@ const ESTADOS = [
 // peso: chance relativa de a melhoria ser sorteada dentro do naipe (1 = normal).
 // Um poder forte demais fica mais raro em vez de mais fraco (balanceamento da A5).
 function m(id, naipe, andar, nome, niveis, etapa, precisa = null, peso = 1) {
-  return {
+  const x = {
     id, familia: andar === 3 ? 'lendario' : 'melhoria', naipe, andar, nome,
     niveis, raridade: andar === 3 ? 'lendario' : null, etapa, precisa, peso
   };
+  if (REQUISITOS[id]) x.requisitos = REQUISITOS[id];
+  return x;
 }
+/* ---- Pré-requisitos dos Lendários e dos Duos (spec 5 e 6), para o código ler --------
+   Lista de grupos; o item serve quando TODOS os grupos são cumpridos, e um grupo é cumprido
+   por QUALQUER uma das suas opções:
+     'id'       ter a melhoria (qualquer nível);
+     'id:2'     ter a melhoria no nível II ou mais;
+     '♠'        ter qualquer melhoria (andar 1 ou 2) daquele naipe.
+   O texto para quem joga continua o da spec (niveis do Lendário, precisaTexto do Duo).
+   run/ofertas.js (requisitosCumpridos) lê esta tabela. */
+const REQUISITOS = {
+  atalho: [['mao_enxuta'], ['nove_ardente', 'trinca_fatal']],
+  coracao_de_pedra: [['seguro_de_monte'], ['troco']],
+  fortuna: [['bolso_fundo:2'], ['avalanche']],
+  inverno: [['sete_afiado'], ['gelo_fino']],
+  fornalha: [['trinca_fatal', 'nove_ardente'], ['bolso_fundo']],
+  brasa_protetora: [['♠'], ['coracao_quente']],
+  choque_termico: [['ponta_de_faca'], ['gelo_fino']],
+  cofre: [['♥'], ['♦']],
+  vinganca: [['troco', 'seguro_de_monte'], ['♣']],
+  pagar_em_dobro: [['avalanche'], ['rasteira']]
+};
 const MELHORIAS = [
   // ♠ Espadas: queimar e correr
   m('nove_ardente', '♠', 1, 'Nove Ardente', ['Seu 9 queima o monte e você joga de novo, 1x por partida', '2x por partida', 'Sempre'], 'A2'),
@@ -105,8 +127,9 @@ const MELHORIAS = [
 
 
 /* ---- Duos (spec 6) --------------------------------------------------------- */
+// naipesLista: os 2 naipes, para o código (afinidade, ofertas, árvores); naipes: o texto da spec
 function duo(id, nome, naipes, precisaTexto, efeito) {
-  return { id, familia: 'duo', nome, naipes, precisaTexto, efeito, raridade: 'duo', etapa: 'B1' };
+  return { id, familia: 'duo', nome, naipes, naipesLista: naipes.split(' + '), precisaTexto, efeito, raridade: 'duo', etapa: 'B1', requisitos: REQUISITOS[id] };
 }
 const DUOS = [
   duo('fornalha', 'Fornalha', '♠ + ♦', 'Trinca Fatal ou Nove Ardente + Bolso Fundo', 'Quando você queima o monte, queima junto 1 carta da mão à sua escolha (2 cartas se a mão tiver 5 ou mais)'),
@@ -116,6 +139,23 @@ const DUOS = [
   duo('vinganca', 'Vingança', '♥ + ♣', 'Troco ou Seguro de Monte + qualquer ♣', 'Quando você recolhe o monte, quem jogou a carta de cima fica ❄️ Gelado e ✂️ Desfalcado'),
   duo('pagar_em_dobro', 'Pagar em Dobro', '♦ + ♣', 'Avalanche + Rasteira', 'Quando você está com 5 cartas ou mais, cada jogada sua deixa o próximo ⚓ +1 (até +3), e bots Sobrecarregados e Desfalcados ao mesmo tempo perdem a próxima vez')
 ];
+
+/* ---- Afinidade (spec 3.4): bônus por juntar melhorias de um naipe ------------------
+   A run conta as melhorias de cada naipe (um Duo conta para os 2 naipes dele; o Talismã do
+   naipe soma +1) e passa para a partida como um poder a mais: afinidade_<naipe> no nível 1
+   (com 2) ou 2 (com 4). Só nos modos com afinidade (run/modos.js). O que cada uma faz:
+   poderes/afinidade.js; a vida máxima do ♥ com 4, na run (run.js). */
+function afinidade(id, naipe, com2, com4) {
+  return { id, familia: 'afinidade', naipe, nome: `Afinidade de ${NOMES_NAIPE[naipe]}`, niveis: [com2, com4], etapa: 'B1' };
+}
+const NOMES_NAIPE = { '♠': 'Espadas', '♥': 'Copas', '♦': 'Ouros', '♣': 'Paus' };
+const AFINIDADES = [
+  afinidade('afinidade_espadas', '♠', 'Seus 10 deixam o próximo jogador 🎯 Marcado', 'Efeitos ♠ de "1x por partida" ganham +1 uso'),
+  afinidade('afinidade_copas', '♥', 'Começa cada partida com 1 🛡️', '+1 vida máxima (uma vez por run)'),
+  afinidade('afinidade_ouros', '♦', 'Ofertas de recompensa ♦ mostram 4 opções', 'T +1'),
+  afinidade('afinidade_paus', '♣', 'Estados que você aplica duram +1 vez', 'Cada boss começa a partida ❄️ Gelado')
+];
+const AFINIDADE_DO_NAIPE = Object.fromEntries(AFINIDADES.map(a => [a.naipe, a.id]));
 
 // O item serve para estas regras? (spec 8.5: incompatíveis não entram nos sorteios)
 function compativel(item, rules) {
@@ -192,7 +232,7 @@ const BOSSES = [
     '**Máscaras:** a cada 3 vezes dele, alterna a regra do Coveiro, da Rainha e do Barão, e a intenção mostra a próxima máscara (como Leshy em Inscryption)', '—')
 ];
 
-const REGISTRO = Object.freeze([...ESTADOS, ...MELHORIAS, ...DUOS, ...RELIQUIAS, ...PACTOS, ...TRACOS, ...BOSSES].map(Object.freeze));
+const REGISTRO = Object.freeze([...ESTADOS, ...MELHORIAS, ...DUOS, ...AFINIDADES, ...RELIQUIAS, ...PACTOS, ...TRACOS, ...BOSSES].map(Object.freeze));
 
 /* ---- Experimentais: em teste, fora do sorteio e da spec (hoje nenhuma) ------------
    Eco, Xeque e Revide passaram por aqui (C1) e entraram no andar 1 em 2026-12-01. */
@@ -201,4 +241,4 @@ const POR_ID = new Map([...REGISTRO, ...EXPERIMENTAIS].map(x => [x.id, x]));
 
 const NAIPE_DO_TALISMA = { talisma_espadas: '♠', talisma_copas: '♥', talisma_ouros: '♦', talisma_paus: '♣' };
 
-export { T_PADRAO, T_MIN, T_MAX, compativel, REGISTRO, EXPERIMENTAIS, POR_ID, NAIPE_DO_TALISMA };
+export { T_PADRAO, T_MIN, T_MAX, compativel, REGISTRO, EXPERIMENTAIS, POR_ID, NAIPE_DO_TALISMA, NOMES_NAIPE, AFINIDADE_DO_NAIPE };

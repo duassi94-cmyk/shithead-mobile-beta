@@ -8,6 +8,7 @@
    Cada sistema mora no seu arquivo em run/, e o perfil do modo diz quais valem:
      run/modos.js     os modos como perfis de sistemas (a tabela "Sistema × modo")
      run/base.js      sub-sementes, calendário (boss, ciclo), poder e pressão
+     run/build.js     o que a build dá: poderes da partida (com a afinidade) e vidas a mais
      run/inimigos.js  curva, bosses e a mesa dos bots
      run/ofertas.js   a oferta de melhorias (1 entre 3)
      run/pos-boss.js  as relíquias depois do boss
@@ -26,6 +27,7 @@ import { BOSS_ORDEM, COPIA_DESDE, bossesCompativeis, primeirosBosses, bossDaPart
 import { TABELA_RARIDADE, elegiveis, sortearOferta, escolherMelhoria } from './run/ofertas.js';
 import { sortearReliquias, escolherReliquia } from './run/pos-boss.js';
 import { metaVazia, registrarFim, modosLiberados, chaveRun, CHAVE_META, validarRun } from './run/recorde.js';
+import { modsDaPartida } from './run/build.js';
 
 const BONUS_LIMPA = 2;
 
@@ -51,7 +53,7 @@ function montarPartida(run, { euId = 'eu', euComoBot = false, personaEu = 'hard'
   const bots = montarInimigos(run, rng, euId);
   return {
     rules: regrasDaPartida(run, N), slots: [eu, ...bots.slots], seed: subSemente(run.semente, `mesa:${N}:${run.tentativa}`),
-    mode: 'escalada', escalada: { jogadores: { [euId]: { mods: Mods.nivelEfetivo(run.build, run.reliquias) }, ...bots.jogadores }, boss: bots.boss },
+    mode: 'escalada', escalada: { jogadores: { [euId]: { mods: modsDaPartida(run) }, ...bots.jogadores }, boss: bots.boss, ...(MODOS[run.modo].vulneravel ? { vulneravel: true } : {}) },
     boss: bots.boss, partida: N
   };
 }
@@ -96,7 +98,7 @@ function resultado(run, { escapeOrder = [], loserId = null, limpa = false }, euI
       r.pontos += 3 + (limpa ? BONUS_LIMPA : 0);
       r.bossesVencidos += 1;
       r.bossMaisAlto = Math.max(r.bossMaisAlto, N / 5);
-      r.vidas = Math.min(r.vidasMax, r.vidas + 1);
+      r.vidas = Math.min(r.vidasMax, r.vidas + 1 + (modsDaPartida(r).folego_longo ? 1 : 0)); // Fôlego Longo: +1
       r.ofertaReliquias = sortearReliquias(r, N, { limpa });
       r.tentativa = 1;
     } else {
@@ -108,6 +110,11 @@ function resultado(run, { escapeOrder = [], loserId = null, limpa = false }, euI
     if (loserId === euId) r.vidas -= 1;
     else {
       r.pontos += 1 + (primeiro ? 1 : 0) + (limpa ? BONUS_LIMPA : 0);
+      // Fôlego Longo II e III: escapar em 1º tem 25% de chance de recuperar 1 vida
+      if (primeiro && (modsDaPartida(r).folego_longo || 0) >= 2 && r.vidas < r.vidasMax && rngDe(r, `folego:${N}`).next() < 0.25) {
+        r.vidas += 1;
+        registro.folego = true;
+      }
       r.oferta = sortearOferta(r, { primeiro, limpa });
     }
     r.partida += 1;

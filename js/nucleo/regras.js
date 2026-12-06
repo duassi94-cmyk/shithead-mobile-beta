@@ -137,9 +137,8 @@ const RulesEngine = (() => {
     if (state.openingVal != null && card.val !== state.openingVal) {
       return `Primeiro lance: abra com a sua menor carta (${state.openingLabel || state.openingVal}).`;
     }
-    if (player && ganchosDoJogador(player).cartaBloqueada(state, card, player)) {
-      return 'Você está Gelado: nesta vez, nada de 2 nem 10.';
-    }
+    const bloqueio = player && ganchosDoJogador(player).cartaBloqueada(state, card, player);
+    if (bloqueio) return typeof bloqueio === 'string' ? bloqueio : 'Você está Gelado: nesta vez, nada de 2 nem 10.'; // texto do poder (Fortuna)
     if (card.val === 15 && state.seteSem2 && state.constraint7 && r.p7) {
       return 'Cetro de Gelo: sobre este 7 não dá para fugir com o 2.';
     }

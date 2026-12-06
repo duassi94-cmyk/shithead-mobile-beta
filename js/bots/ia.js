@@ -32,14 +32,16 @@ const AIEngine = (() => {
   // Troca inicial do bot (só decide e arruma as cartas; o registro no log é do jogo)
   function performInitialSwap(state, playerIdx) {
     const p = state.players[playerIdx];
-    if (p.persona === 'easy') return;
-    const combined = [...p.hand, ...p.open].sort(
-      (a, b) => cardStrategicWeight(b, state.rules, p, state) - cardStrategicWeight(a, state.rules, p, state)
-    );
-    // As abertas continuam sendo 3; a mão fica com o resto (T cartas no modo Escalada)
-    const nOpen = p.open.length;
-    p.open = combined.slice(0, nOpen);
-    p.hand = combined.slice(nOpen);
+    if (p.persona !== 'easy') {
+      const combined = [...p.hand, ...p.open].sort(
+        (a, b) => cardStrategicWeight(b, state.rules, p, state) - cardStrategicWeight(a, state.rules, p, state)
+      );
+      // As abertas continuam sendo 3; a mão fica com o resto (T cartas no modo Escalada)
+      const nOpen = p.open.length;
+      p.open = combined.slice(0, nOpen);
+      p.hand = combined.slice(nOpen);
+    }
+    ganchosDe(state).iaPreparacao(state, p); // poderes da preparação (Troca Ousada)
   }
 
   // Quantos turnos sem progresso (por jogador ativo) até a IA entrar em "modo destravar"
@@ -136,6 +138,8 @@ const AIEngine = (() => {
     const bot = state.players[botIdx];
     const r = state.rules;
     const stalled = isStalled(state);
+    const antes = ganchosDe(state).iaAntesDeJogar(state, bot, cardStrategicWeight); // Mão do Ladrão
+    if (antes) return antes;
 
     if (bot.hand.length === 0 && bot.open.length === 0) {
       if (bot.closed.length > 0) {
@@ -151,6 +155,8 @@ const AIEngine = (() => {
 
     if (validCards.length === 0) {
       if (state.ecoPendente === bot.id) return { type: 'PASS_TURN' }; // Eco: a vez extra é opcional
+      const semJogada = ganchosDe(state).iaSemJogada(state, bot); // Atalho: comprar em vez de recolher
+      if (semJogada) return semJogada;
       return { type: 'PICKUP_PILE', ...ganchosDe(state).iaOpcoesRecolher(state, bot, false, cardStrategicWeight) };
     }
 
