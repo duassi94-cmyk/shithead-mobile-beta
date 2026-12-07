@@ -225,8 +225,8 @@ function boss(id, ordem, nome, regra, intencao, faseDois, precisaTexto, precisa 
 }
 const BOSSES = [
   boss('coveiro', 5, 'O Coveiro', 'O **seu 10 não queima**: vale como um 10 comum',
-    '⏳4 **Cova:** enterra a carta do topo do monte como uma das suas fechadas', 'Seus 9 também não queimam (se queimavam)', '10 queimando', { p10: true },
-    { cada: 4, nome: 'Cova', texto: 'a carta do topo do monte vai para as suas fechadas' }),
+    '⏳4 **Cova** (uma vez por partida): enterra a carta do topo do monte como uma das suas fechadas', 'Seus 9 também não queimam (se queimavam)', '10 queimando', { p10: true },
+    { cada: 4, vezes: 1, nome: 'Cova', texto: 'a carta do topo do monte vai para as suas fechadas (uma vez por partida)' }),
   boss('rainha', 10, 'Rainha do Gelo', 'Os 7 de todos exigem **5 ou menos**',
     '⏳3 **Nevasca:** deixa você ❄️ Gelado', 'O 2 não pode ser jogado sobre o 7 dela', '7 ligado', { p7: true },
     { cada: 3, nome: 'Nevasca', texto: 'você fica Gelado' }),

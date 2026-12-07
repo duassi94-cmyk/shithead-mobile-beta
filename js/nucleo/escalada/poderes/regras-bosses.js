@@ -27,7 +27,7 @@ const COVEIRO = {
   momentos: {
     // O seu 10 não queima: vale como um 10 comum
     dezSemPoder: (state, player) => dezSemPoder(state, player),
-    // ⏳4 Cova: a carta do topo do monte vai para as suas fechadas (você a viu: fica conhecida)
+    // ⏳4 Cova (uma vez por partida, B4): a carta do topo do monte vai para as suas fechadas (você a viu: fica conhecida)
     ...intencaoDoBoss('coveiro', (state, boss, alvo, E) => {
       if (!alvo || !state.discard.length) return;
       const carta = state.discard.pop();

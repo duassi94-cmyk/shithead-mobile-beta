@@ -73,7 +73,7 @@ window.EscaladaEncosta = (() => {
       vezes(S, 4);
       ok(P(S, 'eu').estados.sobrecarregado && P(S, 'eu').estados.sobrecarregado.mais === 2, 'Barão · Cobrança: soma (+2 na 2ª vez)', P(S, 'eu').estados);
     }
-    // O Coveiro · ⏳4 Cova: a carta do topo do monte vai para as suas fechadas
+    // O Coveiro · ⏳4 Cova (uma vez por partida): a carta do topo do monte vai para as suas fechadas
     {
       const S = mesaComBoss('coveiro');
       vezes(S, 3);
@@ -82,6 +82,11 @@ window.EscaladaEncosta = (() => {
       const enterrada = P(S, 'eu').closed[P(S, 'eu').closed.length - 1];
       ok(efeito(r, 'coveiro') && P(S, 'eu').closed.length === antes + 1 && enterrada.val === 6 && enterrada.espiada, 'Coveiro · Cova: o topo do monte vai para as suas fechadas (conhecido)');
       ok(S.discard.length === 1 && S.discard.every(c => c.id !== enterrada.id) && S.discardPlayGroups.every(g => g.cards.every(c => c.id !== enterrada.id)), 'Coveiro · Cova: a carta sai do monte e dos grupos do monte');
+      // B4: uma vez por partida (a intenção some depois da Cova)
+      ok(!(S.intencoes && S.intencoes[P(S, 'b1').id]), 'Coveiro · Cova: depois dela, a intenção some (uma vez por partida)', S.intencoes);
+      const depois = P(S, 'eu').closed.length;
+      const r2 = vezes(S, 8);
+      ok(!efeito(r2, 'coveiro') && P(S, 'eu').closed.length === depois, 'Coveiro · Cova: não volta na mesma partida');
     }
     // O Espelho · ⏳3 Miragem: a aberta mais baixa dele pela sua melhor carta (sem abertas: da mão)
     {
