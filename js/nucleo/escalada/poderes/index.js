@@ -15,7 +15,8 @@ import duos from './duos.js';
 import afinidade from './afinidade.js';
 import elites from './elites.js';
 import truques from './truques.js';
+import apostadores from './apostadores.js';
 
-const PODERES = criarRegistro([...espadas, ...copas, ...ouros, ...paus, ...duos, ...afinidade, ...regrasBosses, ...elites, ...truques, ...reliquias]);
+const PODERES = criarRegistro([...espadas, ...copas, ...ouros, ...paus, ...duos, ...afinidade, ...regrasBosses, ...elites, ...truques, ...apostadores, ...reliquias]);
 
 export { PODERES };

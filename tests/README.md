@@ -36,7 +36,7 @@ paralelo (≈40 s) e termina com erro se algum falhar.
 |---|---|
 | `motor.mjs`, `run.mjs`, `fuzz.mjs`, `catalogo.mjs` | Os mesmos testes do Escalada que rodam no navegador (`escalada-motor.js`, `escalada-run.js`, `escalada-catalogo.js`), aqui no Node. O catálogo precisa de `docs/` (privado); sem ele, é pulado. |
 | `arvores.mjs` | As árvores completas (B1, Modo II em diante): `escalada-arvores.js` (cada efeito do andar 2, dos Lendários, dos Duos e da afinidade numa mesa montada; pré-requisitos; vidas da run; a oferta com Lendários, Duos e proteção contra azar) e o fuzz com esses poderes sorteados (`node tests/node/arvores.mjs [partidas] [semente]`). |
-| `encosta.mjs` | A etapa B3 (Modo II): `escalada-encosta.js` (a intenção dos bosses, os Pactos, os truques e os Apostadores) e o fuzz com elites e intenções (`node tests/node/encosta.mjs [partidas] [semente]`). |
+| `encosta.mjs` | A etapa B3 (Modo II): `escalada-encosta.js` (a intenção dos bosses, os Pactos, os truques e os Apostadores; 64 casos) e o fuzz com elites e intenções (`node tests/node/encosta.mjs [partidas] [semente]`). |
 | `portas.mjs` | As portas e as elites (B2, Modo II): `escalada-portas.js` (o sorteio das mesas, a recompensa de cada porta, a elite montada na mesa e a habilidade de cada uma, com a intenção) e o fuzz com elites, Gélido e Sabotador (`node tests/node/portas.mjs [partidas] [semente]`). |
 | `modulos.mjs` | Segue tudo o que a página carrega (index.html, imports, a lista `js/arquivos.js`, `url()` do CSS) e confere que cada arquivo existe e está no cache offline (`sw.js`). |
 | `carga.mjs` | Carrega o jogo na bancada (abaixo), na ordem de `js/arquivos.js`, e acusa um nome usado antes de existir (arquivo fora de ordem). |

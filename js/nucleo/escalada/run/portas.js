@@ -23,6 +23,8 @@ import { ELITES } from './inimigos.js';
 const NAIPES = ['♠', '♥', '♦', '♣'];
 // Peso no sorteio: naipe alto, Cálice médio, Fôlego e Elite baixos (spec 4.0) ⚖️
 const PESO_PORTA = { naipe: 3, calice: 2, folego: 1, elite: 1 };
+const FAVORITO = 1.5; // o naipe favorito do Apostador (spec 4.0 e 7) ⚖️
+const pesoDa = (run, p) => PESO_PORTA[p.tipo] * (p.tipo === 'naipe' && run.apostador && Mods.porId(run.apostador).naipe === p.naipe ? FAVORITO : 1);
 const ELITE_DESDE = 6;
 // 3 mesas quando a próxima partida é a última antes do boss; senão 2
 const quantasPortas = (partida) => (ehBoss(partida + 1) ? 3 : 2);
@@ -47,9 +49,9 @@ function sortearPortas(run, M = run.partida, anterior = null) {
   const pool = candidatas(run, M, anterior, rng);
   const opcoes = [];
   for (let k = 0; k < quantasPortas(M) && pool.length; k++) {
-    let alvo = rng.next() * pool.reduce((t, p) => t + PESO_PORTA[p.tipo], 0);
+    let alvo = rng.next() * pool.reduce((t, p) => t + pesoDa(run, p), 0);
     let i = 0;
-    while (i < pool.length - 1 && (alvo -= PESO_PORTA[pool[i].tipo]) >= 0) i++;
+    while (i < pool.length - 1 && (alvo -= pesoDa(run, pool[i])) >= 0) i++;
     opcoes.push(pool.splice(i, 1)[0]);
   }
   return opcoes.length ? { partida: M, opcoes } : null;

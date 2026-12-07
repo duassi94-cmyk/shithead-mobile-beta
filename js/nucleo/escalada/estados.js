@@ -68,7 +68,8 @@ function aplicarEstado(state, player, id, opcoes = {}, E = null) {
   if (mesaEsfriou(state)) return false;
   if (!player.estados) player.estados = {};
   const por = opcoes.por ? state.players.find(p => p.id === opcoes.por) : null;
-  const amais = por && por !== player && nivel(por, 'afinidade_paus') ? 1 : 0; // afinidade de ♣ (spec 3.4)
+  // +1 vez (ou +1 queima no Marcado): afinidade de ♣ (spec 3.4) e A Rasteira (Apostador, spec 7); somam
+  const amais = por && por !== player ? (nivel(por, 'afinidade_paus') ? 1 : 0) + (nivel(por, 'a_rasteira') ? 1 : 0) : 0;
   let valor;
   if (def.duracao === 'vezes') {
     valor = { vezes: (opcoes.vezes || def.vezes) + amais };

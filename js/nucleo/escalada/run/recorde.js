@@ -11,6 +11,7 @@
 import { Rng } from '../../sorteio.js';
 import { MODOS, ORDEM_MODOS, proximoModo } from './modos.js';
 import { VERSAO, clonar } from './base.js';
+import { liberarApostadores } from './apostadores.js';
 
 const BOSS_PARA_LIBERAR = 2;
 
@@ -26,6 +27,7 @@ function registrarFim(meta, run) {
   }
   const prox = proximoModo(run.modo);
   if (run.bossMaisAlto >= BOSS_PARA_LIBERAR && prox) m.liberados[prox] = true;
+  liberarApostadores(m, run); // Apostadores (B3): meta.apostadores só existe depois do 1º desbloqueio
   return m;
 }
 // No beta e no computador local, os três vêm liberados; na oficial, o 1º e os liberados

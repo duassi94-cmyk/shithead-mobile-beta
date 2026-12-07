@@ -14,6 +14,7 @@ import { T_PADRAO } from '../catalogo.js';
 // Os poderes de "você" numa partida: { id: nível } (melhorias, relíquias e afinidade)
 function modsDaPartida(run) {
   const mods = Mods.nivelEfetivo(run.build, run.reliquias);
+  if (run.apostador) mods[run.apostador] = 1; // a passiva do Apostador (B3)
   return MODOS[run.modo].afinidade ? { ...mods, ...modsDeAfinidade(run.build, run.reliquias) } : mods;
 }
 
@@ -21,6 +22,7 @@ function modsDaPartida(run) {
    config da partida só leva T quando muda: a Trilha fica igual). */
 function tDaRun(run) {
   let t = T_PADRAO;
+  if (run.apostador === 'nho_moeda') t += 1; // Nhô Moeda: o T começa em 4
   if ((run.reliquias || []).includes('pacto_do_coringa')) t -= 1;
   return t === T_PADRAO ? null : t;
 }

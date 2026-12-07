@@ -21,7 +21,7 @@ const [{ PODERES }, { MOMENTOS }, { REGISTRO }] = await Promise.all([
 const problemas = [];
 
 // Já no jogo: melhorias (andares 1 e 2), Lendários, Duos, afinidades (B1), relíquias, elites (B2) e truques (B3). Bosses: as regras de partida.
-const NO_JOGO = ['melhoria', 'lendario', 'duo', 'afinidade', 'reliquia', 'elite', 'truque'];
+const NO_JOGO = ['melhoria', 'lendario', 'duo', 'afinidade', 'reliquia', 'elite', 'truque', 'apostador'];
 const noJogo = REGISTRO.filter(x => NO_JOGO.includes(x.familia));
 const bosses = new Set(REGISTRO.filter(x => x.familia === 'boss').map(x => x.id));
 const ids = PODERES.ids();

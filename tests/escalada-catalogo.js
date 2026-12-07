@@ -1,6 +1,6 @@
 // Catálogo do modo Escalada: compara o registro de js/nucleo/modificadores.js com as
 // tabelas da spec (docs/modo-escalada-mvp.md: estados 3.2, árvores 5, Duos 6,
-// relíquias e Pactos 8.1, traços 8.2, bosses 8.3, elites 8.4 e truques 9.3).
+// Apostadores 7, relíquias e Pactos 8.1, traços 8.2, bosses 8.3, elites 8.4 e truques 9.3).
 // O registro é a fonte; a spec é a cópia legível (spec, seção 10.7). Qualquer
 // diferença de nome, naipe, andar ou texto aparece aqui.
 //
@@ -106,6 +106,13 @@ window.EscaladaCatalogo = (() => {
       const nome = nomeDe(c[1]);
       if (nome) itens.push({ familia: 'boss', nome, ordem: Number(c[0]), regra: c[2], intencao: c[3], faseDois: c[4], precisaTexto: c[5] });
     });
+    // 7 Apostadores (B3)
+    const r7 = secao(md, '## 7. Apostadores');
+    if (r7) linhasDeTabela(r7).slice(1).forEach(l => {
+      const c = celulas(l);
+      const nome = nomeDe(c[0]);
+      if (nome) itens.push({ familia: 'apostador', nome, naipe: c[1], passiva: c[2] });
+    });
     // 9.3 Truques (B3): "(raro)" depois do nome marca o raro
     const r93 = secao(md, '### 9.3 Truques');
     if (r93) linhasDeTabela(r93).slice(1).forEach(l => {
@@ -133,7 +140,8 @@ window.EscaladaCatalogo = (() => {
     traco: ['igualA'],
     boss: ['ordem', 'regra', 'intencao', 'faseDois', 'precisaTexto'],
     elite: ['habilidade', 'destaque'],
-    truque: ['efeito', 'raro']
+    truque: ['efeito', 'raro'],
+    apostador: ['naipe', 'passiva']
   };
   const igual = (a, b) => {
     if (typeof a === 'number' || typeof b === 'number' || a === null || b === null) return a === b;
@@ -161,7 +169,7 @@ window.EscaladaCatalogo = (() => {
       ok: divergencias.length === 0 && soNaSpec.length === 0 && soNoRegistro.length === 0 && repetidos.length === 0 && spec.length > 0,
       conferidos, divergencias, soNaSpec, soNoRegistro, idsRepetidos: repetidos,
       // Seções da spec que o registro ainda não tem (entram nas próximas etapas)
-      naoCobertas: ['7 Apostadores (B3)']
+      naoCobertas: []
     };
   }
 

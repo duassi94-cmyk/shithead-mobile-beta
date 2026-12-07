@@ -272,7 +272,20 @@ const TRUQUES = [
   truque('isca', 'Isca', 'Troca uma das suas abertas por uma carta da sua mão no meio da partida')
 ];
 
-const REGISTRO = Object.freeze([...ESTADOS, ...MELHORIAS, ...DUOS, ...AFINIDADES, ...RELIQUIAS, ...PACTOS, ...TRACOS, ...BOSSES, ...ELITES, ...TRUQUES].map(Object.freeze));
+/* ---- Apostadores (spec 7, B3): o personagem da run. naipe: o favorito (peso ×1,5 nas portas e
+   a melhoria inicial); livre: vem liberado; liberadoPor: o Apostador com quem vencer o boss 10
+   libera este. A passiva mora em poderes/apostadores.js (e as vidas e o T, em run/). ---- */
+function apostador(id, nome, naipe, passiva, livre, liberadoPor = null) {
+  return { id, familia: 'apostador', nome, naipe, passiva, livre, liberadoPor, etapa: 'B3' };
+}
+const APOSTADORES = [
+  apostador('dona_brasa', 'Dona Brasa', '♠', 'Seus 10 deixam o próximo 🎯 Marcado', true),
+  apostador('seu_amparo', 'Seu Amparo', '♥', 'Começa a run com 4 vidas (máximo 4)', false, 'dona_brasa'),
+  apostador('nho_moeda', 'Nhô Moeda', '♦', 'Seu T começa em 4', true),
+  apostador('a_rasteira', 'A Rasteira', '♣', 'Estados que você aplica duram +1 vez', false, 'nho_moeda')
+];
+
+const REGISTRO = Object.freeze([...ESTADOS, ...MELHORIAS, ...DUOS, ...AFINIDADES, ...RELIQUIAS, ...PACTOS, ...TRACOS, ...BOSSES, ...ELITES, ...TRUQUES, ...APOSTADORES].map(Object.freeze));
 
 /* ---- Experimentais: em teste, fora do sorteio e da spec (hoje nenhuma) ------------
    Eco, Xeque e Revide passaram por aqui (C1) e entraram no andar 1 em 2026-12-01. */

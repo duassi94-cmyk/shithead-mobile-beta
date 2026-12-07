@@ -13,6 +13,7 @@
      run/ofertas.js   a oferta de melhorias (1 entre 3)
      run/portas.js    a escolha da próxima mesa (Modo II: as portas)
      run/truques.js   os truques guardados, os que caem e os gastos
+     run/apostadores.js o Apostador da run (Modo II em diante)
      run/pos-boss.js  as relíquias depois do boss
      run/recorde.js   recorde, modos liberados e a run salva
    Toda escolha sorteada usa uma sub-semente da run: a mesma semente e as mesmas
@@ -29,6 +30,7 @@ import { BOSS_ORDEM, COPIA_DESDE, bossesCompativeis, primeirosBosses, bossDaPart
 import { TABELA_RARIDADE, elegiveis, sortearOferta, ofertaCalice, escolherMelhoria } from './run/ofertas.js';
 import { sortearPortas, escolherPorta } from './run/portas.js';
 import { ganharTruque, gastarTruques } from './run/truques.js';
+import { melhoriasIniciais, apostadoresLiberados, aplicarApostador } from './run/apostadores.js';
 import { sortearReliquias, escolherReliquia } from './run/pos-boss.js';
 import { metaVazia, registrarFim, modosLiberados, chaveRun, CHAVE_META, validarRun } from './run/recorde.js';
 import { modsDaPartida, tDaRun, raridadeAMais } from './run/build.js';
@@ -36,15 +38,17 @@ import { modsDaPartida, tDaRun, raridadeAMais } from './run/build.js';
 const BONUS_LIMPA = 2;
 
 /* ---- Run ---------------------------------------------------------------------- */
-function novaRun({ modo = ORDEM_MODOS[0], estilo, regras, semente, nome = 'Você', agora = 0 }) {
+// apostador, melhoriaInicial: a escolha da nova run nos modos com Apostadores (sem escolha, a semente decide)
+function novaRun({ modo = ORDEM_MODOS[0], estilo, regras, semente, nome = 'Você', agora = 0, apostador = null, melhoriaInicial = null }) {
   perfilJogavel(modo);
-  return {
+  const r = {
     versao: VERSAO, modo, estilo: estilo || 'personalizado', regras: { ...regras },
     semente: Rng.isSeed(semente) ? semente : Rng.newSeed(), nome,
     partida: 1, tentativa: 1, vidas: VIDAS, vidasMax: VIDAS, pontos: 0,
     build: {}, reliquias: [], bossesVencidos: 0, bossMaisAlto: 0,
     oferta: null, ofertaReliquias: null, fim: false, iniciadaEm: agora, historico: []
   };
+  return aplicarApostador(r, { apostador, melhoriaInicial });
 }
 
 /* Partida atual montada para o motor: lugares (você + bots) e a config da Escalada.
@@ -164,7 +168,7 @@ const Escalada = {
   VERSAO, VIDAS, MODOS, ORDEM_MODOS, SISTEMAS, faltando, BOSS_ORDEM, TABELA_RARIDADE, COPIA_DESDE, PODER_LIVRE, poder, pressao,
   subSemente, ehBoss, ciclo, curva, bossDaPartida, bossesCompativeis, primeirosBosses,
   novaRun, montarPartida, modsDaPartida, regrasDaPartida, resultado, sortearOferta, ofertaCalice, escolherMelhoria, sortearReliquias, escolherReliquia,
-  sortearPortas, escolherPorta,
+  sortearPortas, escolherPorta, melhoriasIniciais, apostadoresLiberados, aplicarApostador,
   elegiveis, metaVazia, registrarFim, modosLiberados, chaveRun, CHAVE_META, validarRun
 };
 

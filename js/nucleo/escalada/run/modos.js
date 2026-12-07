@@ -22,7 +22,7 @@ const SISTEMAS = Object.freeze({
   duos: { nome: 'Duos', secao: '6', valores: [false, true], feitos: [false, true], onde: 'run/ofertas.js' },
   vulneravel: { nome: 'Vulnerável (2 estados ou mais)', secao: '3.2', valores: [false, true], feitos: [false, true], onde: 'run.js (montarPartida)' },
   afinidade: { nome: 'Afinidade', secao: '3.4', valores: [false, true], feitos: [false, true], onde: 'run/build.js' },
-  apostadores: { nome: 'Apostadores', secao: '7', valores: [false, true], feitos: [false], onde: 'run.js (novaRun)' },
+  apostadores: { nome: 'Apostadores', secao: '7', valores: [false, true], feitos: [false, true], onde: 'run/apostadores.js (e run.js: novaRun); poderes/apostadores.js' },
   intencao: { nome: 'Bosses: intenção com contagem', secao: '8.3', valores: [false, true], feitos: [false, true], onde: 'run.js (montarPartida); poderes/intencoes.js e regras-bosses.js' },
   faseDois: { nome: 'Bosses: 2ª fase e máscaras', secao: '8.3', valores: [false, true], feitos: [false], onde: 'bosses.js' },
   pactos: { nome: 'Pactos', secao: '8.1', valores: [false, true], feitos: [false, true], onde: 'run/pos-boss.js (e bosses.js, run/build.js)' },

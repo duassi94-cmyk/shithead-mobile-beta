@@ -245,9 +245,75 @@ window.EscaladaEncosta = (() => {
     }
   }
 
+  // ---- 5.4 Apostadores ------------------------------------------------------------------------
+  function casosApostadores() {
+    const nova = (extra = {}, k = 1) => Escalada.novaRun({ modo: 'encosta', estilo: 'casa', regras: CASA, semente: SEM(k), ...extra });
+    // A run da Encosta começa com um Apostador e a melhoria inicial do naipe favorito
+    {
+      const r = nova();
+      const a = Mods.porId(r.apostador);
+      const ids = Object.keys(r.build);
+      ok(a && a.familia === 'apostador' && a.livre, 'Encosta: a run começa com um Apostador (sem escolha: um dos livres)', r.apostador);
+      ok(ids.length === 1 && r.build[ids[0]] === 1 && Mods.porId(ids[0]).naipe === a.naipe && Mods.porId(ids[0]).andar === 1, 'Encosta: a melhoria inicial é do andar 1 do naipe favorito, no nível I', r.build);
+      const t = Escalada.novaRun({ estilo: 'casa', regras: CASA, semente: SEM(1) });
+      ok(!t.apostador && !Object.keys(t.build).length, 'Trilha: sem Apostador nem melhoria inicial');
+      ok(JSON.stringify(Escalada.melhoriasIniciais('dona_brasa', CASA)) === JSON.stringify(['nove_ardente', 'trinca_fatal', 'ponta_de_faca']), 'Melhorias iniciais: as do andar 1 do naipe', Escalada.melhoriasIniciais('dona_brasa', CASA));
+    }
+    // Seu Amparo: 4 vidas (máximo 4); a escolha da melhoria inicial vale
+    {
+      const r = nova({ apostador: 'seu_amparo', melhoriaInicial: 'revide' });
+      ok(r.vidas === 4 && r.vidasMax === 4 && JSON.stringify(r.build) === '{"revide":1}', 'Seu Amparo: 4 vidas, e a melhoria inicial escolhida', { vidas: r.vidas, build: r.build });
+      ok(JSON.stringify(nova({ apostador: 'seu_amparo', melhoriaInicial: 'nove_ardente' }).build) !== '{"nove_ardente":1}', 'Melhoria inicial de outro naipe não vale');
+    }
+    // Nhô Moeda: o T começa em 4
+    {
+      const m = Escalada.montarPartida(nova({ apostador: 'nho_moeda', melhoriaInicial: 'eco' })); // o Eco não mexe na mão inicial
+      ok(m.escalada.jogadores.eu.T === 4 && m.escalada.jogadores.eu.mods.nho_moeda === 1, 'Nhô Moeda: o T começa em 4', m.escalada.jogadores.eu);
+      const S = Core.deal(m).state;
+      ok(S.players.find(p => p.id === 'eu').hand.length === 4, 'Nhô Moeda: a mão começa com 4 cartas');
+    }
+    // Dona Brasa: seus 10 deixam o próximo Marcado
+    {
+      const S = mesaComBoss('rainha', { intencao: false, mods: { dona_brasa: 1 } });
+      delete S.boss;
+      vez(S, 'eu');
+      const dez = carta(10); P(S, 'eu').hand.push(dez); S.discard = cartas(4);
+      const r = jogar(S, 'eu', [dez]);
+      ok(Mods.temEstado(P(S, 'b1'), 'marcado') && efeito(r, 'dona_brasa'), 'Dona Brasa: o 10 deixa o próximo Marcado');
+    }
+    // A Rasteira: estados que você aplica duram +1 vez
+    {
+      const S = mesaComBoss('rainha', { intencao: false, mods: { a_rasteira: 1 } });
+      Mods.aplicarEstado(S, P(S, 'b1'), 'gelado', { por: 'eu' });
+      const S2 = mesaComBoss('rainha', { intencao: false });
+      Mods.aplicarEstado(S2, P(S2, 'b1'), 'gelado', { por: 'eu' });
+      ok(P(S, 'b1').estados.gelado.vezes === P(S2, 'b1').estados.gelado.vezes + 1, 'A Rasteira: o estado que você aplica dura +1 vez');
+    }
+    // Naipe favorito: pesa ×1,5 nas portas
+    {
+      const conta = (apostador) => {
+        let n = 0;
+        for (let k = 1; k <= 400; k++) n += Escalada.sortearPortas(runEncosta({ partida: 7, apostador }, k), 7).opcoes.filter(o => o.tipo === 'naipe' && o.naipe === '♠').length;
+        return n;
+      };
+      const com = conta('dona_brasa'), sem = conta(null);
+      ok(com > sem * 1.15, 'Naipe favorito: a mesa de ♠ aparece mais com Dona Brasa', { com, sem });
+    }
+    // Desbloqueio: na oficial, Dona Brasa e Nhô Moeda; o boss 10 com Dona Brasa libera Seu Amparo
+    {
+      const meta = Escalada.metaVazia();
+      ok(JSON.stringify(Escalada.apostadoresLiberados(meta, 'prod')) === '["dona_brasa","nho_moeda"]', 'Oficial: Dona Brasa e Nhô Moeda vêm liberados');
+      ok(Escalada.apostadoresLiberados(meta, 'beta').length === 4, 'Beta e computador: todos liberados');
+      const m2 = Escalada.registrarFim(meta, { ...nova({ apostador: 'dona_brasa' }), bossMaisAlto: 2, pontos: 9 });
+      ok(Escalada.apostadoresLiberados(m2, 'prod').includes('seu_amparo') && !Escalada.apostadoresLiberados(m2, 'prod').includes('a_rasteira'), 'Vencer o boss 10 com Dona Brasa libera Seu Amparo');
+      const m3 = Escalada.registrarFim(meta, { ...nova({ apostador: 'nho_moeda' }), bossMaisAlto: 1, pontos: 3 });
+      ok(!m3.apostadores, 'Sem vencer o boss 10, nada é liberado');
+    }
+  }
+
   function run() {
     falhas = []; passou = 0;
-    [casosIntencao, casosPactos, casosTruques].forEach(f => {
+    [casosIntencao, casosPactos, casosTruques, casosApostadores].forEach(f => {
       try { f(); } catch (e) { falhas.push(`${f.name} quebrou: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`); }
     });
     return { ok: falhas.length === 0, passou, falhas };
