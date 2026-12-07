@@ -421,6 +421,12 @@ self.Cenas = (() => {
     [['visivel', '.esc-oferta.rar-pacto'], ['visivel', '.esc-oferta-preco'],
       ['dentroDe', '.esc-oferta-preco', '.esc-oferta.rar-pacto', 2]]);
 
+  cena('mesa-truques', 'Escalada (B3): truques na mesa (menu ⋯): o Fósforo queima o monte e a vez continua; a Lixa pergunta qual carta',
+    () => { mesaEscalada({ modo: 'encosta', partida: 3, truques: ['fosforo', 'lixa'] }); suaVez(); maoCom(3); G.discard = [carta(6, '6', '♣'), carta(9, '9', '♦')]; renderGame(); },
+    [['estado', () => !!$('#btn-esc-vez-fosforo') && !!$('#btn-esc-vez-lixa'), 'os truques não estão no menu ⋯'],
+      ['estado', () => { $('#btn-esc-vez-fosforo').click(); return G.discard.length === 0 && G.players[G.turnIdx] === eu() && !eu().truques.includes('fosforo'); }, 'o Fósforo não queimou o monte, ou passou a vez'],
+      ['estado', () => { const n = eu().hand.length; $('#btn-esc-vez-lixa').click(); return clicarEscolha(0) && eu().hand.length === n - 1; }, 'a Lixa não queimou a carta escolhida']]);
+
   cena('mesa-elite', 'Escalada (B2): partida da Encosta com a elite (O Agiota): a contagem da intenção no assento dela',
     () => { mesaEscalada({ modo: 'encosta', partida: 7, porta: { tipo: 'elite', elite: 'agiota' } }); suaVez(); },
     [['visivel', '.seat .estado-intencao'],

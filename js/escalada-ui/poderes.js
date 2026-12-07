@@ -106,6 +106,8 @@
         return `Próxima: ${c.nome} (${c.texto}), daqui a ${it.faltam} ${it.faltam === 1 ? 'vez' : 'vezes'}.`;
       };
       if (G.boss) { const b = Mods.porId(G.boss.id); anexar(agora, itemPoder(`Boss: ${b.nome}`, b.regra, [proxima(G.boss.bossId), 'Para vencer, escape antes dele.'].filter(Boolean).join(' '))); }
+      // os seus truques ainda não usados nesta partida (B3): estão no menu ⋯
+      if (me.truques && me.truques.length) anexar(agora, itemPoder(`Truques: ${me.truques.map(id => Mods.porId(id).nome).join(', ')}`, 'Uso único, na sua vez, antes de jogar: toque em ⋯. Usar não gasta a vez.'));
       if (G.elite) { // a elite (B2)
         const d = Mods.porId(G.elite.id);
         anexar(agora, itemPoder(`Elite: ${d.nome}`, Mods.explicacao(d.id), proxima(G.elite.eliteId)));

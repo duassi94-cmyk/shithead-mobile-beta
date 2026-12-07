@@ -145,6 +145,8 @@ function copiarCampos(p) {
   if (p.escudos != null) o.escudos = p.escudos;
   if (p.usedOnce) o.usedOnce = { ...p.usedOnce };
   if (p.mesaInicial != null) o.mesaInicial = p.mesaInicial;
+  if (p.truques) o.truques = p.truques.slice();
+  if (p.truquesUsados) o.truquesUsados = p.truquesUsados.slice();
   return o;
 }
 
@@ -155,6 +157,7 @@ function prepararJogador(player, cfg) {
   player.estados = cfg.estados ? JSON.parse(JSON.stringify(cfg.estados)) : {};
   player.escudos = cfg.escudos || 0;
   player.usedOnce = {};
+  if (cfg.truques && cfg.truques.length) player.truques = cfg.truques.slice(); // os truques da run (B3)
 }
 
 export { temEstado, contarEstados, vulneravel, tamanhoMao, so1Carta, cartaBloqueadaPorEstado, mesaEsfriou, aplicarEstado, removerEstado, tickEstados, aoQueimar, aoBaralhoAcabar, aoRecolher, copiarCampos, prepararJogador };

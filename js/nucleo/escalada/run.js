@@ -12,6 +12,7 @@
      run/inimigos.js  curva, bosses e a mesa dos bots
      run/ofertas.js   a oferta de melhorias (1 entre 3)
      run/portas.js    a escolha da próxima mesa (Modo II: as portas)
+     run/truques.js   os truques guardados, os que caem e os gastos
      run/pos-boss.js  as relíquias depois do boss
      run/recorde.js   recorde, modos liberados e a run salva
    Toda escolha sorteada usa uma sub-semente da run: a mesma semente e as mesmas
@@ -27,6 +28,7 @@ import { VERSAO, VIDAS, subSemente, rngDe, ehBoss, ciclo, PODER_LIVRE, poder, pr
 import { BOSS_ORDEM, COPIA_DESDE, bossesCompativeis, primeirosBosses, bossDaPartida, curva, montarInimigos } from './run/inimigos.js';
 import { TABELA_RARIDADE, elegiveis, sortearOferta, ofertaCalice, escolherMelhoria } from './run/ofertas.js';
 import { sortearPortas, escolherPorta } from './run/portas.js';
+import { ganharTruque, gastarTruques } from './run/truques.js';
 import { sortearReliquias, escolherReliquia } from './run/pos-boss.js';
 import { metaVazia, registrarFim, modosLiberados, chaveRun, CHAVE_META, validarRun } from './run/recorde.js';
 import { modsDaPartida, tDaRun, raridadeAMais } from './run/build.js';
@@ -56,7 +58,7 @@ function montarPartida(run, { euId = 'eu', euComoBot = false, personaEu = 'hard'
   return {
     rules: regrasDaPartida(run, N), slots: [eu, ...bots.slots], seed: subSemente(run.semente, `mesa:${N}:${run.tentativa}`),
     mode: 'escalada',
-    escalada: { jogadores: { [euId]: { mods: modsDaPartida(run), ...(tDaRun(run) ? { T: tDaRun(run) } : {}) }, ...bots.jogadores }, boss: bots.boss, ...(bots.elite ? { elite: bots.elite } : {}), ...(MODOS[run.modo].vulneravel ? { vulneravel: true } : {}), ...(MODOS[run.modo].intencao ? { intencao: true } : {}) },
+    escalada: { jogadores: { [euId]: { mods: modsDaPartida(run), ...(tDaRun(run) ? { T: tDaRun(run) } : {}), ...(run.truques && run.truques.length ? { truques: run.truques.slice() } : {}) }, ...bots.jogadores }, boss: bots.boss, ...(bots.elite ? { elite: bots.elite } : {}), ...(MODOS[run.modo].vulneravel ? { vulneravel: true } : {}), ...(MODOS[run.modo].intencao ? { intencao: true } : {}) },
     boss: bots.boss, ...(bots.elite ? { elite: bots.elite } : {}), partida: N
   };
 }
@@ -94,9 +96,11 @@ function recompensa(r, porta, bonus) {
    - Sem vidas, a run acaba. */
 // limpa: vitória limpa (você escapou sem que ninguém mais tenha tirado uma carta da própria
 // mesa; o motor marca em state.vitoriaLimpa[id]). Dá +2 pontos e recompensa melhor.
-function resultado(run, { escapeOrder = [], loserId = null, limpa = false }, euId = 'eu') {
+// truquesUsados: os truques que você usou na partida (saem da run)
+function resultado(run, { escapeOrder = [], loserId = null, limpa = false, truquesUsados = [] }, euId = 'eu') {
   const r = clonar(run);
   const N = r.partida;
+  gastarTruques(r, truquesUsados);
   const posEu = escapeOrder.indexOf(euId);
   const primeiro = escapeOrder[0] === euId;
   limpa = !!limpa && primeiro;
@@ -117,6 +121,8 @@ function resultado(run, { escapeOrder = [], loserId = null, limpa = false }, euI
       r.vidas = Math.min(r.vidasMax, r.vidas + 1 + (modsDaPartida(r).folego_longo ? 1 : 0)); // Fôlego Longo: +1
       r.ofertaReliquias = sortearReliquias(r, N, { limpa });
       r.tentativa = 1;
+      const truque = ganharTruque(r, N);
+      if (truque) registro.truque = truque;
     } else {
       r.vidas -= 1;
       r.tentativa += 1;
@@ -132,6 +138,8 @@ function resultado(run, { escapeOrder = [], loserId = null, limpa = false }, euI
         registro.folego = true;
       }
       Object.assign(registro, recompensa(r, porta, { primeiro, limpa }));
+      const truque = ganharTruque(r, N, { garantido: !!(porta && porta.tipo === 'elite') }); // a Elite garante um
+      if (truque) registro.truque = truque;
     }
     r.partida += 1;
     r.tentativa = 1;

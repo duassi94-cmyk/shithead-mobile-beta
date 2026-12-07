@@ -146,7 +146,7 @@
   function listaBuild({ nota = true } = {}) {
     const box = el('div', { class: 'esc-build' });
     const ids = Object.keys(run.build);
-    if (!ids.length && !run.reliquias.length) {
+    if (!ids.length && !run.reliquias.length && !(run.truques || []).length) {
       anexar(box, el('p', { class: 'esc-nota' }, 'Nenhuma melhoria ainda. Vença uma partida para escolher a primeira.'));
       return box;
     }
@@ -159,6 +159,10 @@
     });
     const duos = ids.filter(id => Mods.porId(id).familia === 'duo');
     if (duos.length) anexar(box, el('div', { class: 'esc-naipe' }, el('span', { class: 'esc-naipe-sym esc-naipe-duo' }, 'Duos'), ...duos.map(pilula)));
+    if ((run.truques || []).length) { // os truques guardados (B3)
+      anexar(box, el('div', { class: 'esc-naipe esc-truques' }, icone('i-flask'),
+        ...run.truques.map(id => { const d = Mods.porId(id); return el('span', { class: 'esc-item rar-' + (d.raro ? 'raro' : 'comum'), title: limpo(d.efeito) }, d.nome); })));
+    }
     if (run.reliquias.length) {
       anexar(box, el('div', { class: 'esc-naipe' }, icone('i-relic'),
         ...run.reliquias.map(id => { const d = Mods.porId(id); return el('span', { class: 'esc-item rar-' + d.raridade, title: textoReliquia(d) }, d.nome); })));
@@ -315,7 +319,8 @@
     const h = run.historico[run.historico.length - 1];
     if (run.fim) return 'Sem vidas: a run acabou.';
     const limpa = h.limpa ? 'Vitória limpa! Ninguém tirou uma carta da mesa: +2 pontos e ' : '';
-    if (G.boss) return h.venceu ? (limpa ? limpa + 'uma relíquia Mítica garantida. Recupera 1 vida.' : 'Você escapou antes do boss! Recupera 1 vida e escolhe uma relíquia.') : 'O boss escapou antes de você: perdeu 1 vida. Ele espera você de novo.';
+    const truqueBoss = h.truque ? ` Caiu um truque: ${Mods.porId(h.truque).nome}.` : '';
+    if (G.boss) return h.venceu ? (limpa ? limpa + 'uma relíquia Mítica garantida. Recupera 1 vida.' : 'Você escapou antes do boss! Recupera 1 vida e escolhe uma relíquia.') + truqueBoss : 'O boss escapou antes de você: perdeu 1 vida. Ele espera você de novo.';
     const folego = h.folego ? ' O Fôlego Longo devolveu 1 vida.' : ''; // II e III: 25% ao escapar em 1º
     if (!h.venceu) return 'Você ficou por último e perdeu 1 vida.';
     // Encosta: a recompensa é a da mesa escolhida
@@ -324,7 +329,8 @@
       : p && p.tipo === 'calice' ? (limpa ? limpa + 'a evolução sobe mais um nível.' : 'Você escapou! Escolha uma melhoria para subir de nível.')
         : p && p.tipo === 'elite' ? (limpa ? limpa + 'as melhorias sobem ainda mais.' : 'Você venceu a elite! Escolha uma melhoria com +1 raridade.')
           : (limpa ? limpa + 'as 3 melhorias sobem um nível.' : p && p.tipo === 'naipe' ? `Você escapou! Escolha uma melhoria de ${NOME_NAIPE[p.naipe]}.` : 'Você escapou! Escolha uma melhoria.');
-    return ganho + folego;
+    const truque = h.truque ? ` Caiu um truque: ${Mods.porId(h.truque).nome}.` : '';
+    return ganho + folego + truque;
   }
   // Vitória limpa: o motor marca no momento em que você escapa
   const limpaDe = (G) => !!(G && G.vitoriaLimpa && G.vitoriaLimpa[myPlayerId]);
@@ -342,9 +348,11 @@
     carregar();
     if (!emAndamento()) return false;
     G.escaladaAplicada = true;
+    const eu = (G.players || []).find(p => p.id === myPlayerId);
+    const usados = eu && eu.truquesUsados ? { truquesUsados: eu.truquesUsados.slice() } : {}; // os truques gastos saem da run
     const fim = G.phase === 'GAMEOVER'
-      ? { escapeOrder: G.escapeOrder || [], loserId: G.loserId, limpa: limpaDe(G) }
-      : { escapeOrder: (G.escapeOrder || []).filter(id => id !== myPlayerId), loserId: myPlayerId };
+      ? { escapeOrder: G.escapeOrder || [], loserId: G.loserId, limpa: limpaDe(G), ...usados }
+      : { escapeOrder: (G.escapeOrder || []).filter(id => id !== myPlayerId), loserId: myPlayerId, ...usados };
     run = Escalada.resultado(run, fim, myPlayerId);
     if (run.fim) meta = Escalada.registrarFim(meta, run);
     salvar();

@@ -256,7 +256,23 @@ const ELITES = [
     { cada: 5, nome: 'Truque de Mão', texto: 'ele troca a mão dele com a sua' })
 ];
 
-const REGISTRO = Object.freeze([...ESTADOS, ...MELHORIAS, ...DUOS, ...AFINIDADES, ...RELIQUIAS, ...PACTOS, ...TRACOS, ...BOSSES, ...ELITES].map(Object.freeze));
+/* ---- Truques (spec 9.3, B3): uso único, na sua vez, antes de jogar; usar não gasta a vez.
+   raro: aparece menos (peso no sorteio, run/truques.js). O efeito mora em poderes/truques.js. ---- */
+function truque(id, nome, efeito, raro = false) {
+  return { id, familia: 'truque', nome, efeito, raro, etapa: 'B3' };
+}
+const TRUQUES = [
+  truque('fosforo', 'Fósforo', 'Queima o monte agora', true),
+  truque('lixa', 'Lixa', 'Queima 1 carta da sua mão'),
+  truque('espelhinho', 'Espelhinho', 'Mostra a mão do próximo jogador nesta vez'),
+  truque('pinga', 'Pinga', 'T +1 até o fim da partida'),
+  truque('jejum', 'Jejum', 'T −1 até o fim da partida (ativa as sinergias de mão pequena)'),
+  truque('bola_de_neve', 'Bola de Neve', 'O próximo jogador fica ❄️ Gelado'),
+  truque('meia_volta', 'Meia-volta', 'Inverte o sentido do jogo'),
+  truque('isca', 'Isca', 'Troca uma das suas abertas por uma carta da sua mão no meio da partida')
+];
+
+const REGISTRO = Object.freeze([...ESTADOS, ...MELHORIAS, ...DUOS, ...AFINIDADES, ...RELIQUIAS, ...PACTOS, ...TRACOS, ...BOSSES, ...ELITES, ...TRUQUES].map(Object.freeze));
 
 /* ---- Experimentais: em teste, fora do sorteio e da spec (hoje nenhuma) ------------
    Eco, Xeque e Revide passaram por aqui (C1) e entraram no andar 1 em 2026-12-01. */

@@ -219,6 +219,12 @@ const BOTOES = {
   perguntaUso: (nome) => `Usar ${nome} nesta jogada?`,
   usarPoder: (nome, resta) => `Usar ${nome} (${resta === 1 ? 'último uso' : `restam ${resta}`})`,
   guardarPoder: 'Guardar para depois',
+  // Truques (B3): um botão por truque no menu ⋯, e os passos de escolha da Lixa e da Isca
+  truque: (nome) => `Truque: ${nome}`,
+  lixaQual: 'Lixa: queimar qual carta da mão?',
+  iscaAberta: 'Isca: trocar qual das suas abertas?',
+  iscaMao: 'Por qual carta da mão?',
+  aberta: (c) => `${nomeCarta(c)} da sua mesa`,
   // Na sua vez ou na preparação (ações próprias de um poder: o botão e os passos de escolha)
   atalhoComprar: 'Comprar',
   maoDoLadrao: 'Mão do Ladrão',

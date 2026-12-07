@@ -143,6 +143,7 @@ const ESCALADA = {
     if (S.vulneravel) sim.vulneravel = true;
     if (S.elite) sim.elite = { ...S.elite };
     if (S.intencaoBoss) sim.intencaoBoss = true;
+    if (S.espelhinho) sim.espelhinho = { ...S.espelhinho };
     if (S.revidePendente) sim.revidePendente = S.revidePendente;
     if (S.intencoes) sim.intencoes = JSON.parse(JSON.stringify(S.intencoes));
   },

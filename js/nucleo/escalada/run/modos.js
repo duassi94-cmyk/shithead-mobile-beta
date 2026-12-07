@@ -28,7 +28,7 @@ const SISTEMAS = Object.freeze({
   pactos: { nome: 'Pactos', secao: '8.1', valores: [false, true], feitos: [false, true], onde: 'run/pos-boss.js (e bosses.js, run/build.js)' },
   tracos: { nome: 'Traços dos bots', secao: '8.2', valores: ['basicos', 'todos'], feitos: ['basicos', 'todos'], onde: 'run/inimigos.js (TRACOS)' },
   elites: { nome: 'Elites', secao: '8.4', valores: [false, 'mesa', 'mapa'], feitos: [false, 'mesa'], onde: 'run/portas.js e run/inimigos.js; poderes/elites.js' },
-  truques: { nome: 'Truques', secao: '9.3', valores: [false, true], feitos: [false], onde: 'run.js (resultado)' },
+  truques: { nome: 'Truques', secao: '9.3', valores: [false, true], feitos: [false, true], onde: 'run/truques.js (e run.js: resultado); poderes/truques.js' },
   economia: { nome: 'Fichas, Bodega e Fogueira', secao: '9.1 e 9.2', valores: [false, true], feitos: [false], onde: 'run.js (resultado)' },
   reliquiasMenores: { nome: 'Relíquias menores', secao: '4.1.1', valores: [false, true], feitos: [false], onde: 'run/pos-boss.js' },
   baralhoDaRun: { nome: 'Baralho da run, sigilos e totem', secao: '9.4', valores: [false, true], feitos: [false], onde: 'run.js (montarPartida)' },

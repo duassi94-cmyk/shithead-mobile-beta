@@ -1,6 +1,6 @@
 // Catálogo do modo Escalada: compara o registro de js/nucleo/modificadores.js com as
 // tabelas da spec (docs/modo-escalada-mvp.md: estados 3.2, árvores 5, Duos 6,
-// relíquias e Pactos 8.1, traços 8.2, bosses 8.3 e elites 8.4).
+// relíquias e Pactos 8.1, traços 8.2, bosses 8.3, elites 8.4 e truques 9.3).
 // O registro é a fonte; a spec é a cópia legível (spec, seção 10.7). Qualquer
 // diferença de nome, naipe, andar ou texto aparece aqui.
 //
@@ -106,6 +106,13 @@ window.EscaladaCatalogo = (() => {
       const nome = nomeDe(c[1]);
       if (nome) itens.push({ familia: 'boss', nome, ordem: Number(c[0]), regra: c[2], intencao: c[3], faseDois: c[4], precisaTexto: c[5] });
     });
+    // 9.3 Truques (B3): "(raro)" depois do nome marca o raro
+    const r93 = secao(md, '### 9.3 Truques');
+    if (r93) linhasDeTabela(r93).slice(1).forEach(l => {
+      const c = celulas(l);
+      const nome = nomeDe(c[0]);
+      if (nome) itens.push({ familia: 'truque', nome, efeito: c[1], raro: /\(raro\)/.test(c[0]) });
+    });
     // 8.4 Elites (B2)
     const r84 = secao(md, '### 8.4 Elites');
     if (r84) linhasDeTabela(r84).slice(1).forEach(l => {
@@ -125,7 +132,8 @@ window.EscaladaCatalogo = (() => {
     pacto: ['ganho', 'preco'],
     traco: ['igualA'],
     boss: ['ordem', 'regra', 'intencao', 'faseDois', 'precisaTexto'],
-    elite: ['habilidade', 'destaque']
+    elite: ['habilidade', 'destaque'],
+    truque: ['efeito', 'raro']
   };
   const igual = (a, b) => {
     if (typeof a === 'number' || typeof b === 'number' || a === null || b === null) return a === b;

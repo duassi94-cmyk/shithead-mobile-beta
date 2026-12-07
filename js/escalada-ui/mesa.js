@@ -162,9 +162,11 @@
     const menu = document.getElementById('game-menu');
     const mao = document.querySelector('#player-zone .hand-layer');
     lista.forEach(b => {
-      if (menu) menu.prepend(el('button', { id: 'btn-esc-vez-' + b.id, class: 'menu-item', type: 'button', on: { click: () => { menu.hidden = true; usarBotao(b.id); } } }, icone('i-hand'), el('span', {}, b.txt)));
+      if (menu) menu.prepend(el('button', { id: 'btn-esc-vez-' + b.id, class: 'menu-item', type: 'button', on: { click: () => { menu.hidden = true; usarBotao(b.id); } } }, icone(b.icone || 'i-hand'), el('span', {}, b.txt)));
       if (b.naMao && mao && !me.hand.length) mao.prepend(botao(b.txt, () => usarBotao(b.id), 'btn btn-secondary esc-na-mao', 'i-plus')); // como a faixa de efeitos: fora do que a mesa redesenha
-      if (!avisados.has(b.id) && !b.naMao) { avisados.add(b.id); showInfoToast(`${b.txt}: toque em ⋯ para usar.`); }
+      // um aviso por botão (ou por grupo: os truques avisam uma vez só)
+      const chave = b.aviso || b.id;
+      if (!avisados.has(chave) && !b.naMao) { avisados.add(chave); showInfoToast(b.aviso === 'truques' ? 'Seus truques: toque em ⋯ para usar.' : `${b.txt}: toque em ⋯ para usar.`); }
     });
   }
   function usarBotao(id) {

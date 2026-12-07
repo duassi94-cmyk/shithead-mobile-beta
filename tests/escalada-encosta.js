@@ -149,9 +149,105 @@ window.EscaladaEncosta = (() => {
     }
   }
 
+  // ---- 5.3 Truques ----------------------------------------------------------------------------
+  function casosTruques() {
+    const usar = (S, truque, campos = {}) => Core.apply(S, 'eu', { type: 'USE_TRICK', truque, ...campos });
+    // Mesa com "você" levando truques (a vez é sua)
+    function mesaComTruques(truques) {
+      const S = mesaComBoss('rainha', { intencao: false });
+      delete S.boss;
+      const eu = P(S, 'eu');
+      eu.truques = truques.slice();
+      vez(S, 'eu');
+      return { S, eu };
+    }
+    // A run: cai com 35%, no máximo 3, a Elite garante; só nos modos com truques
+    {
+      let caiu = 0, cheio = 0;
+      for (let k = 1; k <= 300; k++) {
+        const r = Escalada.resultado(runEncosta({ partida: 3 }, k), { escapeOrder: ['x', 'eu'], loserId: 'y' }, 'eu');
+        if ((r.truques || []).length) caiu++;
+        const c = Escalada.resultado(runEncosta({ partida: 3, truques: ['lixa', 'pinga', 'jejum'] }, k), { escapeOrder: ['x', 'eu'], loserId: 'y' }, 'eu');
+        if (c.truques.length > 3) cheio++;
+      }
+      ok(caiu > 75 && caiu < 135, 'Truques: caem em cerca de 35% das vitórias', caiu);
+      ok(!cheio, 'Truques: no máximo 3 guardados');
+      const tr = Array.from({ length: 120 }, (_, k) => Escalada.resultado({ ...Escalada.novaRun({ estilo: 'casa', regras: CASA, semente: SEM(k + 1) }), partida: 3 }, { escapeOrder: ['x', 'eu'], loserId: 'y' }, 'eu'));
+      ok(tr.every(r => !r.truques), 'Trilha: nenhum truque');
+      const el = Array.from({ length: 40 }, (_, k) => Escalada.resultado(runEncosta({ partida: 7, porta: { tipo: 'elite', elite: 'agiota' } }, k + 600), { escapeOrder: ['x', 'eu'], loserId: 'y' }, 'eu'));
+      ok(el.every(r => r.truques && r.truques.length === 1), 'Elite: a vitória garante um truque');
+      const perdeu = Escalada.resultado(runEncosta({ partida: 3 }), { escapeOrder: ['x', 'y'], loserId: 'eu' }, 'eu');
+      ok(!perdeu.truques, 'Perder: nenhum truque cai');
+      const gasto = Escalada.resultado(runEncosta({ partida: 3, truques: ['lixa', 'lixa', 'pinga'] }), { escapeOrder: ['x', 'y'], loserId: 'eu', truquesUsados: ['lixa'] }, 'eu');
+      ok(JSON.stringify(gasto.truques) === '["lixa","pinga"]', 'Truques usados saem da run (cada um uma vez)', gasto.truques);
+      const m = Escalada.montarPartida(runEncosta({ partida: 3, truques: ['fosforo'] }));
+      const S = Core.deal(m).state;
+      ok(JSON.stringify(S.players.find(p => p.id === 'eu').truques) === '["fosforo"]', 'A partida leva os truques da run');
+    }
+    // Usar não gasta a vez, e o truque sai da mão de truques
+    {
+      const { S, eu } = mesaComTruques(['fosforo']);
+      S.discard = cartas(5, 8, 12);
+      const antes = S.burnedCount || 0;
+      const r = usar(S, 'fosforo');
+      ok(r.ok && S.discard.length === 0 && S.burnedCount === antes + 3 && S.players[S.turnIdx] === eu, 'Fósforo: queima o monte e a vez continua');
+      ok(!eu.truques.length && eu.truquesUsados[0] === 'fosforo', 'Truque usado: sai e fica em truquesUsados');
+      ok(!usar(S, 'fosforo').ok, 'Sem o truque: a ação é recusada');
+      vez(S, 'b1');
+      eu.truques = ['fosforo']; S.discard = cartas(5);
+      ok(!usar(S, 'fosforo').ok, 'Fora da sua vez: recusado');
+    }
+    {
+      const { S, eu } = mesaComTruques(['lixa']);
+      eu.hand = cartas(4, 9, 13);
+      const alvo = eu.hand[1];
+      const b = Mods.botoesNaVez(S, eu).find(x => x.id === 'lixa');
+      ok(b && b.passos && b.passos[0].opcoes.length === 3, 'Lixa: o botão pergunta qual carta');
+      ok(usar(S, 'lixa', { cartaId: alvo.id }).ok && eu.hand.length === 2 && !eu.hand.includes(alvo), 'Lixa: queima a carta escolhida da mão');
+      const { S: S2, eu: e2 } = mesaComTruques(['lixa']);
+      e2.hand = cartas(4);
+      ok(!Mods.botoesNaVez(S2, e2).some(x => x.id === 'lixa') && !usar(S2, 'lixa', { cartaId: e2.hand[0].id }).ok, 'Lixa: nunca a última carta da mão');
+    }
+    {
+      const { S, eu } = mesaComTruques(['espelhinho']);
+      const prox = S.players[S.players.indexOf(eu) + 1];
+      ok(usar(S, 'espelhinho').ok && Mods.cartasMostradas(S, eu, prox) === Infinity, 'Espelhinho: você vê a mão do próximo');
+      const c = carta(14); eu.hand.push(c); S.discard = cartas(4);
+      Core.apply(S, 'eu', { type: 'PLAY_CARDS', handIds: [c.id], openIds: [] });
+      ok(!Mods.cartasMostradas(S, eu, prox), 'Espelhinho: só nesta vez');
+    }
+    {
+      const { S, eu } = mesaComTruques(['pinga', 'jejum']);
+      eu.hand = cartas(4, 5, 6);
+      ok(usar(S, 'pinga').ok && Mods.tamanhoMao(eu) === 4 && eu.hand.length === 4, 'Pinga: T +1 e já completa a mão');
+      ok(usar(S, 'jejum').ok && Mods.tamanhoMao(eu) === 3, 'Jejum: T −1');
+    }
+    {
+      const { S, eu } = mesaComTruques(['bola_de_neve', 'meia_volta']);
+      const prox = S.players[S.players.indexOf(eu) + 1];
+      ok(usar(S, 'bola_de_neve').ok && Mods.temEstado(prox, 'gelado'), 'Bola de Neve: o próximo fica Gelado');
+      const d = S.direction;
+      ok(usar(S, 'meia_volta').ok && S.direction === -d, 'Meia-volta: inverte o sentido');
+    }
+    {
+      const { S, eu } = mesaComTruques(['isca']);
+      eu.open = [carta(3), carta(12)]; eu.hand = cartas(5, 14);
+      const a = eu.open[0], m = eu.hand[1];
+      const b = Mods.botoesNaVez(S, eu).find(x => x.id === 'isca');
+      ok(b && b.passos.length === 2, 'Isca: dois passos (a aberta e a carta da mão)');
+      ok(usar(S, 'isca', { abertaId: a.id, maoId: m.id }).ok && eu.open[0] === m && eu.hand.includes(a), 'Isca: troca a aberta pela carta da mão');
+    }
+    // Os bots não usam truques; a cópia para simulação leva os truques
+    {
+      const { S, eu } = mesaComTruques(['lixa']);
+      const sim = Core.cloneForSim(S);
+      ok(sim.players.find(p => p.id === 'eu').truques[0] === 'lixa', 'Simulação: a cópia leva os truques');
+    }
+  }
+
   function run() {
     falhas = []; passou = 0;
-    [casosIntencao, casosPactos].forEach(f => {
+    [casosIntencao, casosPactos, casosTruques].forEach(f => {
       try { f(); } catch (e) { falhas.push(`${f.name} quebrou: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`); }
     });
     return { ok: falhas.length === 0, passou, falhas };
