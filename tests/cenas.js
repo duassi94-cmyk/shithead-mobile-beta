@@ -405,6 +405,12 @@ self.Cenas = (() => {
       ['toque', '.esc-porta'],
       ['estado', () => { $$('.esc-porta')[2].click(); $('.esc-confirmar').click(); return !!$('.esc-porta-escolhida.porta-elite') && !!$('.esc-comecar'); }, 'escolher a Elite não mostrou a mesa escolhida e o botão de jogar']]);
 
+  cena('mesa-boss-intencao', 'Escalada (B3): partida de boss na Encosta (Rainha do Gelo): a contagem da intenção no assento dele',
+    () => { mesaEscalada({ modo: 'encosta', partida: 10 }); suaVez(); },
+    [['visivel', '.seat .estado-intencao'],
+      ['estado', () => G.boss && G.intencoes && G.intencoes[G.boss.bossId] && G.intencoes[G.boss.bossId].faltam === 3, 'o boss não tem a intenção com ⏳3'],
+      ['dentroDe', '.seat[data-seat-id="b1"] .estado-pill', '.seat[data-seat-id="b1"]', 2]]);
+
   cena('mesa-elite', 'Escalada (B2): partida da Encosta com a elite (O Agiota): a contagem da intenção no assento dela',
     () => { mesaEscalada({ modo: 'encosta', partida: 7, porta: { tipo: 'elite', elite: 'agiota' } }); suaVez(); },
     [['visivel', '.seat .estado-intencao'],

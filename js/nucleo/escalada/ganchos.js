@@ -44,6 +44,7 @@ const ESCALADA = {
     state.escalada = true;
     if (escalada.boss) state.boss = { ...escalada.boss };
     if (escalada.elite) state.elite = { ...escalada.elite }; // a elite da partida (B2): quem é e contra quem
+    if (escalada.intencao) state.intencaoBoss = true; // o modo tem a intenção dos bosses (B3)
     if (escalada.vulneravel) state.vulneravel = true; // o modo mostra o Vulnerável (2 estados ou mais)
     efeitos.aposDistribuir(state); // Dois na Manga, Coração Quente, fechadas espiadas
   },
@@ -141,6 +142,7 @@ const ESCALADA = {
     if (S.dobroPulou) sim.dobroPulou = { ...S.dobroPulou };
     if (S.vulneravel) sim.vulneravel = true;
     if (S.elite) sim.elite = { ...S.elite };
+    if (S.intencaoBoss) sim.intencaoBoss = true;
     if (S.revidePendente) sim.revidePendente = S.revidePendente;
     if (S.intencoes) sim.intencoes = JSON.parse(JSON.stringify(S.intencoes));
   },

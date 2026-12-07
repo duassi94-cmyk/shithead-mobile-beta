@@ -56,7 +56,7 @@ function montarPartida(run, { euId = 'eu', euComoBot = false, personaEu = 'hard'
   return {
     rules: regrasDaPartida(run, N), slots: [eu, ...bots.slots], seed: subSemente(run.semente, `mesa:${N}:${run.tentativa}`),
     mode: 'escalada',
-    escalada: { jogadores: { [euId]: { mods: modsDaPartida(run) }, ...bots.jogadores }, boss: bots.boss, ...(bots.elite ? { elite: bots.elite } : {}), ...(MODOS[run.modo].vulneravel ? { vulneravel: true } : {}) },
+    escalada: { jogadores: { [euId]: { mods: modsDaPartida(run) }, ...bots.jogadores }, boss: bots.boss, ...(bots.elite ? { elite: bots.elite } : {}), ...(MODOS[run.modo].vulneravel ? { vulneravel: true } : {}), ...(MODOS[run.modo].intencao ? { intencao: true } : {}) },
     boss: bots.boss, ...(bots.elite ? { elite: bots.elite } : {}), partida: N
   };
 }

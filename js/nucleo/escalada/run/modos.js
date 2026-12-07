@@ -23,7 +23,7 @@ const SISTEMAS = Object.freeze({
   vulneravel: { nome: 'Vulnerável (2 estados ou mais)', secao: '3.2', valores: [false, true], feitos: [false, true], onde: 'run.js (montarPartida)' },
   afinidade: { nome: 'Afinidade', secao: '3.4', valores: [false, true], feitos: [false, true], onde: 'run/build.js' },
   apostadores: { nome: 'Apostadores', secao: '7', valores: [false, true], feitos: [false], onde: 'run.js (novaRun)' },
-  intencao: { nome: 'Bosses: intenção com contagem', secao: '8.3', valores: [false, true], feitos: [false], onde: 'bosses.js' },
+  intencao: { nome: 'Bosses: intenção com contagem', secao: '8.3', valores: [false, true], feitos: [false, true], onde: 'run.js (montarPartida); poderes/intencoes.js e regras-bosses.js' },
   faseDois: { nome: 'Bosses: 2ª fase e máscaras', secao: '8.3', valores: [false, true], feitos: [false], onde: 'bosses.js' },
   pactos: { nome: 'Pactos', secao: '8.1', valores: [false, true], feitos: [false], onde: 'run/pos-boss.js' },
   tracos: { nome: 'Traços dos bots', secao: '8.2', valores: ['basicos', 'todos'], feitos: ['basicos', 'todos'], onde: 'run/inimigos.js (TRACOS)' },

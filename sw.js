@@ -58,6 +58,7 @@ const ASSETS = [
   './js/nucleo/escalada/poderes/duos.js',
   './js/nucleo/escalada/poderes/afinidade.js',
   './js/nucleo/escalada/poderes/elites.js',
+  './js/nucleo/escalada/poderes/intencoes.js',
   './js/nucleo/escalada/poderes/regras-bosses.js',
   './js/nucleo/escalada/poderes/reliquias.js',
   './js/nucleo/escalada/run/modos.js',

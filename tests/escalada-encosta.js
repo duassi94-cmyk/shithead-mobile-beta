@@ -1,0 +1,112 @@
+// Testes da etapa B3 do modo Escalada (Modo II, Encosta): a intenção dos bosses, os Pactos, os
+// truques e os Apostadores, cada um numa mesa montada ou numa run de teste.
+// Spec: docs/modo-escalada-mvp.md, seções 7, 8.1, 8.3 e 9.3.
+// Numa aba do jogo (http://localhost:8765/), depois de tests/escalada-motor.js:
+//
+//   const s = document.createElement('script'); s.src = 'tests/escalada-encosta.js'; document.head.appendChild(s);
+//   EscaladaEncosta.run()   -> { ok, passou, falhas: [...] }
+//
+// Em Node: node tests/node/encosta.mjs (junto com o fuzz com elites e intenções).
+window.EscaladaEncosta = (() => {
+  if (typeof EscaladaMotor === 'undefined') throw new Error('carregue antes tests/escalada-motor.js');
+  const { carta, cartas, P, vez, CASA } = EscaladaMotor;
+  const SEM = (k) => k.toString(16).padStart(32, '0');
+  const jogar = (S, id, cs) => Core.apply(S, id, { type: 'PLAY_CARDS', handIds: cs.map(c => c.id), openIds: [] });
+  const efeito = (r, id) => r.events.some(e => e.type === 'efeito' && e.id === id);
+
+  let falhas = [];
+  let passou = 0;
+  function ok(cond, nome, detalhe) {
+    if (cond) passou++;
+    else falhas.push(detalhe === undefined ? nome : `${nome} (${JSON.stringify(detalhe)})`);
+  }
+
+  // Run da Encosta para teste (o modo ainda não abre sozinho: o perfil vem por cima da Trilha)
+  const runEncosta = (extra = {}, k = 1) => ({ ...Escalada.novaRun({ estilo: 'casa', regras: CASA, semente: SEM(k) }), modo: 'encosta', ...extra });
+
+  /* Mesa com o boss em 'b1' contra 'eu'. intencao: o modo tem a intenção dos bosses. */
+  function mesaComBoss(id, { intencao = true, mods = {} } = {}) {
+    const slots = [{ id: 'eu', name: 'Eu', type: 'human' }, { id: 'b1', name: 'Boss', type: 'bot', persona: 'medium' }, { id: 'b2', name: 'B2', type: 'bot', persona: 'medium' }];
+    const { state } = Core.deal({ rules: CASA, slots, seed: SEM(91), mode: 'escalada',
+      escalada: { jogadores: { eu: { mods } }, boss: { id, bossId: 'b1', alvo: 'eu' }, ...(intencao ? { intencao: true } : {}) } });
+    state.players.sort((a, b) => slots.findIndex(s => s.id === a.id) - slots.findIndex(s => s.id === b.id));
+    state.players.forEach((p, i) => { p.seatNumber = i + 1; p.readySwap = true; });
+    state.phase = 'PLAY'; state.openingVal = null; state.openingLabel = null;
+    return state;
+  }
+  // Uma vez do boss: joga uma carta baixa sobre um monte com 1 carta (passa a vez)
+  function vezDoBoss(S, val = 5) {
+    vez(S, 'b1');
+    const c = carta(val);
+    P(S, 'b1').hand.push(c);
+    S.discard = cartas(4);
+    S.discardPlayGroups = [{ playerName: 'x', playerId: 'b2', cards: S.discard.slice() }];
+    return jogar(S, 'b1', [c]);
+  }
+  const vezes = (S, n) => { let r = null; for (let i = 0; i < n; i++) r = vezDoBoss(S); return r; };
+
+  // ---- 5.1 Intenção dos bosses ----------------------------------------------------------------
+  function casosIntencao() {
+    // Trilha (sem intenção): o boss só tem a regra fixa
+    {
+      const S = mesaComBoss('rainha', { intencao: false });
+      ok(!S.intencoes, 'Trilha: o boss não tem intenção');
+      const m = Escalada.montarPartida({ ...Escalada.novaRun({ estilo: 'casa', regras: CASA, semente: SEM(2) }), partida: 5 });
+      ok(!m.escalada.intencao, 'Trilha: a partida de boss não liga a intenção');
+      const e = Escalada.montarPartida(runEncosta({ partida: 5 }));
+      ok(e.escalada.intencao === true, 'Encosta: a partida liga a intenção dos bosses');
+    }
+    // Rainha do Gelo · ⏳3 Nevasca: você fica Gelado
+    {
+      const S = mesaComBoss('rainha');
+      ok(S.intencoes && S.intencoes.b1 && S.intencoes.b1.faltam === 3 && S.intencoes.b1.id === 'rainha', 'Intenção do boss: começa com ⏳3 (Rainha)', S.intencoes);
+      vezes(S, 2);
+      ok(!Mods.temEstado(P(S, 'eu'), 'gelado') && S.intencoes.b1.faltam === 1, 'Intenção do boss: desconta a cada vez dele');
+      const r = vezDoBoss(S);
+      ok(Mods.temEstado(P(S, 'eu'), 'gelado') && efeito(r, 'rainha') && S.intencoes.b1.faltam === 3, 'Rainha · Nevasca: você fica Gelado e a contagem recomeça');
+    }
+    // Barão do Monte · ⏳4 Cobrança: você fica Sobrecarregado +1 (somando)
+    {
+      const S = mesaComBoss('barao');
+      vezes(S, 4);
+      ok(Mods.temEstado(P(S, 'eu'), 'sobrecarregado'), 'Barão · Cobrança: você fica Sobrecarregado');
+      vezes(S, 4);
+      ok(P(S, 'eu').estados.sobrecarregado && P(S, 'eu').estados.sobrecarregado.mais === 2, 'Barão · Cobrança: soma (+2 na 2ª vez)', P(S, 'eu').estados);
+    }
+    // O Coveiro · ⏳4 Cova: a carta do topo do monte vai para as suas fechadas
+    {
+      const S = mesaComBoss('coveiro');
+      vezes(S, 3);
+      const antes = P(S, 'eu').closed.length;
+      const r = vezDoBoss(S, 6); // o 6 fica no topo
+      const enterrada = P(S, 'eu').closed[P(S, 'eu').closed.length - 1];
+      ok(efeito(r, 'coveiro') && P(S, 'eu').closed.length === antes + 1 && enterrada.val === 6 && enterrada.espiada, 'Coveiro · Cova: o topo do monte vai para as suas fechadas (conhecido)');
+      ok(S.discard.length === 1 && S.discard.every(c => c.id !== enterrada.id) && S.discardPlayGroups.every(g => g.cards.every(c => c.id !== enterrada.id)), 'Coveiro · Cova: a carta sai do monte e dos grupos do monte');
+    }
+    // O Espelho · ⏳3 Miragem: a aberta mais baixa dele pela sua melhor carta (sem abertas: da mão)
+    {
+      const S = mesaComBoss('espelho');
+      const boss = P(S, 'b1'), eu = P(S, 'eu');
+      ok(eu.open.length === 0 && eu.closed.length === 6, 'Espelho: a regra dele continua (suas abertas viradas)');
+      boss.open = [carta(3), carta(12)];
+      eu.hand = [carta(5), carta(13), carta(8)];
+      vezes(S, 3);
+      ok(boss.open.some(c => c.val === 13) && eu.hand.some(c => c.val === 3) && !eu.hand.some(c => c.val === 13), 'Espelho · Miragem: sem abertas, a sua carta mais alta da mão vai para a mesa dele', { aberta: boss.open.map(c => c.val), mao: eu.hand.map(c => c.val) });
+    }
+    // A vez perdida conta, e a cópia para simulação leva a contagem
+    {
+      const S = mesaComBoss('rainha');
+      const sim = Core.cloneForSim(S);
+      ok(sim.intencaoBoss && sim.intencoes && sim.intencoes.b1.faltam === 3 && sim.intencoes !== S.intencoes, 'Simulação: a cópia leva a intenção do boss');
+    }
+  }
+
+  function run() {
+    falhas = []; passou = 0;
+    [casosIntencao].forEach(f => {
+      try { f(); } catch (e) { falhas.push(`${f.name} quebrou: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`); }
+    });
+    return { ok: falhas.length === 0, passou, falhas };
+  }
+  return { run, runEncosta, mesaComBoss };
+})();

@@ -96,11 +96,17 @@
       const agora = el('ul', { class: 'esc-poderes-lista' });
       if (me.escudos) anexar(agora, itemPoder(`Escudos: ${me.escudos}`, Mods.explicacao('escudo')));
       Object.keys(me.estados || {}).forEach(id => { const d = Mods.porId(id); if (d) anexar(agora, itemPoder(`Você está ${d.nome}`, Mods.explicacao(id))); });
-      if (G.boss) { const b = Mods.porId(G.boss.id); anexar(agora, itemPoder(`Boss: ${b.nome}`, b.regra, 'Para vencer, escape antes dele.')); }
-      if (G.elite) { // a elite (B2) e quando vem a próxima intenção
+      // quando vem a próxima intenção (do boss ou da elite)
+      const proxima = (donoId) => {
+        const it = G.intencoes && G.intencoes[donoId];
+        if (!it) return null;
+        const c = Mods.porId(it.id).contagem;
+        return `Próxima: ${c.nome} (${c.texto}), daqui a ${it.faltam} ${it.faltam === 1 ? 'vez' : 'vezes'}.`;
+      };
+      if (G.boss) { const b = Mods.porId(G.boss.id); anexar(agora, itemPoder(`Boss: ${b.nome}`, b.regra, [proxima(G.boss.bossId), 'Para vencer, escape antes dele.'].filter(Boolean).join(' '))); }
+      if (G.elite) { // a elite (B2)
         const d = Mods.porId(G.elite.id);
-        const it = G.intencoes && G.intencoes[G.elite.eliteId];
-        anexar(agora, itemPoder(`Elite: ${d.nome}`, Mods.explicacao(d.id), it ? `Próxima: ${d.intencao.nome}, daqui a ${it.faltam} ${it.faltam === 1 ? 'vez' : 'vezes'}.` : null));
+        anexar(agora, itemPoder(`Elite: ${d.nome}`, Mods.explicacao(d.id), proxima(G.elite.eliteId)));
       }
       G.players.forEach(p => { const v = window.EscUI.cartasQueVejo(p); if (v.length) anexar(agora, itemPoder(`${p.name} mostra`, v.map(c => Mods.nomeCarta(c)).join(', ') + '.')); });
       const m = Escalada.montarPartida(r, { euId: myPlayerId });

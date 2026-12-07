@@ -1196,7 +1196,7 @@ window.EscaladaMotor = (() => {
         }
         for (let i = 0; i < n; i++) if (i !== ei && rnd() < 0.3) Object.assign(jogadores['b' + i].mods, Mods.modsDeTracos([rnd() < 0.5 ? 'gelido' : 'sabotador'], 1 + Math.floor(rnd() * 45)));
       }
-      const S = Core.deal({ rules, slots, seed: hex(), mode: 'escalada', escalada: { jogadores, boss: bossCfg, ...(eliteCfg ? { elite: eliteCfg } : {}) } }).state;
+      const S = Core.deal({ rules, slots, seed: hex(), mode: 'escalada', escalada: { jogadores, boss: bossCfg, ...(eliteCfg ? { elite: eliteCfg } : {}), ...(comElites ? { intencao: true } : {}) } }).state;
       S.players.forEach((p, i) => AIEngine.performInitialSwap(S, i));
       const total = S.deck.length + S.players.reduce((a, p) => a + p.hand.length + p.open.length + p.closed.length, 0);
       Core.startIfReady(S);

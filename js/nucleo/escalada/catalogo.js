@@ -215,28 +215,33 @@ const TRACOS = [
   traco('sabotador', 'Sabotador', 'Rasteira (aplica ✂️ em você)', 'rasteira', 'B2')
 ];
 
-/* ---- Bosses (spec 8.3). Modo I: só a regra fixa (A3). Intenção no Modo II (B3),
-   2ª fase no Modo III (C3): por enquanto só o texto. ---- */
-function boss(id, ordem, nome, regra, intencao, faseDois, precisaTexto, precisa = null) {
-  return { id, familia: 'boss', ordem, nome, regra, intencao, faseDois, precisaTexto, precisa, etapa: 'A3' };
+/* ---- Bosses (spec 8.3). Modo I: só a regra fixa (A3). Intenção no Modo II (B3): intencao é o
+   texto da spec, contagem os dados ({ cada, nome, texto }, poderes/intencoes.js). 2ª fase no
+   Modo III (C3): por enquanto só o texto. ---- */
+function boss(id, ordem, nome, regra, intencao, faseDois, precisaTexto, precisa = null, contagem = null) {
+  return { id, familia: 'boss', ordem, nome, regra, intencao, faseDois, precisaTexto, precisa, contagem, etapa: 'A3' };
 }
 const BOSSES = [
   boss('coveiro', 5, 'O Coveiro', 'O **seu 10 não queima**: vale como um 10 comum',
-    '⏳4 **Cova:** enterra a carta do topo do monte como uma das suas fechadas', 'Seus 9 também não queimam (se queimavam)', '10 queimando', { p10: true }),
+    '⏳4 **Cova:** enterra a carta do topo do monte como uma das suas fechadas', 'Seus 9 também não queimam (se queimavam)', '10 queimando', { p10: true },
+    { cada: 4, nome: 'Cova', texto: 'a carta do topo do monte vai para as suas fechadas' }),
   boss('rainha', 10, 'Rainha do Gelo', 'Os 7 de todos exigem **5 ou menos**',
-    '⏳3 **Nevasca:** deixa você ❄️ Gelado', 'O 2 não pode ser jogado sobre o 7 dela', '7 ligado', { p7: true }),
+    '⏳3 **Nevasca:** deixa você ❄️ Gelado', 'O 2 não pode ser jogado sobre o 7 dela', '7 ligado', { p7: true },
+    { cada: 3, nome: 'Nevasca', texto: 'você fica Gelado' }),
   boss('barao', 15, 'Barão do Monte', 'Sempre que você recolhe o monte, também compra **2 cartas** do baralho',
-    '⏳4 **Cobrança:** você fica ⚓ Sobrecarregado +1', 'A compra extra sobe para 3, ou 2 do monte de queimadas se o baralho acabou', '—'),
+    '⏳4 **Cobrança:** você fica ⚓ Sobrecarregado +1', 'A compra extra sobe para 3, ou 2 do monte de queimadas se o baralho acabou', '—', null,
+    { cada: 4, nome: 'Cobrança', texto: 'você fica Sobrecarregado +1' }),
   boss('espelho', 20, 'O Espelho', 'Suas abertas começam **viradas para baixo**: 6 fechadas, nenhuma aberta e nenhuma troca na preparação',
     '⏳3 **Miragem:** troca uma carta aberta dele com uma das suas',
-    '**Máscaras:** a cada 3 vezes dele, alterna a regra do Coveiro, da Rainha e do Barão, e a intenção mostra a próxima máscara (como Leshy em Inscryption)', '—')
+    '**Máscaras:** a cada 3 vezes dele, alterna a regra do Coveiro, da Rainha e do Barão, e a intenção mostra a próxima máscara (como Leshy em Inscryption)', '—', null,
+    { cada: 3, nome: 'Miragem', texto: 'ele troca a aberta mais baixa dele pela sua melhor carta' })
 ];
 
 /* ---- Elites (spec 8.4, B2): um bot com 2 traços e uma habilidade com intenção visível
    (contagem regressiva sobre o assento). habilidade e destaque: o texto da tabela da spec;
-   intencao: { cada: N vezes dele, nome, texto } (o efeito mora em poderes/elites.js). ---- */
-function elite(id, nome, habilidade, destaque, intencao) {
-  return { id, familia: 'elite', nome, habilidade, destaque, intencao, etapa: 'B2' };
+   contagem: { cada: N vezes dele, nome, texto } (a intenção: poderes/intencoes.js; o efeito: poderes/elites.js). ---- */
+function elite(id, nome, habilidade, destaque, contagem) {
+  return { id, familia: 'elite', nome, habilidade, destaque, contagem, etapa: 'B2' };
 }
 const ELITES = [
   elite('agiota', 'O Agiota', '⏳3 **Juros:** você fica ⚓ Sobrecarregado +1', 'Pune quem joga devagar',
