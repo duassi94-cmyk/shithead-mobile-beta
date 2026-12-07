@@ -72,6 +72,11 @@
 .rar-mitico { --rar: var(--esc-mitico); }
 .rar-lendario { --rar: var(--esc-lendario); }
 .rar-duo { --rar: var(--esc-duo); }
+/* Pacto (B3): preto com borda de brasa; o preço em destaque */
+.rar-pacto { --rar: var(--tv-rare-pact, #ef7d43); }
+.esc-oferta.rar-pacto { background: #110b08; }
+.esc-oferta-preco { font-size: 13px; line-height: 1.35; color: var(--tv-rare-pact, #ef7d43); }
+.esc-oferta-preco em { font-style: normal; font-weight: 700; }
 
 .esc-ofertas { display: grid; gap: 10px; }
 .esc-oferta {

@@ -38,7 +38,9 @@
     const rel = r.reliquias.map(id => {
       const d = Mods.porId(id);
       return { id, mitico: d.raridade === 'mitico', nome: d.nome,
-        li: itemPoder(d.nome, maiuscula(limpo(d.efeito)), d.raridade === 'mitico' ? 'Relíquia mítica' : 'Relíquia épica', 'rar-' + d.raridade) };
+        li: d.familia === 'pacto'
+          ? itemPoder(d.nome, `${maiuscula(limpo(d.ganho))}.`, `Pacto. Preço: ${limpo(d.preco)}.`, 'rar-pacto')
+          : itemPoder(d.nome, maiuscula(limpo(d.efeito)), d.raridade === 'mitico' ? 'Relíquia mítica' : 'Relíquia épica', 'rar-' + d.raridade) };
     });
     return { mel, rel };
   }

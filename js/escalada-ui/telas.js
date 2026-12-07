@@ -13,7 +13,9 @@
   const { conviteInicio, abrirArvores, fecharArvores } = window.EscUI;
   const { blocoPortas, proximaMesa } = window.EscUI;
   const { listaPoderes, renderPoderes, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, virarFechada, perguntarNaJogada, opcoesJogada, desarmarPedidos } = window.EscUI;
-  const NOME_RARIDADE = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', mitico: 'Mítico', lendario: 'Lendário', duo: 'Duo' };
+  const NOME_RARIDADE = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', mitico: 'Mítico', lendario: 'Lendário', duo: 'Duo', pacto: 'Pacto' };
+  // O texto de uma relíquia (o Pacto tem ganho e preço)
+  const textoReliquia = (d) => (d.familia === 'pacto' ? `${limpo(d.ganho)}. Preço: ${limpo(d.preco)}.` : limpo(d.efeito));
   const NOME_NAIPE = { '♠': 'Espadas', '♥': 'Copas', '♦': 'Ouros', '♣': 'Paus' };
   const disponivel = () => AppConfig.ENV !== 'prod';
 
@@ -159,7 +161,7 @@
     if (duos.length) anexar(box, el('div', { class: 'esc-naipe' }, el('span', { class: 'esc-naipe-sym esc-naipe-duo' }, 'Duos'), ...duos.map(pilula)));
     if (run.reliquias.length) {
       anexar(box, el('div', { class: 'esc-naipe' }, icone('i-relic'),
-        ...run.reliquias.map(id => { const d = Mods.porId(id); return el('span', { class: 'esc-item rar-' + d.raridade, title: limpo(d.efeito) }, d.nome); })));
+        ...run.reliquias.map(id => { const d = Mods.porId(id); return el('span', { class: 'esc-item rar-' + d.raridade, title: textoReliquia(d) }, d.nome); })));
     }
     // A mesa aprende os seus truques (spec 2): da partida 11, nas partidas comuns
     const copia = Math.floor(ids.length / 3);
@@ -173,14 +175,15 @@
   function cartaOferta(o, i, tipo, aoTocar) {
     const d = Mods.porId(o.id);
     const it = tipo === 'melhoria' ? itemDaBuild(o.id, o.nivel) : null;
-    const texto = it ? it.texto : maiuscula(limpo(d.efeito));
+    const pacto = d.familia === 'pacto';
+    const texto = it ? it.texto : maiuscula(limpo(pacto ? d.ganho : d.efeito));
     const exp = tipo === 'melhoria' ? Mods.explicacao(o.id) : '';
     // Lendário e Duo (Modo II em diante): sem nível; mostram os pré-requisitos que você cumpriu
     const especial = it && (it.familia === 'lendario' || it.familia === 'duo');
     const sub = especial ? (it.familia === 'duo' ? `Junta ${d.naipesLista.join(' e ')}` : `Topo da árvore de ${NOME_NAIPE[d.naipe]}`)
       : tipo === 'melhoria'
         ? (o.evoluir ? `Evoluir ${ROMANO[o.evoluir]} → ${ROMANO[o.nivel]}` : `Nova · nível ${ROMANO[o.nivel]}`)
-        : (d.boss ? `Do ${Mods.porId(d.boss).nome}` : 'Geral');
+        : pacto ? 'Vale até o fim da run, com o preço' : (d.boss ? `Do ${Mods.porId(d.boss).nome}` : 'Geral');
     // Evolução: o que muda em destaque, e o antes/depois (pedido do Eduardo: deixar claro o que é adicionado)
     const evolui = tipo === 'melhoria' && o.evoluir > 0;
     const muda = evolui ? Mods.textoMuda(o.id, o.evoluir, o.nivel) : '';
@@ -189,12 +192,13 @@
         el('span', { class: 'esc-oferta-antes' }, el('em', {}, `Agora (${ROMANO[o.evoluir]}): `), limpo(Mods.textoNivel(o.id, o.evoluir))),
         el('span', { class: 'esc-oferta-txt' }, el('em', {}, `Com ${ROMANO[o.nivel]}: `), texto)]
       : [el('span', { class: 'esc-oferta-txt' }, texto), exp ? el('span', { class: 'esc-oferta-exp' }, exp) : null,
+        pacto ? el('span', { class: 'esc-oferta-preco' }, el('em', {}, 'Preço: '), maiuscula(limpo(d.preco))) : null,
         especial && it.requisitos ? el('span', { class: 'esc-oferta-req' }, icone('i-check'), el('span', {}, it.requisitos.replace(/^Precisa de/, 'Você cumpriu:'))) : null];
     return el('button', { type: 'button', class: 'esc-oferta rar-' + o.raridade + (evolui ? ' esc-evolui' : ''), style: { '--i': i }, 'aria-pressed': 'false', on: { click: () => aoTocar(i) },
       'aria-label': evolui ? `${d.nome}, evoluir do nível ${ROMANO[o.evoluir]} para ${ROMANO[o.nivel]}. ${muda}. Com ${ROMANO[o.nivel]}: ${texto}` : null },
       el('span', { class: 'esc-rar' }, NOME_RARIDADE[o.raridade] || ''),
       el('b', {}, it ? `${it.naipe} ${d.nome}` : d.nome),
-      el('small', {}, sub + (o.bonusLimpa ? ' · bônus de vitória limpa' : o.bonusPrimeiro ? ' · bônus de 1º lugar' : '') + (o.bonusElite ? ' · bônus da elite' : '')),
+      el('small', {}, sub + (o.bonusLimpa ? ' · bônus de vitória limpa' : o.bonusPrimeiro ? ' · bônus de 1º lugar' : '') + (o.bonusElite ? ' · bônus da elite' : o.bonusSangue ? ' · Pacto de Sangue' : '')),
       ...corpo);
   }
 

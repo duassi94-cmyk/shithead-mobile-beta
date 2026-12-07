@@ -101,9 +101,57 @@ window.EscaladaEncosta = (() => {
     }
   }
 
+  // ---- 5.2 Pactos -----------------------------------------------------------------------------
+  function casosPactos() {
+    const ehPacto = (o) => Mods.porId(o.id).familia === 'pacto';
+    // Trilha: nunca há Pacto
+    let tr = 0;
+    for (let k = 1; k <= 120; k++) tr += Escalada.sortearReliquias({ ...Escalada.novaRun({ estilo: 'casa', regras: CASA, semente: SEM(k) }), partida: 5 }, 5).opcoes.filter(ehPacto).length;
+    ok(tr === 0, 'Trilha: as relíquias do boss nunca trazem Pacto', tr);
+    // Encosta: em cerca de 40% das ofertas, uma das opções é um Pacto (só os que o modo comporta)
+    let com = 0, ids = new Set(), miticoOk = true, umSo = true;
+    for (let k = 1; k <= 300; k++) {
+      const o = Escalada.sortearReliquias(runEncosta({ partida: 20 }, k), 20);
+      const p = o.opcoes.filter(ehPacto);
+      if (p.length) com++;
+      if (p.length > 1) umSo = false;
+      p.forEach(x => ids.add(x.id));
+      if (!o.opcoes.some(x => x.raridade === 'mitico')) miticoOk = false;
+    }
+    ok(com > 90 && com < 150, 'Encosta: um Pacto em cerca de 40% das ofertas', com);
+    ok(umSo, 'Encosta: no máximo um Pacto por oferta');
+    ok([...ids].every(id => id === 'pacto_do_coringa' || id === 'pacto_de_sangue') && ids.size === 2, 'Encosta: só Coringa e Sangue (Mercador e Fogo pedem maldições e Fogueira)', [...ids]);
+    ok(miticoOk, 'Encosta: o boss 20 continua garantindo um Mítico');
+    // Já tem o Pacto: ele não volta
+    const comCoringa = Array.from({ length: 150 }, (_, k) => Escalada.sortearReliquias(runEncosta({ partida: 10, reliquias: ['pacto_do_coringa'] }, k + 400), 10));
+    ok(comCoringa.every(o => !o.opcoes.some(x => x.id === 'pacto_do_coringa')), 'Pacto que você já tem não volta');
+    // Pacto de Sangue: −1 vida máxima ao escolher e +1 raridade nas ofertas
+    {
+      const r0 = runEncosta({ partida: 5, vidas: 3, vidasMax: 3, ofertaReliquias: { partida: 5, boss: 'coveiro', opcoes: [{ id: 'pacto_de_sangue', raridade: 'pacto' }] } });
+      const r1 = Escalada.escolherReliquia(r0, 0);
+      ok(r1.reliquias.includes('pacto_de_sangue') && r1.vidasMax === 2 && r1.vidas === 2, 'Pacto de Sangue: −1 vida máxima (as vidas acompanham)', { max: r1.vidasMax, vidas: r1.vidas });
+      const com = Escalada.resultado({ ...r1, partida: 7 }, { escapeOrder: ['x', 'eu'], loserId: 'y' }, 'eu');
+      const sem = Escalada.resultado(runEncosta({ partida: 7 }), { escapeOrder: ['x', 'eu'], loserId: 'y' }, 'eu');
+      ok(com.oferta.opcoes.every(o => o.bonusSangue || o.especial || o.nivel === 3) && com.oferta.tipo !== 'elite', 'Pacto de Sangue: cada opção da oferta vem com +1 raridade', com.oferta.opcoes);
+      ok(com.oferta.opcoes.reduce((t, o) => t + (o.nivel || 0), 0) > sem.oferta.opcoes.reduce((t, o) => t + (o.nivel || 0), 0), 'Pacto de Sangue: a oferta fica melhor');
+    }
+    // Pacto do Coringa: +1 nível em todas as melhorias (até III) e T −1 na partida
+    {
+      const run = runEncosta({ partida: 6, build: { nove_ardente: 1, eco: 3 }, reliquias: ['pacto_do_coringa'] });
+      const mods = Escalada.modsDaPartida(run);
+      ok(mods.nove_ardente === 2 && mods.eco === 3, 'Pacto do Coringa: +1 nível nas melhorias (até III)', mods);
+      const m = Escalada.montarPartida(run);
+      ok(m.escalada.jogadores.eu.T === 2, 'Pacto do Coringa: o seu T fica 2', m.escalada.jogadores.eu);
+      const S = Core.deal(m).state;
+      ok(S.players.find(p => p.id === 'eu').hand.length === 2, 'Pacto do Coringa: a mão começa com 2 cartas');
+      const sem = Escalada.montarPartida(runEncosta({ partida: 6 }));
+      ok(sem.escalada.jogadores.eu.T === undefined, 'Sem o Pacto: o T não vai na config (padrão 3)');
+    }
+  }
+
   function run() {
     falhas = []; passou = 0;
-    [casosIntencao].forEach(f => {
+    [casosIntencao, casosPactos].forEach(f => {
       try { f(); } catch (e) { falhas.push(`${f.name} quebrou: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`); }
     });
     return { ok: falhas.length === 0, passou, falhas };

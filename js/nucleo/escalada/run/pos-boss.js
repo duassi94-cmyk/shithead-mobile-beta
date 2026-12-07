@@ -6,11 +6,18 @@
    60... e a vitória limpa garantem pelo menos 1 Mítico. Sem repetir relíquia que você já
    tem e só as que servem para as regras. Os Pactos (Modo II) entram aqui, pelo perfil
    (run/modos.js, sistema "pactos").
-   Onde mexer: as chances de raridade e o Mítico garantido. */
+   Pactos (B3): com o perfil pedindo, 40% de chance de uma das opções gerais virar um Pacto (o
+   Mítico garantido continua). Só entram os Pactos cujo preço o modo tem (precisaSistemas). O
+   Pacto fica em run.reliquias, como as relíquias; o efeito: nível (bosses.js), T e raridade
+   (run/build.js) e a vida máxima (aqui, ao escolher).
+   Onde mexer: as chances de raridade, o Mítico garantido e CHANCE_PACTO. */
 import { Mods } from '../../modificadores.js';
 import { rngDe, clonar } from './base.js';
 import { bossDaPartida } from './inimigos.js';
 import { aplicarBonusDeVida } from './build.js';
+import { MODOS } from './modos.js';
+
+const CHANCE_PACTO = 0.4; // ⚖️
 
 function sortearReliquias(run, partida, { limpa = false } = {}) {
   const rng = rngDe(run, `reliquias:${partida}`);
@@ -32,6 +39,17 @@ function sortearReliquias(run, partida, { limpa = false } = {}) {
     const miticos = pool.filter(x => x.raridade === 'mitico' && !escolhidas.includes(x));
     if (miticos.length && escolhidas.length) escolhidas[escolhidas.length - 1] = miticos[rng.int(miticos.length)];
   }
+  const perfil = MODOS[run.modo];
+  if (perfil.pactos && escolhidas.length) { // Pactos (B3): sorteio à parte, para não mexer no das relíquias
+    const rp = rngDe(run, `pacto:${partida}`);
+    const pactos = Mods.REGISTRO.filter(x => x.familia === 'pacto' && !tem.has(x.id) && (x.precisaSistemas || []).every(s => perfil[s]));
+    if (pactos.length && rp.next() < CHANCE_PACTO) {
+      // troca uma opção geral que não seja o Mítico garantido (ou a última)
+      let i = escolhidas.length - 1;
+      while (i > 0 && escolhidas[i].raridade === 'mitico') i--;
+      escolhidas[Math.max(i, escolhidas.length > 1 ? 1 : 0)] = pactos[rp.int(pactos.length)];
+    }
+  }
   return { partida, boss: bossId, opcoes: escolhidas.map(x => ({ id: x.id, raridade: x.raridade, boss: x.boss })) };
 }
 
@@ -42,6 +60,7 @@ function escolherReliquia(run, idx) {
   if (o) {
     r.reliquias.push(o.id);
     if (o.id === 'coracao_extra') { r.vidasMax += 1; r.vidas += 1; }
+    if (o.id === 'pacto_de_sangue') { r.vidasMax = Math.max(1, r.vidasMax - 1); r.vidas = Math.min(r.vidas, r.vidasMax); } // o preço
   }
   r.historico.push({ reliquia: o ? o.id : 'pulou', partida: r.ofertaReliquias.partida });
   r.ofertaReliquias = null;
@@ -49,4 +68,4 @@ function escolherReliquia(run, idx) {
   return aplicarBonusDeVida(r); // o Talismã de Copas pode completar a afinidade de ♥
 }
 
-export { sortearReliquias, escolherReliquia };
+export { CHANCE_PACTO, sortearReliquias, escolherReliquia };

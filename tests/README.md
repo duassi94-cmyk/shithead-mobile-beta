@@ -122,6 +122,7 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `pergunta-nove` | Sempre há escolha: o 9 com o Nove Ardente I pergunta "usar ou guardar"; guardar joga sem queimar e sem gastar o uso |
 | `portas` | B2: a escolha da próxima mesa na Encosta (3 antes do boss: naipe, Cálice e Elite); tocar marca, "Ir para" confirma e a tela da run mostra a mesa escolhida |
 | `mesa-boss-intencao` | B3: partida de boss da Encosta (Rainha do Gelo) com a contagem da intenção no assento dele |
+| `oferta-pacto` | B3: relíquias depois do boss com um Pacto (borda de brasa, o ganho e o preço) |
 | `mesa-elite` | B2: partida com a elite (O Agiota): a contagem da intenção no assento dela, dentro do assento |
 | `poderes-uso-extra` | B1: a aba Poderes diz de onde vem o +1 uso ("O Catalisador e a afinidade de ♠ dão +2 usos.") |
 

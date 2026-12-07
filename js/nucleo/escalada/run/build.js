@@ -9,12 +9,23 @@
 import { Mods } from '../../modificadores.js';
 import { modsDeAfinidade } from '../arvores.js';
 import { MODOS } from './modos.js';
+import { T_PADRAO } from '../catalogo.js';
 
 // Os poderes de "você" numa partida: { id: nível } (melhorias, relíquias e afinidade)
 function modsDaPartida(run) {
   const mods = Mods.nivelEfetivo(run.build, run.reliquias);
   return MODOS[run.modo].afinidade ? { ...mods, ...modsDeAfinidade(run.build, run.reliquias) } : mods;
 }
+
+/* O T de "você" na partida (padrão 3; Pacto do Coringa: −1), ou null quando é o padrão (a
+   config da partida só leva T quando muda: a Trilha fica igual). */
+function tDaRun(run) {
+  let t = T_PADRAO;
+  if ((run.reliquias || []).includes('pacto_do_coringa')) t -= 1;
+  return t === T_PADRAO ? null : t;
+}
+// Raridade a mais em cada opção das ofertas de melhoria (Pacto de Sangue: +1)
+const raridadeAMais = (run) => ((run.reliquias || []).includes('pacto_de_sangue') ? 1 : 0);
 
 /* +1 vida máxima, uma vez por run, de cada fonte que a build alcançou. Chamada depois de toda
    escolha (melhoria ou relíquia). run.bonusVida guarda as fontes já dadas (só existe quando
@@ -33,4 +44,4 @@ function aplicarBonusDeVida(r) {
   return r;
 }
 
-export { modsDaPartida, aplicarBonusDeVida };
+export { modsDaPartida, aplicarBonusDeVida, tDaRun, raridadeAMais };

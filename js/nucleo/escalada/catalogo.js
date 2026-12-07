@@ -190,14 +190,16 @@ const RELIQUIAS = [
 ];
 
 /* ---- Pactos (spec 8.1; Modo II, etapa B3: por enquanto só dados) ---- */
-function pacto(id, nome, ganho, preco) {
-  return { id, familia: 'pacto', nome, ganho, preco, raridade: 'pacto', etapa: 'B3' };
+/* precisaSistemas: os sistemas do perfil do modo em que o preço existe (sem eles, o Pacto não
+   entra no sorteio: um Pacto sem preço seria só ganho; regra da spec 8.5 aplicada aos sistemas) */
+function pacto(id, nome, ganho, preco, precisaSistemas = []) {
+  return { id, familia: 'pacto', nome, ganho, preco, raridade: 'pacto', precisaSistemas, etapa: 'B3' };
 }
 const PACTOS = [
   pacto('pacto_do_coringa', 'Pacto do Coringa', 'Todas as suas melhorias +1 nível (até III)', 'Seu T −1 para sempre'),
   pacto('pacto_de_sangue', 'Pacto de Sangue', 'Toda melhoria nova chega com +1 raridade', '−1 vida máxima'),
-  pacto('pacto_do_mercador', 'Pacto do Mercador', 'Ofertas mostram 4 opções, e a Bodega tem 1 produto a mais', 'Você recebe 1 maldição a cada boss vencido'),
-  pacto('pacto_do_fogo', 'Pacto do Fogo', 'Todas as suas queimas também queimam a menor carta da sua mão', 'A Fogueira não cura mais')
+  pacto('pacto_do_mercador', 'Pacto do Mercador', 'Ofertas mostram 4 opções, e a Bodega tem 1 produto a mais', 'Você recebe 1 maldição a cada boss vencido', ['maldicoes', 'economia']),
+  pacto('pacto_do_fogo', 'Pacto do Fogo', 'Todas as suas queimas também queimam a menor carta da sua mão', 'A Fogueira não cura mais', ['economia'])
 ];
 
 /* ---- Traços dos bots (spec 8.2): reaproveitam o efeito de uma melhoria ----

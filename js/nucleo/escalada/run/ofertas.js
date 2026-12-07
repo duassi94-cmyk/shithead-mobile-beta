@@ -111,8 +111,9 @@ function aplicarBonus(rng, opcoes, { primeiro = false, limpa = false } = {}) {
 }
 
 // naipe: a oferta é só daquele naipe (a mesa de um naipe, B2); null = naipes sorteados (a Trilha)
-// mais: raridade a mais em cada opção (a recompensa da Elite: +1)
-function sortearOferta(run, { primeiro = false, limpa = false, naipe = null, mais = 0 } = {}) {
+// mais: raridade a mais em cada opção (a recompensa da Elite: +1; o Pacto de Sangue: +1)
+// tipo: 'elite' quando a oferta é a recompensa da Elite (a tela muda o título)
+function sortearOferta(run, { primeiro = false, limpa = false, naipe = null, mais = 0, tipo = null } = {}) {
   const perfil = MODOS[run.modo];
   const rng = rngDe(run, `oferta:${run.partida}`);
   const todas = elegiveis(run).filter(x => !naipe || x.naipe === naipe);
@@ -145,9 +146,10 @@ function sortearOferta(run, { primeiro = false, limpa = false, naipe = null, mai
   // Lendários e Duos (só nos modos que os têm: a Trilha não sorteia nada a mais aqui)
   let azar = null;
   if (perfil.lendarios || perfil.duos) azar = porEspeciais(run, rng, opcoes, naipe ? [naipe] : [...new Set(opcoes.map(o => o.naipe))]);
-  if (mais) opcoes.forEach(o => { if (!o.especial && o.nivel < 3) { o.nivel = Math.min(3, o.nivel + mais); o.bonusElite = true; } });
+  const marca = tipo === 'elite' ? 'bonusElite' : 'bonusSangue';
+  if (mais) opcoes.forEach(o => { if (!o.especial && o.nivel < 3) { o.nivel = Math.min(3, o.nivel + mais); o[marca] = true; } });
   aplicarBonus(rng, opcoes, { primeiro, limpa });
-  const extra = mais ? { tipo: 'elite' } : {};
+  const extra = tipo ? { tipo } : {};
   return azar ? { partida: run.partida, opcoes, naipe, azar, ...extra } : { partida: run.partida, opcoes, ...extra };
 }
 

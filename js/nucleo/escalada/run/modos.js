@@ -25,7 +25,7 @@ const SISTEMAS = Object.freeze({
   apostadores: { nome: 'Apostadores', secao: '7', valores: [false, true], feitos: [false], onde: 'run.js (novaRun)' },
   intencao: { nome: 'Bosses: intenção com contagem', secao: '8.3', valores: [false, true], feitos: [false, true], onde: 'run.js (montarPartida); poderes/intencoes.js e regras-bosses.js' },
   faseDois: { nome: 'Bosses: 2ª fase e máscaras', secao: '8.3', valores: [false, true], feitos: [false], onde: 'bosses.js' },
-  pactos: { nome: 'Pactos', secao: '8.1', valores: [false, true], feitos: [false], onde: 'run/pos-boss.js' },
+  pactos: { nome: 'Pactos', secao: '8.1', valores: [false, true], feitos: [false, true], onde: 'run/pos-boss.js (e bosses.js, run/build.js)' },
   tracos: { nome: 'Traços dos bots', secao: '8.2', valores: ['basicos', 'todos'], feitos: ['basicos', 'todos'], onde: 'run/inimigos.js (TRACOS)' },
   elites: { nome: 'Elites', secao: '8.4', valores: [false, 'mesa', 'mapa'], feitos: [false, 'mesa'], onde: 'run/portas.js e run/inimigos.js; poderes/elites.js' },
   truques: { nome: 'Truques', secao: '9.3', valores: [false, true], feitos: [false], onde: 'run.js (resultado)' },

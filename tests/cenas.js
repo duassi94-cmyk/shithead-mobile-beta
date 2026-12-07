@@ -411,6 +411,16 @@ self.Cenas = (() => {
       ['estado', () => G.boss && G.intencoes && G.intencoes[G.boss.bossId] && G.intencoes[G.boss.bossId].faltam === 3, 'o boss não tem a intenção com ⏳3'],
       ['dentroDe', '.seat[data-seat-id="b1"] .estado-pill', '.seat[data-seat-id="b1"]', 2]]);
 
+  cena('oferta-pacto', 'Escalada (B3): relíquias depois do boss na Encosta, com um Pacto (borda de brasa, ganho e preço)',
+    () => {
+      limpar();
+      gravarRun({ modo: 'encosta', partida: 5, ofertaReliquias: { partida: 5, boss: 'coveiro',
+        opcoes: [{ id: 'pa_do_coveiro', raridade: 'epico', boss: 'coveiro' }, { id: 'pacto_de_sangue', raridade: 'pacto' }, { id: 'catalisador', raridade: 'mitico' }] } });
+      showView('run'); EscaladaTela.render('run');
+    },
+    [['visivel', '.esc-oferta.rar-pacto'], ['visivel', '.esc-oferta-preco'],
+      ['dentroDe', '.esc-oferta-preco', '.esc-oferta.rar-pacto', 2]]);
+
   cena('mesa-elite', 'Escalada (B2): partida da Encosta com a elite (O Agiota): a contagem da intenção no assento dela',
     () => { mesaEscalada({ modo: 'encosta', partida: 7, porta: { tipo: 'elite', elite: 'agiota' } }); suaVez(); },
     [['visivel', '.seat .estado-intencao'],

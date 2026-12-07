@@ -26,6 +26,7 @@ function nivelEfetivo(build = {}, reliquias = []) {
       if (tem.has(t) && naipeDe(id) === naipe) mods[id] = Math.min(3, mods[id] + 1);
     }
   }
+  if (tem.has('pacto_do_coringa')) for (const id of Object.keys(mods)) if (melhoria(id)) mods[id] = Math.min(3, mods[id] + 1); // Pacto do Coringa (B3)
   if (tem.has('cetro_de_gelo')) ['sete_afiado', 'gelo_fino'].forEach(id => { if (mods[id]) mods[id] = 3; });
   if (tem.has('caco_de_espelho') && mods.olho_magico) mods.olho_magico = 3;
   for (const id of tem) mods[id] = 1;
