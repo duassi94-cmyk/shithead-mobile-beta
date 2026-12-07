@@ -9,7 +9,7 @@
    Script clássico carregado depois de js/jogo/ (usa startNewMatch, showView, askDialog,
    returnToLobbyScreen, regras salvas). Fluxograma da run: ARQUITETURA.md, seção 6. */
 (() => {
-  const { MODO, ROMANO, limpo, el, anexar, icone, botao, maiuscula, itemDaBuild } = window.EscUI;
+  const { ROMANO, limpo, el, anexar, icone, botao, maiuscula, itemDaBuild } = window.EscUI;
   const { conviteInicio, abrirArvores, fecharArvores } = window.EscUI;
   const { blocoPortas, proximaMesa } = window.EscUI;
   const { listaPoderes, renderPoderes, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, virarFechada, perguntarNaJogada, opcoesJogada, desarmarPedidos } = window.EscUI;
@@ -23,21 +23,35 @@
   let meta = null;
   let estilo = 'casa';
   let rotuloRematch = null;
+  /* O modo escolhido (B3): lembrado no aparelho, só por conveniência (sem armazenamento, volta à
+     Trilha). Cada modo tem a sua run salva (Escalada.chaveRun). */
+  const CHAVE_MODO = 'esc_modo';
+  let modo = (() => { try { const m = localStorage.getItem(CHAVE_MODO); return Escalada.MODOS[m] ? m : Escalada.ORDEM_MODOS[0]; } catch (e) { return Escalada.ORDEM_MODOS[0]; } })();
+  const guardarModo = () => { try { localStorage.setItem(CHAVE_MODO, modo); } catch (e) { /* só conveniência */ } };
+  // A escolha da nova run nos modos com Apostadores (o personagem e a melhoria inicial)
+  let apostador = null;
+  let melhoriaInicial = null;
+  // Uma frase do que cada modo traz (a tabela "Sistema × modo" fica na spec)
+  const DESC_MODO = {
+    trilha: 'Partidas em sequência: uma melhoria a cada vitória e uma relíquia a cada boss.',
+    encosta: 'Você escolhe a mesa de cada partida. Elites, intenções dos bosses, Pactos, truques e um Apostador.',
+    cume: 'O mapa do ciclo, com paradas, economia e eventos.'
+  };
 
   /* ---- Armazenamento (uma run por modo; recordes e modos liberados à parte) ---- */
   function lerJSON(chave) { try { return JSON.parse(Store.get(chave) || 'null'); } catch (e) { return null; } }
   // A run que acabou fica guardada à parte só até a tela de fim ser vista
-  const chaveFim = () => Escalada.chaveRun(MODO) + '_fim';
+  const chaveFim = () => Escalada.chaveRun(modo) + '_fim';
   function carregar() {
-    const r = lerJSON(Escalada.chaveRun(MODO));
+    const r = lerJSON(Escalada.chaveRun(modo));
     const f = lerJSON(chaveFim());
     run = Escalada.validarRun(r) ? r : (Escalada.validarRun(f) && f.fim ? f : null);
     meta = lerJSON(Escalada.CHAVE_META) || Escalada.metaVazia();
   }
   function salvar() {
-    if (run && !run.fim) { Store.set(Escalada.chaveRun(MODO), JSON.stringify(run)); Store.remove(chaveFim()); }
-    else if (run && run.fim) { Store.remove(Escalada.chaveRun(MODO)); Store.set(chaveFim(), JSON.stringify(run)); }
-    else { Store.remove(Escalada.chaveRun(MODO)); Store.remove(chaveFim()); }
+    if (run && !run.fim) { Store.set(Escalada.chaveRun(modo), JSON.stringify(run)); Store.remove(chaveFim()); }
+    else if (run && run.fim) { Store.remove(Escalada.chaveRun(modo)); Store.set(chaveFim(), JSON.stringify(run)); }
+    else { Store.remove(Escalada.chaveRun(modo)); Store.remove(chaveFim()); }
     Store.set(Escalada.CHAVE_META, JSON.stringify(meta));
   }
   const emAndamento = () => !!(run && !run.fim);
@@ -76,19 +90,24 @@
           botao('Abandonar', abandonar, 'btn btn-secondary'))
       ));
     }
+    // Os modos: tocar num modo jogável escolhe (e mostra a run salva dele, se houver)
     const lib = Escalada.modosLiberados(meta, AppConfig.ENV);
-    const modos = el('div', { class: 'esc-modos', role: 'list' });
+    const modos = el('div', { class: 'esc-modos', role: 'radiogroup', 'aria-label': 'Modo' });
     Escalada.ORDEM_MODOS.forEach((id, i) => {
       const m = Escalada.MODOS[id];
-      const pronto = m.implementado;
+      const jogavel = m.implementado && lib.includes(id);
       const rec = Object.entries(meta.recordes).filter(([k]) => k.startsWith(id + '|')).sort((a, b) => b[1].pontos - a[1].pontos)[0];
-      anexar(modos, el('div', { class: 'esc-modo' + (pronto ? ' ativo' : ' trancado'), role: 'listitem' },
-        el('b', {}, `Modo ${ROMANO[i + 1]} · ${m.nome}`),
-        el('small', {}, pronto
-          ? (rec ? `Recorde: ${rec[1].pontos} pontos, ${rec[1].bossMaisAlto} ${rec[1].bossMaisAlto === 1 ? 'boss' : 'bosses'}` : 'Sem recorde ainda')
-          : (lib.includes(id) ? 'Em construção' : 'Vença o boss 10 no modo anterior'))));
+      const situacao = jogavel
+        ? (rec ? `Recorde: ${rec[1].pontos} pontos, ${rec[1].bossMaisAlto} ${rec[1].bossMaisAlto === 1 ? 'boss' : 'bosses'}` : 'Sem recorde ainda')
+        : (!lib.includes(id) ? 'Vença o boss 10 no modo anterior' : 'Em construção');
+      anexar(modos, el(jogavel ? 'button' : 'div', {
+        type: jogavel ? 'button' : null, role: 'radio', 'aria-checked': String(id === modo), 'aria-disabled': jogavel ? null : 'true',
+        class: 'esc-modo' + (jogavel ? ' ativo' : ' trancado') + (id === modo ? ' sel' : ''),
+        on: jogavel ? { click: () => { if (modo === id) return; modo = id; guardarModo(); apostador = null; melhoriaInicial = null; carregar(); renderInicio(); } } : null
+      }, el('b', {}, `Modo ${ROMANO[i + 1]} · ${m.nome}`), el('small', {}, DESC_MODO[id] || ''), el('small', {}, situacao)));
     });
     anexar(box, el('h3', { class: 'esc-sub' }, 'Modo'), modos);
+    if (Escalada.MODOS[modo].apostadores) anexar(box, blocoApostador());
 
     const lista = el('div', { class: 'esc-estilos', role: 'radiogroup', 'aria-label': 'Estilo de regras' });
     const todos = estilos();
@@ -104,10 +123,42 @@
       botao(emAndamento() ? 'Começar outra run' : 'Começar run', comecar, 'btn btn-success w-full esc-comecar', 'i-play'));
   }
 
+  /* A escolha do Apostador e da melhoria inicial (modos com Apostadores, spec 7): os liberados
+     escolhem; os trancados dizem como liberar. Começa no 1º liberado e na 1ª melhoria do naipe. */
+  function blocoApostador() {
+    const box = el('div', { class: 'esc-apostador' });
+    const todos = Mods.REGISTRO.filter(x => x.familia === 'apostador');
+    const lib = Escalada.apostadoresLiberados(meta, AppConfig.ENV);
+    if (!lib.includes(apostador)) apostador = lib[0];
+    const iniciais = Escalada.melhoriasIniciais(apostador, (estilos().find(x => x.id === estilo) || estilos()[0]).rules);
+    if (!iniciais.includes(melhoriaInicial)) melhoriaInicial = iniciais[0];
+    const lista = el('div', { class: 'esc-estilos', role: 'radiogroup', 'aria-label': 'Apostador' });
+    todos.forEach(a => {
+      const livre = lib.includes(a.id);
+      const como = a.liberadoPor ? `Vença o boss 10 com ${Mods.porId(a.liberadoPor).nome}` : '';
+      anexar(lista, el(livre ? 'button' : 'div', {
+        type: livre ? 'button' : null, role: 'radio', 'aria-checked': String(a.id === apostador), 'aria-disabled': livre ? null : 'true',
+        class: 'esc-estilo' + (a.id === apostador ? ' sel' : '') + (livre ? '' : ' trancado'),
+        on: livre ? { click: () => { apostador = a.id; melhoriaInicial = null; renderInicio(); } } : null
+      }, el('b', {}, `${a.naipe} ${a.nome}`), el('small', {}, livre ? maiuscula(limpo(a.passiva)) + `. Naipe favorito: ${a.naipe}.` : como)));
+    });
+    const mels = el('div', { class: 'esc-estilos', role: 'radiogroup', 'aria-label': 'Melhoria inicial' });
+    iniciais.forEach(id => {
+      const it = itemDaBuild(id, 1);
+      anexar(mels, el('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(id === melhoriaInicial), class: 'esc-estilo' + (id === melhoriaInicial ? ' sel' : ''),
+        on: { click: () => { melhoriaInicial = id; renderInicio(); } }
+      }, el('b', {}, `${it.naipe} ${it.rotulo}`), el('small', {}, it.texto)));
+    });
+    return anexar(box, el('h3', { class: 'esc-sub' }, 'Apostador'), lista,
+      el('h3', { class: 'esc-sub' }, 'Melhoria inicial'), mels);
+  }
+
   async function comecar() {
     if (emAndamento() && !(await askDialog({ text: 'Começar outra run? A run em andamento será perdida.', ok: 'Começar', danger: true }))) return;
     const e = estilos().find(x => x.id === estilo) || estilos()[0];
-    run = Escalada.novaRun({ modo: MODO, estilo: e.id, regras: e.rules, nome: (lobbySlots[0] && lobbySlots[0].name) || 'Você', agora: Date.now() });
+    const escolha = Escalada.MODOS[modo].apostadores ? { apostador, melhoriaInicial } : {};
+    run = Escalada.novaRun({ modo, estilo: e.id, regras: e.rules, nome: (lobbySlots[0] && lobbySlots[0].name) || 'Você', agora: Date.now(), ...escolha });
     salvar();
     showView('run');
   }
@@ -159,6 +210,11 @@
     });
     const duos = ids.filter(id => Mods.porId(id).familia === 'duo');
     if (duos.length) anexar(box, el('div', { class: 'esc-naipe' }, el('span', { class: 'esc-naipe-sym esc-naipe-duo' }, 'Duos'), ...duos.map(pilula)));
+    if (run.apostador) { // o Apostador da run (B3)
+      const a = Mods.porId(run.apostador);
+      anexar(box, el('div', { class: 'esc-naipe esc-apostador-linha' }, el('span', { class: 'esc-naipe-sym' }, a.naipe),
+        el('span', { class: 'esc-item', title: limpo(a.passiva) }, a.nome), el('small', {}, maiuscula(limpo(a.passiva)))));
+    }
     if ((run.truques || []).length) { // os truques guardados (B3)
       anexar(box, el('div', { class: 'esc-naipe esc-truques' }, icone('i-flask'),
         ...run.truques.map(id => { const d = Mods.porId(id); return el('span', { class: 'esc-item rar-' + (d.raro ? 'raro' : 'comum'), title: limpo(d.efeito) }, d.nome); })));
@@ -389,6 +445,8 @@
     render, jogar, textoFim, botaoFim, continuar, aoSairDaMesa, estadosDoAssento, limparMeusEstados,
     aoPegarMonte, virarFechada, perguntarNaJogada, opcoesJogada,
     aposDesenhar: (G, me) => aposDesenhar(G, me, runAtual()),
-    renderPoderes: (alvo) => renderPoderes(alvo, runAtual())
+    renderPoderes: (alvo) => renderPoderes(alvo, runAtual()),
+    // O modo da tela (as cenas de teste usam; a pessoa escolhe tocando no modo). Não guarda a escolha.
+    escolherModo: (id) => { if (Escalada.MODOS[id]) { modo = id; run = null; } }
   };
 })();

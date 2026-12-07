@@ -124,6 +124,7 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `mesa-boss-intencao` | B3: partida de boss da Encosta (Rainha do Gelo) com a contagem da intenção no assento dele |
 | `oferta-pacto` | B3: relíquias depois do boss com um Pacto (borda de brasa, o ganho e o preço) |
 | `mesa-truques` | B3: truques no menu ⋯ da mesa: o Fósforo queima o monte e a vez continua; a Lixa pergunta qual carta |
+| `inicio-encosta` | B3: o início com a Encosta escolhida (Apostador e melhoria inicial); começar com Seu Amparo cria a run com 4 vidas |
 | `mesa-elite` | B2: partida com a elite (O Agiota): a contagem da intenção no assento dela, dentro do assento |
 | `poderes-uso-extra` | B1: a aba Poderes diz de onde vem o +1 uso ("O Catalisador e a afinidade de ♠ dão +2 usos.") |
 

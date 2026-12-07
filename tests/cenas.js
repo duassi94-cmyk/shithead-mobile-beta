@@ -64,7 +64,8 @@ self.Cenas = (() => {
   function gravarRun({ partida = 1, build = {}, reliquias = [], oferta = false, modo = 'trilha', ...resto } = {}) {
     let run = { ...Escalada.novaRun({ modo: 'trilha', estilo: 'casa', regras: { ...CASA }, semente: SEMENTE, agora: 0 }), partida, build, reliquias, modo, ...resto };
     if (oferta) run = { ...run, oferta: oferta === true ? Escalada.sortearOferta(run) : oferta };
-    Store.set(Escalada.chaveRun('trilha'), JSON.stringify(run));
+    Store.set(Escalada.chaveRun(modo), JSON.stringify(run)); // cada modo tem a sua run salva
+    EscaladaTela.escolherModo(modo);
     return run;
   }
   // Pula a troca: a partida já está em jogo e é a sua vez (os bots esperam)
@@ -426,6 +427,24 @@ self.Cenas = (() => {
     [['estado', () => !!$('#btn-esc-vez-fosforo') && !!$('#btn-esc-vez-lixa'), 'os truques não estão no menu ⋯'],
       ['estado', () => { $('#btn-esc-vez-fosforo').click(); return G.discard.length === 0 && G.players[G.turnIdx] === eu() && !eu().truques.includes('fosforo'); }, 'o Fósforo não queimou o monte, ou passou a vez'],
       ['estado', () => { const n = eu().hand.length; $('#btn-esc-vez-lixa').click(); return clicarEscolha(0) && eu().hand.length === n - 1; }, 'a Lixa não queimou a carta escolhida']]);
+
+  cena('inicio-encosta', 'Escalada (B3): o início com a Encosta escolhida: Apostador e melhoria inicial; começar com Seu Amparo dá 4 vidas',
+    () => {
+      limpar();
+      Store.remove(Escalada.chaveRun('encosta'));
+      EscaladaTela.escolherModo('encosta');
+      showView('escalada'); EscaladaTela.render('escalada');
+    },
+    [['visivel', '.esc-apostador'],
+      ['estado', () => $$('.esc-modo.sel').length > 0 && textoDe($$('.esc-modo.sel')[0]).includes('Encosta'), 'a Encosta não aparece escolhida'],
+      ['estado', () => {
+        const b = $$('.esc-apostador button.esc-estilo').find(x => textoDe(x).includes('Seu Amparo'));
+        if (!b) return false;
+        b.click();
+        $('.esc-comecar').click();
+        const r = JSON.parse(Store.get(Escalada.chaveRun('encosta')) || 'null');
+        return !!r && r.modo === 'encosta' && r.apostador === 'seu_amparo' && r.vidas === 4 && Object.keys(r.build).length === 1;
+      }, 'começar com Seu Amparo não criou a run da Encosta com 4 vidas e a melhoria inicial']]);
 
   cena('mesa-elite', 'Escalada (B2): partida da Encosta com a elite (O Agiota): a contagem da intenção no assento dela',
     () => { mesaEscalada({ modo: 'encosta', partida: 7, porta: { tipo: 'elite', elite: 'agiota' } }); suaVez(); },

@@ -63,8 +63,10 @@ function simularRuns({ runs = 64, limite = 30, persona = 'medium', escolha = 'va
   const res = { runs: 0, alcancada: [], porBoss: {}, porPartida: {}, erros: 0 };
   for (let k = 0; k < runs; k++) {
     if (!quais(k)) continue;
-    let r = Escalada.novaRun({ estilo: 'casa', regras, semente: sementeDaRun(k + 1001) });
-    if (modo !== r.modo) r = { ...r, modo };
+    // modo pronto: a run de verdade (com o Apostador sorteado pela semente); em construção: o perfil por cima da Trilha
+    let r = Escalada.MODOS[modo].implementado
+      ? Escalada.novaRun({ modo, estilo: 'casa', regras, semente: sementeDaRun(k + 1001) })
+      : { ...Escalada.novaRun({ estilo: 'casa', regras, semente: sementeDaRun(k + 1001) }), modo };
     while (!r.fim && r.partida <= limite) {
       const m = Escalada.montarPartida(r, { euComoBot: true, personaEu: persona });
       const p = jogarSoBots(m, maxAcoes);

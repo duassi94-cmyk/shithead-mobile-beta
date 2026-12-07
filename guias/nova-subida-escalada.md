@@ -15,7 +15,7 @@ O motor, as regras, a IA e `js/jogo/` **não mudam**: tudo entra pelos ganchos e
    - liberar o modo seguinte já é automático (`run/recorde.js`, pela ordem de `ORDEM_MODOS`).
 3. Conteúdo novo (poderes do andar 2, Duos, relíquias lendárias): `catalogo.js`, `textos.js` e `efeitos.js` (veja `novo-poder.md`).
    Efeito que precisa de um ponto de encaixe novo: um gancho novo em `ganchos.js` (é a única exceção, e fica em um arquivo).
-4. Tela: `js/escalada-ui/base.js` (`MODO`, hoje o 1º da `ORDEM_MODOS`: vira a escolha do modo), `telas.js` (início, run, fim; o card do modo já usa `implementado`)
+4. Tela: `telas.js` (início, run, fim). A escolha do modo já existe (B3): o modo jogável (`implementado` e liberado) vira um botão no início, e cada modo tem a sua run salva. Um sistema que pede escolha na nova run (como o Apostador) ganha o seu bloco no início (`blocoApostador`)
    e, se a mesa mostra algo novo, `mesa.js`.
 5. `tests/escalada-run.js` (roda no Node por `run.mjs`): casos da subida nova. Um sistema grande ganha o seu arquivo de testes
    (ex.: `tests/escalada-portas.js`, por `portas.mjs`). A run inteira com bots: `SIM_MODO=encosta node tests/node/simular.mjs 16 15`

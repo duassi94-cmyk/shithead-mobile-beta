@@ -5,8 +5,6 @@
    para os outros arquivos de js/escalada-ui/. Onde mexer: nomes mostrados e peças de DOM.
    Ordem de carregamento (js/ponte.js): base → poderes → mesa → telas. */
 window.EscUI = (() => {
-  // O modo da run: por enquanto o 1º da escalada (a escolha do modo entra quando o 2º ficar pronto)
-  const MODO = Escalada.ORDEM_MODOS[0];
   const NOME_VALOR = Mods.nomeValor; // um lugar só: js/nucleo/escalada/textos.js
   const ROMANO = ['', 'I', 'II', 'III'];
   // Os naipes da Escalada, cada um uma escola com o seu tema (aba Poderes e árvores)
@@ -72,5 +70,5 @@ window.EscUI = (() => {
       texto: limpo(Mods.textoNivel(id, n)), requisitos: limpo(Mods.textoRequisitos(id))
     };
   }
-  return { MODO, NOME_VALOR, ROMANO, NAIPES, limpo, el, anexar, icone, botao, maiuscula, itemDaBuild };
+  return { NOME_VALOR, ROMANO, NAIPES, limpo, el, anexar, icone, botao, maiuscula, itemDaBuild };
 })();
