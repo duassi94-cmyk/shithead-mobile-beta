@@ -46,15 +46,20 @@ const AIEngine = (() => {
 
   // Quantos turnos sem progresso (por jogador ativo) até a IA entrar em "modo destravar"
   const STALL_TURNS_PER_PLAYER = 4;
+  /* Com cartas no baralho, a partida também trava quando ninguém compra (todos com a mão
+     cheia): um 7 indo e voltando entre quem não tem carta abaixo dele. Aí a espera é maior,
+     para não mudar o jogo normal (achado na simulação da Encosta, B4, 2026-12-07). */
+  const STALL_TURNS_COM_BARALHO = 10;
 
   function totalCards(p) {
     return p.hand.length + p.open.length + p.closed.length;
   }
 
   function isStalled(state) {
-    if (!state.stall || state.deck.length > 0) return false;
+    if (!state.stall) return false;
     const active = state.players.filter(p => !p.escaped).length;
-    return state.stall.sinceProgress >= STALL_TURNS_PER_PLAYER * active;
+    const porJogador = state.deck.length > 0 ? STALL_TURNS_COM_BARALHO : STALL_TURNS_PER_PLAYER;
+    return state.stall.sinceProgress >= porJogador * active;
   }
 
   function getPrevActivePlayerIndex(state, fromIdx) {
