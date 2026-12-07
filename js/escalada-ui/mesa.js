@@ -26,6 +26,12 @@
       const n = st.vezes && st.vezes < 99 ? st.vezes : (st.queimas || 0);
       return { id, icone: ICONE_ESTADO[id], n: n || null, titulo: d ? `${d.nome}: ${limpo(d.efeito)}` : id };
     });
+    // Intenção da elite (B2): a contagem regressiva da habilidade, sempre a 1ª pastilha
+    const it = G && G.intencoes && G.intencoes[p.id];
+    if (it && !p.escaped) {
+      const d = Mods.porId(it.id);
+      out.unshift({ id: 'intencao', icone: 'i-clock', n: it.faltam, titulo: `${d.intencao.nome} daqui a ${it.faltam} ${it.faltam === 1 ? 'vez' : 'vezes'}: ${d.intencao.texto}` });
+    }
     // Vulnerável (2 estados ou mais), nos modos que o têm (a mesa marca G.vulneravel)
     if (G && G.vulneravel && Mods.vulneravel(p)) out.unshift({ id: 'vulneravel', icone: 'i-crack', n: null, nome: 'Vulnerável', titulo: `Vulnerável: ${limpo(Mods.explicacao('vulneravel'))}` });
     if (p.escudos) out.push({ id: 'escudo', icone: 'i-relic', n: p.escudos, titulo: `${p.escudos} ${p.escudos === 1 ? 'escudo' : 'escudos'}` });

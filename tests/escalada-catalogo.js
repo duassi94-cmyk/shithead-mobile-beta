@@ -1,6 +1,6 @@
 // Catálogo do modo Escalada: compara o registro de js/nucleo/modificadores.js com as
 // tabelas da spec (docs/modo-escalada-mvp.md: estados 3.2, árvores 5, Duos 6,
-// relíquias e Pactos 8.1, traços 8.2 e bosses 8.3).
+// relíquias e Pactos 8.1, traços 8.2, bosses 8.3 e elites 8.4).
 // O registro é a fonte; a spec é a cópia legível (spec, seção 10.7). Qualquer
 // diferença de nome, naipe, andar ou texto aparece aqui.
 //
@@ -106,6 +106,13 @@ window.EscaladaCatalogo = (() => {
       const nome = nomeDe(c[1]);
       if (nome) itens.push({ familia: 'boss', nome, ordem: Number(c[0]), regra: c[2], intencao: c[3], faseDois: c[4], precisaTexto: c[5] });
     });
+    // 8.4 Elites (B2)
+    const r84 = secao(md, '### 8.4 Elites');
+    if (r84) linhasDeTabela(r84).slice(1).forEach(l => {
+      const c = celulas(l);
+      const nome = nomeDe(c[0]);
+      if (nome) itens.push({ familia: 'elite', nome, habilidade: c[1], destaque: c[2] });
+    });
     return itens;
   }
 
@@ -117,7 +124,8 @@ window.EscaladaCatalogo = (() => {
     reliquia: ['raridade', 'efeito', 'boss'],
     pacto: ['ganho', 'preco'],
     traco: ['igualA'],
-    boss: ['ordem', 'regra', 'intencao', 'faseDois', 'precisaTexto']
+    boss: ['ordem', 'regra', 'intencao', 'faseDois', 'precisaTexto'],
+    elite: ['habilidade', 'destaque']
   };
   const igual = (a, b) => {
     if (typeof a === 'number' || typeof b === 'number' || a === null || b === null) return a === b;
@@ -145,7 +153,7 @@ window.EscaladaCatalogo = (() => {
       ok: divergencias.length === 0 && soNaSpec.length === 0 && soNoRegistro.length === 0 && repetidos.length === 0 && spec.length > 0,
       conferidos, divergencias, soNaSpec, soNoRegistro, idsRepetidos: repetidos,
       // Seções da spec que o registro ainda não tem (entram nas próximas etapas)
-      naoCobertas: ['7 Apostadores (B3)', '8.4 Elites (B2)']
+      naoCobertas: ['7 Apostadores (B3)']
     };
   }
 

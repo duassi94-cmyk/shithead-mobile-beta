@@ -118,6 +118,11 @@ const AJUDA = {
   pagar_em_dobro: { explica: 'Mão cheia afoga os adversários, e quem fica Sobrecarregado e Desfalcado perde a vez.' },
   // Estados e escudo
   vulneravel: { explica: 'Com 2 estados ou mais ao mesmo tempo, o jogador fica Vulnerável: alguns Duos e Lendários só agem contra Vulneráveis.' },
+  // Elites (B2): a habilidade inteira, sem abreviação (a porta da Elite e a aba Poderes)
+  agiota: { explica: 'A cada 3 vezes dele, cobra Juros: você fica Sobrecarregado +1 (a sua mão cresce). Pune quem joga devagar.' },
+  sentinela: { explica: 'Começa com 2 escudos e, a cada 4 vezes dela, ganha mais 1 (até 3): recolher o monte quase não a atrapalha.' },
+  piromante: { explica: 'Os 8 e 9 dele queimam o monte, e a cada 3 vezes dele a Labareda deixa o próximo jogador Marcado.' },
+  ilusionista: { explica: 'A cada 5 vezes dele, troca a mão dele com a sua. Encher a mão vira um risco.' },
   marcado: { explica: 'Se recolher o monte enquanto Marcado, quem marcou queima a carta mais baixa da própria mão. Dura até recolher ou até o monte ser queimado 2 vezes.' },
   gelado: { explica: 'Na próxima vez, só pode jogar 1 carta (sem grupos de iguais) e não pode usar 2 nem 10.' },
   desfalcado: { explica: 'Completa a mão com 1 carta a menos enquanto durar.' },

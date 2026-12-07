@@ -47,7 +47,7 @@ flowchart TD
   J0 --> J1["js/jogo/20-placar.js · 30-rede-conexao.js · 31-rede-host.js · 32-rede-sala.js"]
   J1 --> J2["js/jogo/40-partida.js · 50-toque.js · 60-desenho.js · 70-tutorial.js"]
   J2 --> J3["js/jogo/80-telas.js · 81-regras-ui.js · 82-paineis.js · 90-eventos.js"]
-  J3 --> K["js/escalada-ui/base.js · poderes.js · arvores.js · mesa.js · telas.js"]
+  J3 --> K["js/escalada-ui/base.js · poderes.js · arvores.js · portas.js · mesa.js · telas.js"]
   K --> L["window.EscaladaTela pronto"]
   M[sw.js] -. importScripts .-> C
 ```
@@ -166,7 +166,7 @@ esta tabela, os comentários e que não sobrou `Mods.`/`.escalada` no motor, nas
 | `aoQueimar` | `playCards` | estados que acabam com a queima | nada |
 | `aposJogada` | `playCards` | Ponta de Faca, Gelo Fino, Rasteira, Avalanche, Pagar em Dobro | nada |
 | `aoEscapar` | `marcarFugas` | vitória limpa | nada |
-| `aoFimDaVez` | `advance` | estados contam uma vez | nada |
+| `aoFimDaVez` | `advance` (e a vez perdida, em `perdeAVez`) | estados contam uma vez; a intenção das elites desconta (momento `aoFimDaVez`) | nada |
 | `perdeAVez` | `advance` | Coroa Gelada, Pagar em Dobro | `false` |
 | `aoBaralhoAcabar` | `advance` | estados até o baralho acabar | nada |
 | `copiarParaSimulacao` | `cloneForSim` | campos da Escalada na mesa | nada |
@@ -197,8 +197,9 @@ Cada sistema da run mora num arquivo de `js/nucleo/escalada/run/`, e o **perfil 
 | `run/modos.js` | os modos como perfis de sistemas (a tabela "Sistema × modo" da spec). Um modo é jogável quando todo sistema que ele pede está feito |
 | `run/base.js` | sub-sementes, calendário (boss, ciclo), poder e pressão |
 | `run/build.js` | o que a build dá: poderes da partida (com a afinidade, pelo perfil) e +1 vida máxima uma vez por fonte |
-| `run/inimigos.js` | curva, bosses e a mesa dos bots (traços pelo perfil, cópia da build) |
-| `run/ofertas.js` | a oferta de melhorias (andares pelo perfil) |
+| `run/inimigos.js` | curva, bosses, elites e a mesa dos bots (traços pelo perfil, cópia da build) |
+| `run/ofertas.js` | a oferta de melhorias (andares pelo perfil), a do Cálice e a da Elite (+1 raridade) |
+| `run/portas.js` | as portas (Modo II): as mesas da próxima partida (naipe, Cálice, Fôlego, Elite) e a escolha |
 | `run/pos-boss.js` | as relíquias depois do boss |
 | `run/recorde.js` | recorde, modo seguinte liberado e a run salva |
 
@@ -214,17 +215,22 @@ flowchart TD
   SNM --> P["partida (seção 2), com os ganchos"]
   P --> F["fim: Continuar ou sair<br/>aoSairDaMesa → aplicarResultado"]
   F --> RES["Escalada.resultado<br/>vidas, pontos, vitória limpa"]
-  RES --> OF{"oferta?"}
-  OF -- melhoria --> SO["sortearOferta → escolherMelhoria"]
+  RES --> OF{"recompensa?"}
+  OF -- "melhoria (a da porta, ou a aberta)" --> SO["sortearOferta · ofertaCalice → escolherMelhoria"]
+  OF -- "Mesa do Fôlego" --> PT
   OF -- relíquia (boss) --> SR["sortearReliquias → escolherReliquia"]
   OF -- "sem vidas" --> FIM["registrarFim (recorde) → tela de fim"]
-  SO --> R
+  SO --> PT{"portas? (Modo II, venceu, próxima comum)"}
+  PT -- sim --> SP["sortearPortas → escolherPorta<br/>blocoPortas · escalada-ui/portas.js"]
+  PT -- não --> R
+  SP --> R
   SR --> R
 ```
 
 - A run fica no aparelho (`Store`, chave `Escalada.chaveRun(modo)`); os recordes, em `Escalada.CHAVE_META`.
 - Conteúdo (poderes, relíquias, traços, bosses): `catalogo.js`; textos: `textos.js`; o que fazem na partida: `efeitos.js`, `estados.js` e `bosses.js`, ligados ao motor por `ganchos.js`.
 - Árvores da build (contagem por naipe, afinidade, pré-requisitos do andar 2, dos Lendários e dos Duos): `arvores.js`.
+- Elites (Modo II): a porta põe `run.porta`; `run/inimigos.js` troca o último bot pela elite; a habilidade e a contagem da intenção (`state.intencoes`) moram em `poderes/elites.js`; a tela mostra a contagem no assento (`estadosDoAssento`).
 
 ## 7. Desenho da mesa
 

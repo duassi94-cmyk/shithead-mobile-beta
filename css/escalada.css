@@ -134,6 +134,12 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
 .estado-vulneravel { color: #ffb4a8; }
 .estado-mostra { color: var(--esc-ouro); white-space: nowrap; }
 .estado-mostra b { letter-spacing: -0.02em; }
+/* Assento estreito (iPhone SE, 375 px): com 4 pastilhas, a 2ª coluna (a das cartas mostradas)
+   saía 5 px do assento no Safari, que desenha os naipes mais largos (cena mesa-vulneravel) */
+@media (max-width: 400px) {
+  #screen-game .seat-estados .estado-pill { padding: 0 2px; }
+  .estado-mostra b { font-size: 10px; letter-spacing: -0.06em; }
+}
 .estado-marcado { color: #ff9c7a; }
 .estado-desfalcado { color: #e6d28a; }
 .estado-sobrecarregado { color: #c6b3ff; }
@@ -308,3 +314,34 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
 
 /* B1: ação de um poder no lugar da mão vazia (Atalho: Comprar); toque de 44 px */
 #screen-game .esc-na-mao { min-height: 44px; width: 100%; }
+
+/* ---- Portas da Encosta (B2): a escolha da próxima mesa ------------------------------ */
+.esc-portas { display: grid; gap: 10px; margin: 4px 0 8px; }
+.esc-porta, .esc-porta-escolhida {
+  display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; color: inherit;
+  padding: 12px 14px; border-radius: 14px; background: var(--esc-fundo); border: 2px solid var(--porta, var(--esc-borda));
+}
+.esc-porta {
+  position: relative; min-height: 76px; cursor: pointer; transition: box-shadow 0.18s;
+  animation: esc-entra 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; animation-delay: calc(var(--i, 0) * 60ms);
+}
+.esc-porta:focus-visible { outline: 3px solid var(--esc-ouro); outline-offset: 2px; }
+.esc-porta.esc-marcada { box-shadow: 0 0 0 3px var(--esc-ouro), 0 6px 18px rgba(0, 0, 0, 0.45); }
+.esc-porta-ico {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  font-size: 26px; line-height: 1; color: var(--porta, var(--esc-ouro)); background: rgba(0, 0, 0, 0.28);
+}
+.esc-porta-ico .ico { width: 24px; height: 24px; }
+.esc-porta-corpo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.esc-porta-corpo b { font-size: 16px; }
+.esc-porta-corpo span { font-size: 13px; line-height: 1.35; color: var(--esc-fraco); }
+.porta-naipe { --porta: var(--tv-rare-common); }
+.porta-calice { --porta: var(--tv-rare-rare); }
+.porta-folego { --porta: #ff9c7a; }
+.porta-elite { --porta: var(--tv-rare-epic); }
+.esc-porta-escolhida { margin-bottom: 10px; }
+.esc-porta-corpo small { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--porta, var(--esc-fraco)); }
+@media (prefers-reduced-motion: reduce) { .esc-porta { animation: none; } }
+html[data-motion="reduced"] .esc-porta { animation: none; }
+/* Intenção da elite no assento: a contagem regressiva */
+.estado-intencao { color: var(--esc-ouro); }

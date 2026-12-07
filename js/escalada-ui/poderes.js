@@ -97,6 +97,11 @@
       if (me.escudos) anexar(agora, itemPoder(`Escudos: ${me.escudos}`, Mods.explicacao('escudo')));
       Object.keys(me.estados || {}).forEach(id => { const d = Mods.porId(id); if (d) anexar(agora, itemPoder(`Você está ${d.nome}`, Mods.explicacao(id))); });
       if (G.boss) { const b = Mods.porId(G.boss.id); anexar(agora, itemPoder(`Boss: ${b.nome}`, b.regra, 'Para vencer, escape antes dele.')); }
+      if (G.elite) { // a elite (B2) e quando vem a próxima intenção
+        const d = Mods.porId(G.elite.id);
+        const it = G.intencoes && G.intencoes[G.elite.eliteId];
+        anexar(agora, itemPoder(`Elite: ${d.nome}`, Mods.explicacao(d.id), it ? `Próxima: ${d.intencao.nome}, daqui a ${it.faltam} ${it.faltam === 1 ? 'vez' : 'vezes'}.` : null));
+      }
       G.players.forEach(p => { const v = window.EscUI.cartasQueVejo(p); if (v.length) anexar(agora, itemPoder(`${p.name} mostra`, v.map(c => Mods.nomeCarta(c)).join(', ') + '.')); });
       const m = Escalada.montarPartida(r, { euId: myPlayerId });
       m.slots.filter(sl => sl.type === 'bot').forEach(sl => {

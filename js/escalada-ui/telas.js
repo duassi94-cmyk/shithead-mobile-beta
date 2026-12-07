@@ -11,6 +11,7 @@
 (() => {
   const { MODO, ROMANO, limpo, el, anexar, icone, botao, maiuscula, itemDaBuild } = window.EscUI;
   const { conviteInicio, abrirArvores, fecharArvores } = window.EscUI;
+  const { blocoPortas, proximaMesa } = window.EscUI;
   const { listaPoderes, renderPoderes, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, virarFechada, opcoesJogada, desarmarPedidos } = window.EscUI;
   const NOME_RARIDADE = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', mitico: 'Mítico', lendario: 'Lendário', duo: 'Duo' };
   const NOME_NAIPE = { '♠': 'Espadas', '♥': 'Copas', '♦': 'Ouros', '♣': 'Paus' };
@@ -193,7 +194,7 @@
       'aria-label': evolui ? `${d.nome}, evoluir do nível ${ROMANO[o.evoluir]} para ${ROMANO[o.nivel]}. ${muda}. Com ${ROMANO[o.nivel]}: ${texto}` : null },
       el('span', { class: 'esc-rar' }, NOME_RARIDADE[o.raridade] || ''),
       el('b', {}, it ? `${it.naipe} ${d.nome}` : d.nome),
-      el('small', {}, sub + (o.bonusLimpa ? ' · bônus de vitória limpa' : o.bonusPrimeiro ? ' · bônus de 1º lugar' : '')),
+      el('small', {}, sub + (o.bonusLimpa ? ' · bônus de vitória limpa' : o.bonusPrimeiro ? ' · bônus de 1º lugar' : '') + (o.bonusElite ? ' · bônus da elite' : '')),
       ...corpo);
   }
 
@@ -242,13 +243,25 @@
     }
     if (run.oferta) {
       const o = run.oferta;
-      blocoOferta(box, 'Você escapou!', o.opcoes.length ? 'Escolha 1 melhoria.' : 'Todas as melhorias já estão no nível III.', o.opcoes, 'melhoria');
+      // A oferta vem da mesa (Encosta): do Cálice, da elite, de um naipe; ou a aberta
+      const titulo = o.tipo === 'calice' ? 'Mesa do Cálice' : o.tipo === 'elite' ? 'Você venceu a elite!' : 'Você escapou!';
+      const intro = !o.opcoes.length ? 'Todas as melhorias já estão no nível III.'
+        : o.tipo === 'calice' ? 'Escolha 1 melhoria sua para subir um nível.'
+          : o.tipo === 'elite' ? 'Escolha 1 melhoria. Cada opção vem com +1 raridade.'
+            : o.naipe ? `Escolha 1 melhoria de ${NOME_NAIPE[o.naipe]}.` : 'Escolha 1 melhoria.';
+      blocoOferta(box, titulo, intro, o.opcoes, 'melhoria');
+      return;
+    }
+    // Encosta: depois da recompensa, a mesa da próxima partida
+    if (run.portas) {
+      blocoPortas(box, run, (i) => { run = Escalada.escolherPorta(run, i); salvar(); render('run'); });
       return;
     }
     const boss = Escalada.ehBoss(run.partida) ? Mods.porId(Escalada.bossDaPartida(run, run.partida)) : null;
     const inicio = run.partida === 1 && !run.historico.length; // início de toda run: convite opcional
     anexar(box,
       inicio ? conviteInicio(run) : null,
+      proximaMesa(run),
       proximoBoss() || el('span'),
       el('h3', { class: 'esc-sub' }, 'Sua build'), listaBuild(),
       inicio ? null : botao('Ver as árvores de poderes', () => abrirArvores(run), 'btn btn-secondary w-full esc-ver-arvores', 'i-book'),
@@ -280,7 +293,7 @@
 
   /* ---- Partida ---------------------------------------------------------------------------- */
   function jogar() {
-    if (!run || run.fim || run.oferta || run.ofertaReliquias) return;
+    if (!run || run.fim || run.oferta || run.ofertaReliquias || run.portas) return;
     // partida só com este aparelho como dono da mesa e fora de uma sala aberta (igual ao "Jogar contra bots")
     if (!garantirModoLocal() || avisarSalaAberta()) return;
     desarmarPedidos();
@@ -300,7 +313,14 @@
     const limpa = h.limpa ? 'Vitória limpa! Ninguém tirou uma carta da mesa: +2 pontos e ' : '';
     if (G.boss) return h.venceu ? (limpa ? limpa + 'uma relíquia Mítica garantida. Recupera 1 vida.' : 'Você escapou antes do boss! Recupera 1 vida e escolhe uma relíquia.') : 'O boss escapou antes de você: perdeu 1 vida. Ele espera você de novo.';
     const folego = h.folego ? ' O Fôlego Longo devolveu 1 vida.' : ''; // II e III: 25% ao escapar em 1º
-    return h.venceu ? (limpa ? limpa + 'as 3 melhorias sobem um nível.' : 'Você escapou! Escolha uma melhoria.') + folego : 'Você ficou por último e perdeu 1 vida.';
+    if (!h.venceu) return 'Você ficou por último e perdeu 1 vida.';
+    // Encosta: a recompensa é a da mesa escolhida
+    const p = h.porta;
+    const ganho = h.mesaDoFolego ? (h.limpa ? 'Vitória limpa! Ninguém tirou uma carta da mesa: +2 pontos. ' : 'Você escapou! ') + 'A Mesa do Fôlego devolveu 1 vida.'
+      : p && p.tipo === 'calice' ? (limpa ? limpa + 'a evolução sobe mais um nível.' : 'Você escapou! Escolha uma melhoria para subir de nível.')
+        : p && p.tipo === 'elite' ? (limpa ? limpa + 'as melhorias sobem ainda mais.' : 'Você venceu a elite! Escolha uma melhoria com +1 raridade.')
+          : (limpa ? limpa + 'as 3 melhorias sobem um nível.' : p && p.tipo === 'naipe' ? `Você escapou! Escolha uma melhoria de ${NOME_NAIPE[p.naipe]}.` : 'Você escapou! Escolha uma melhoria.');
+    return ganho + folego;
   }
   // Vitória limpa: o motor marca no momento em que você escapa
   const limpaDe = (G) => !!(G && G.vitoriaLimpa && G.vitoriaLimpa[myPlayerId]);

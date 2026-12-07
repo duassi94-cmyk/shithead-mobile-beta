@@ -20,7 +20,9 @@
    - **escolha sem segredo** (qual carta queimar ou dar): automática, as mais baixas (`queimarDaMao` em `jogador.js`), sem perguntar;
    - o aviso para a tela (animação): um evento `efeito` (ajudante `efeito(E, player, id)` de `jogador.js`). Se o poder queima
      cartas, diga de onde: `{ cards, queima: 'monte' }` ou `{ card, queima: 'mao' }`.
-   - Poder com limite por partida: `LIMITE_USOS` em `jogador.js` (o +1 uso do Catalisador e a aba Poderes já seguem sozinhos).
+   - Poder com limite por partida: `LIMITE_USOS` em `jogador.js` (o +1 uso do Catalisador e da afinidade de ♠ e a aba Poderes já seguem sozinhos).
+   - Elite (habilidade com contagem regressiva, "⏳3"): `criarElite(id, disparar, momentos)` em `poderes/elites.js`; o texto em `ELITES`
+     do catálogo (`intencao: { cada, nome, texto }`) e a explicação em `AJUDA`. A tela já mostra a contagem no assento.
    - Momento novo: uma linha em `MOMENTOS` (com comentário) e quem o percorre em `efeitos.js`. Ponto de encaixe novo no motor:
      um gancho novo em `ganchos.js` (versão `ESCALADA` + `NEUTRO` + comentário de uma linha) e a linha na tabela de `ARQUITETURA.md`.
 5. A tela não muda: a aba Poderes (`js/escalada-ui/poderes.js`) lista pelo catálogo, e o ícone 🔥 da carta pergunta pelos ganchos.

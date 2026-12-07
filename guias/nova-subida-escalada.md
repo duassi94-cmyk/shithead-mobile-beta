@@ -8,8 +8,8 @@ O motor, as regras, a IA e `js/jogo/` **não mudam**: tudo entra pelos ganchos e
 **Arquivos, em ordem:**
 1. A spec e o plano: o que entra na subida (`docs/escalada-planejado.md` tem o planejado por etapa).
 2. Para cada sistema que a subida pede (a lista "falta" de `modos.mjs`), um de cada vez:
-   - o código vai no arquivo que o sistema diz em `onde` (`run/ofertas.js`, `run/inimigos.js`, `run/pos-boss.js`, `run/recorde.js`;
-     um sistema da run que ainda não tem arquivo, como as portas ou o mapa, ganha o seu em `run/`). Ele lê o valor no perfil
+   - o código vai no arquivo que o sistema diz em `onde` (`run/ofertas.js`, `run/inimigos.js`, `run/portas.js`, `run/pos-boss.js`,
+     `run/recorde.js`; um sistema da run que ainda não tem arquivo, como o mapa, ganha o seu em `run/`). Ele lê o valor no perfil
      (`MODOS[run.modo].duos`...), **nunca** o nome do modo;
    - quando estiver pronto, o valor entra em `feitos` do sistema, em `run/modos.js`;
    - liberar o modo seguinte já é automático (`run/recorde.js`, pela ordem de `ORDEM_MODOS`).
@@ -17,7 +17,9 @@ O motor, as regras, a IA e `js/jogo/` **não mudam**: tudo entra pelos ganchos e
    Efeito que precisa de um ponto de encaixe novo: um gancho novo em `ganchos.js` (é a única exceção, e fica em um arquivo).
 4. Tela: `js/escalada-ui/base.js` (`MODO`, hoje o 1º da `ORDEM_MODOS`: vira a escolha do modo), `telas.js` (início, run, fim; o card do modo já usa `implementado`)
    e, se a mesa mostra algo novo, `mesa.js`.
-5. `tests/escalada-run.js` (roda no Node por `run.mjs`): casos da subida nova.
+5. `tests/escalada-run.js` (roda no Node por `run.mjs`): casos da subida nova. Um sistema grande ganha o seu arquivo de testes
+   (ex.: `tests/escalada-portas.js`, por `portas.mjs`). A run inteira com bots: `SIM_MODO=encosta node tests/node/simular.mjs 16 15`
+   (serve também com o modo ainda em construção).
 
 **Não precisa ler:** `js/nucleo/motor.js`, `js/nucleo/regras.js`, `js/bots/ia.js`, `js/jogo/` (a tela entra na partida por `EscaladaTela.jogar` e `startNewMatch`).
 

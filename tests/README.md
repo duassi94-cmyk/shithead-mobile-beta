@@ -117,6 +117,8 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | (todas) | Toda cena com a mesa confere também: a faixa de avisos não cobre o monte, as cartas da mão cabem na sua área (na altura; a parte que rola conta só o que está à vista) e as cartas da mesa não cobrem o botão "+ iguais" |
 | `som-volume` | Som: no próprio aparelho, o botão "Medir o som" mede cada efeito antes e depois de 400 sons seguidos (não sai som); mostra se o volume caiu e a diferença entre os efeitos |
 | `folha-poderes` | Escalada: aba Poderes como folha; a alça recebe o toque para arrastar |
+| `portas` | B2: a escolha da próxima mesa na Encosta (3 antes do boss: naipe, Cálice e Elite); tocar marca, "Ir para" confirma e a tela da run mostra a mesa escolhida |
+| `mesa-elite` | B2: partida com a elite (O Agiota): a contagem da intenção no assento dela, dentro do assento |
 | `poderes-uso-extra` | B1: a aba Poderes diz de onde vem o +1 uso ("O Catalisador e a afinidade de ♠ dão +2 usos.") |
 
 ## Testes no navegador

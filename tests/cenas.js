@@ -51,18 +51,18 @@ self.Cenas = (() => {
     return G;
   }
   // Partida da Escalada (Trilha), entrando pelo mesmo caminho do botão Jogar da tela da run
-  function mesaEscalada({ partida = 1, build = {}, reliquias = [] } = {}) {
+  function mesaEscalada({ partida = 1, build = {}, reliquias = [], ...resto } = {}) {
     limpar();
-    gravarRun({ partida, build, reliquias });
+    gravarRun({ partida, build, reliquias, ...resto });
     EscaladaTela.render('run');
     EscaladaTela.jogar();
     if (!G || G.mode !== 'escalada') throw new Error('a partida da Escalada não começou');
     return G;
   }
-  // modo: o perfil que a run usa (a Encosta ainda não abre sozinha: aqui é só a prévia da B1);
-  // oferta: true sorteia, um objeto põe aquela oferta
-  function gravarRun({ partida = 1, build = {}, reliquias = [], oferta = false, modo = 'trilha' } = {}) {
-    let run = { ...Escalada.novaRun({ modo: 'trilha', estilo: 'casa', regras: { ...CASA }, semente: SEMENTE, agora: 0 }), partida, build, reliquias, modo };
+  // modo: o perfil que a run usa (a Encosta ainda não abre sozinha: aqui é só a prévia);
+  // oferta: true sorteia, um objeto põe aquela oferta; resto: outros campos da run (portas, porta)
+  function gravarRun({ partida = 1, build = {}, reliquias = [], oferta = false, modo = 'trilha', ...resto } = {}) {
+    let run = { ...Escalada.novaRun({ modo: 'trilha', estilo: 'casa', regras: { ...CASA }, semente: SEMENTE, agora: 0 }), partida, build, reliquias, modo, ...resto };
     if (oferta) run = { ...run, oferta: oferta === true ? Escalada.sortearOferta(run) : oferta };
     Store.set(Escalada.chaveRun('trilha'), JSON.stringify(run));
     return run;
@@ -367,6 +367,25 @@ self.Cenas = (() => {
     },
     [['visivel', '.seat .estado-vulneravel'], ['visivel', '.seat .estado-mostra'],
       ['dentroDe', '.seat .estado-pill', '.seat', 2]]);
+
+  cena('portas', 'Escalada (B2): a escolha da próxima mesa na Encosta (3 antes do boss: naipe, Cálice e Elite); tocar marca, Ir para confirma',
+    () => {
+      limpar();
+      gravarRun({ modo: 'encosta', partida: 9, build: { nove_ardente: 1, eco: 2 },
+        portas: { partida: 9, opcoes: [{ tipo: 'naipe', naipe: '♠' }, { tipo: 'calice' }, { tipo: 'elite', elite: 'ilusionista' }] } });
+      showView('run'); EscaladaTela.render('run');
+    },
+    [['visivel', '.esc-porta'], ['estado', () => $$('.esc-porta').length >= 3 && $$('.esc-porta').length % 3 === 0, 'não mostrou as 3 mesas'],
+      ['estado', () => $('.esc-confirmar').disabled, 'Ir para já vem liberado sem escolher'],
+      ['toque', '.esc-porta'],
+      ['estado', () => { $$('.esc-porta')[2].click(); $('.esc-confirmar').click(); return !!$('.esc-porta-escolhida.porta-elite') && !!$('.esc-comecar'); }, 'escolher a Elite não mostrou a mesa escolhida e o botão de jogar']]);
+
+  cena('mesa-elite', 'Escalada (B2): partida da Encosta com a elite (O Agiota): a contagem da intenção no assento dela',
+    () => { mesaEscalada({ modo: 'encosta', partida: 7, porta: { tipo: 'elite', elite: 'agiota' } }); suaVez(); },
+    [['visivel', '.seat .estado-intencao'],
+      ['estado', () => G.elite && G.intencoes && G.intencoes[G.elite.eliteId].faltam === 3, 'a partida não tem a elite com ⏳3'],
+      // a elite é o último bot (b2 na partida 7): o dentroDe compara com um assento só
+      ['dentroDe', '.seat[data-seat-id="b2"] .estado-pill', '.seat[data-seat-id="b2"]', 2]]);
 
   cena('oferta-primeira', 'Escalada: a 1ª oferta, sem melhorias ainda (relato de 2026-12-02: aparecia "nullnull")',
     () => { limpar(); gravarRun({ oferta: true }); showView('run'); EscaladaTela.render('run'); },
