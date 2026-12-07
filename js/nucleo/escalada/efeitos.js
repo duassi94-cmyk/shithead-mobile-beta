@@ -10,7 +10,7 @@
 import { PODERES } from './poderes/index.js';
 import { tamanhoMao, vulneravel } from './estados.js';
 import { vizinho } from './jogador.js';
-import { cartasDoEscudo, planoRecolher, executarRecolher as executarPlano, iaOpcoesRecolher, opcoesRecolher as opcoesDoPlano, opcoesFechada, completarFechada } from './recolher.js';
+import { cartasDoEscudo, planoRecolher, executarRecolher as executarPlano, iaOpcoesRecolher, opcoesRecolher as opcoesDoPlano, opcoesFechada, naoUsarNaFechada, completarFechada } from './recolher.js';
 
 /* ---- Distribuição ---------------------------------------------------------------- */
 // Cartas na mão ao distribuir: T efetivo, mais as extras dos poderes (Bolso Fundo I)
@@ -73,6 +73,10 @@ const acaoDoPoder = (state, player, action, E, M) => PODERES.algum('acao', state
 const perdeAVez = (state, atual) => !!PODERES.algum('perdeAVez', state, atual);
 // A vez desta pessoa acabou, jogada ou perdida (a intenção das elites conta uma vez)
 const aoFimDaVez = (state, player, E = null) => PODERES.todos('aoFimDaVez', state, player, E);
+// A pessoa passou a vez extra (o Revide não gasta o uso)
+const aoPassar = (state, player) => PODERES.todos('aoPassar', state, player);
+// Tela: poderes de uso limitado que esta jogada dispararia (a pessoa escolhe usar ou guardar)
+const perguntasNaJogada = (state, player, cartas, daMao) => PODERES.lista('perguntasNaJogada', state, player, cartas, daMao);
 // O 10 desta pessoa perdeu o poder? (O Coveiro)
 const dezSemPoder = (state, player) => !!PODERES.algum('dezSemPoder', state, player);
 // Pedido de Coroa Gelada na jogada: aceito?
@@ -119,7 +123,8 @@ const revideAplica = (state, player, E = null) => !!PODERES.algum('jogaAposRecol
 // No lugar de recolher (Escudo de Monte, Reflexo): o resultado da ação, ou null
 const recolherNoLugar = (state, E, player, action, M) => PODERES.algum('recolherNoLugar', state, E, player, action, M);
 // Fechada que não serve: um poder resolve? (Eco: vai para a mão; Rede de Segurança: volta)
-const fechadaInvalida = (state, E, player, chosen, cIdx, M) => !!PODERES.algum('fechadaInvalida', state, E, player, chosen, cIdx, M);
+// action: a jogada às cegas (semRede: a pessoa escolheu não usar a Rede de Segurança)
+const fechadaInvalida = (state, E, player, chosen, cIdx, M, action = {}) => !!PODERES.algum('fechadaInvalida', state, E, player, chosen, cIdx, M, action || {});
 
 /* ---- IA ---------------------------------------------------------------------------- */
 const queimaComoDez = (p, card) => !!PODERES.algum('queimaComoDez', p, card);
@@ -137,9 +142,9 @@ const iaLimite7 = (bot, card) => (bot && card.val === 7 ? limiteDo7(bot) : null)
 
 export {
   maoInicial, reservarExtras, aposDistribuir, iaPreparacao,
-  queimaExtra, limiteDo7, limiteDo7Mesa, seteSemFuga, ecoAplica, cartaBloqueada, mesaCedo, adiarCompra, acaoDoPoder, perdeAVez, aoFimDaVez,
+  queimaExtra, limiteDo7, limiteDo7Mesa, seteSemFuga, ecoAplica, cartaBloqueada, mesaCedo, adiarCompra, acaoDoPoder, perdeAVez, aoFimDaVez, aoPassar, perguntasNaJogada,
   dezSemPoder, usarCoroa, aposJogada,
   antesDeRecolher, aoRecolher, executarRecolher, planoRecolher, cartasDoEscudo, revideAplica, recolherNoLugar, fechadaInvalida,
   queimaComoDez, iaEco, iaOpcoesJogada, iaAntesDeJogar, iaSemJogada, iaLimite7, iaOpcoesRecolher, cartasMostradas,
-  opcoesRecolher, opcoesFechada, completarFechada, pedidosNoMenu, botoesNaVez
+  opcoesRecolher, opcoesFechada, naoUsarNaFechada, completarFechada, pedidosNoMenu, botoesNaVez
 };

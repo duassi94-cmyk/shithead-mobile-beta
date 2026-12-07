@@ -154,7 +154,7 @@ const AIEngine = (() => {
     const validCards = pool.filter(c => RulesEngine.isCardPlayable(state, c));
 
     if (validCards.length === 0) {
-      if (state.ecoPendente === bot.id) return { type: 'PASS_TURN' }; // Eco: a vez extra é opcional
+      if (state.vezExtra === bot.id) return { type: 'PASS_TURN' }; // vez extra sem carta que sirva: passa (em vez de recolher)
       const semJogada = ganchosDe(state).iaSemJogada(state, bot); // Atalho: comprar em vez de recolher
       if (semJogada) return semJogada;
       return { type: 'PICKUP_PILE', ...ganchosDe(state).iaOpcoesRecolher(state, bot, false, cardStrategicWeight) };

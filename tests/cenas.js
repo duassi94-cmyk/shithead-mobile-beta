@@ -331,6 +331,31 @@ self.Cenas = (() => {
       ['estado', () => $$('.esc-arvore-item.trancado').length > 0 && !$('.esc-arvore-trancado'), 'sem item trancado, ou ainda há andar inteiro trancado'],
       ['dentroDe', '.esc-arvore', '.esc-folha', 2]]);
 
+  cena('passar-depois-do-2', 'Sempre há escolha: na mesa comum, depois do 2 o botão vira "Passar a vez", e passar entrega a vez',
+    () => {
+      mesaLocal(); suaVez();
+      const me = eu();
+      const dois = carta(15, '2', '♥');
+      me.hand.unshift(dois);
+      renderGame();
+      sendOrExecuteAction({ type: 'PLAY_CARDS', handIds: [dois.id], openIds: [] });
+    },
+    [['estado', () => G.vezExtra === eu().id && $('#btn-play-selected').dataset.passar === '1' && /Passar a vez/.test($('#btn-play-selected').textContent), 'depois do 2 o botão não oferece passar a vez'],
+      ['estado', () => { $('#btn-play-selected').click(); return G.players[G.turnIdx] !== eu() && !G.vezExtra; }, 'tocar em Passar a vez não entregou a vez']]);
+
+  cena('pergunta-nove', 'Sempre há escolha: jogar um 9 com o Nove Ardente I pergunta "usar ou guardar"; guardar joga sem queimar',
+    () => {
+      mesaEscalada({ build: { nove_ardente: 1 } }); suaVez();
+      const me = eu();
+      const nove = carta(9, '9', '♣');
+      me.hand.unshift(nove);
+      G.discard = [carta(4, '4', '♣')];
+      renderGame();
+      attemptLocalPlay([nove.id], []);
+    },
+    [['visivel', '#esc-escolha'],
+      ['estado', () => clicarEscolha(1) && G.discard.length === 2 && Mods.podeUsar(eu(), 'nove_ardente'), 'guardar o Nove Ardente queimou o monte ou gastou o uso']]);
+
   cena('mesa-atalho', 'Escalada (B1): Atalho com a mão vazia e baralho. Comprar no lugar da mão, e as abertas valem',
     () => {
       mesaEscalada({ build: { atalho: 1 } }); suaVez();

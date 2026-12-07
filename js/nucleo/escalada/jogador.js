@@ -37,6 +37,12 @@ function fontesDeUsoExtra(mods, id) {
   return fontes;
 }
 const usosExtras = (player, id) => fontesDeUsoExtra(player && player.mods, id).length;
+// Quantos usos ainda restam (Infinity sem limite; 0 se não tem o poder)
+function restantes(player, id) {
+  const n = nivel(player, id);
+  if (!n) return 0;
+  return LIMITE_USOS[id] ? Math.max(0, LIMITE_USOS[id](n) + usosExtras(player, id) - usos(player, id)) : Infinity;
+}
 function podeUsar(player, id) {
   const n = nivel(player, id);
   if (!n) return false;
@@ -102,4 +108,4 @@ function queimarDaMao(state, quem, n, filtro = () => true) {
 // Quem jogou a carta de cima do monte (guardado a cada jogada em efeitos.aposJogada), ou null
 const quemJogouOTopo = (state, id) => state.players.find(p => p.id === id) || null;
 
-export { nivel, usos, podeUsar, usar, efeito, vizinho, tirarMenorCarta, queimarDaMao, quemJogouOTopo, valorBaixo, ganhaUsoExtra };
+export { nivel, usos, restantes, podeUsar, usar, efeito, vizinho, tirarMenorCarta, queimarDaMao, quemJogouOTopo, valorBaixo, ganhaUsoExtra };

@@ -105,7 +105,7 @@
       if (G.constraint7 && G.rules.p7) {
         if (coachSay('seven', 'Tem um <b>7</b> no topo: agora vale o contrário! Você precisa jogar uma carta <b>menor ou igual a 7</b> (ou um especial: 2, 10, Coringa).')) return;
       }
-      if (hasVal(15) && coachSay('two', 'O <b>2</b> é a carta mais forte: pode ser jogado sobre qualquer carta e você <b>joga de novo</b> logo em seguida.')) return;
+      if (hasVal(15) && coachSay('two', 'O <b>2</b> é a carta mais forte: pode ser jogado sobre qualquer carta e você <b>joga de novo</b> logo em seguida (se preferir, toque em <b>Passar a vez</b>).')) return;
       if (hasVal(10) && coachSay('ten', 'O <b>10</b> pode ser jogado a qualquer momento e <b>queima</b> o monte inteiro.')) return;
       if (Object.values(counts).some(n => n >= 2) && coachSay('longpress', 'Você tem cartas repetidas! Jogue todas juntas: <b>segure uma delas por 2 segundos</b> para selecionar todas do mesmo valor.')) return;
       if (G.discard.length > 0 && !RulesEngine.hasAnyPlayableMove(G, me)) {

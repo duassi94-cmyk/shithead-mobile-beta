@@ -55,8 +55,10 @@ const ESCALADA = {
   mesaCedo: efeitos.mesaCedo,
   // Pular a compra automática agora (Atalho: a pessoa escolhe jogar a mesa ou comprar)? neutro: false
   adiarCompra: efeitos.adiarCompra,
-  // PASS_TURN vale? (a vez extra do Eco é opcional); neutro: false (não existe passar)
+  // PASS_TURN vale fora de uma vez extra? (toda vez extra já deixa passar: S.vezExtra, no motor); neutro: false
   podePassar: (S, player) => S.ecoPendente === player.id,
+  // A pessoa passou a vez extra: quem a deu não gasta o uso (Revide); neutro: nada
+  aoPassar: efeitos.aoPassar,
   // Recolher pedido com opção especial (Escudo de Monte, Reflexo): resultado da ação, ou null
   recolherEspecial: efeitos.recolherNoLugar,
   // Plano do recolher (Seguro de Monte, Escudo, Herança): { ok, ... } ou null (recolher tudo)
@@ -139,6 +141,7 @@ const ESCALADA = {
     if (S.dobroPulou) sim.dobroPulou = { ...S.dobroPulou };
     if (S.vulneravel) sim.vulneravel = true;
     if (S.elite) sim.elite = { ...S.elite };
+    if (S.revidePendente) sim.revidePendente = S.revidePendente;
     if (S.intencoes) sim.intencoes = JSON.parse(JSON.stringify(S.intencoes));
   },
 
@@ -189,6 +192,7 @@ const NEUTRO = {
   mesaCedo: () => false,
   adiarCompra: () => false,
   podePassar: () => false,
+  aoPassar: nada,
   recolherEspecial: () => null,
   planoRecolher: () => null,
   recolher: () => null,

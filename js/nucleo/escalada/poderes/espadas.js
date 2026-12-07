@@ -5,21 +5,36 @@
    Cada poder: { id, momentos } (os momentos estão em registro.js). Dados e textos no
    catálogo (../catalogo.js, ../textos.js). Onde mexer: o que um poder de Espadas faz. */
 import { aplicarEstado, tamanhoMao } from '../estados.js';
-import { efeito, nivel, podeUsar, usar, vizinho, queimarDaMao } from '../jogador.js';
+import { efeito, nivel, podeUsar, usar, vizinho, queimarDaMao, restantes } from '../jogador.js';
 import { BOTOES } from '../textos.js';
+import { POR_ID } from '../catalogo.js';
+
+// A pergunta "usar ou guardar" de um poder de uso limitado (a tela mostra; regra "sempre há escolha")
+const perguntaDeUso = (player, id) => {
+  const nome = POR_ID.get(id).nome;
+  return { id, titulo: BOTOES.perguntaUso(nome), usar: BOTOES.usarPoder(nome, restantes(player, id)), guardar: BOTOES.guardarPoder };
+};
 
 const NOVE_ARDENTE = {
   id: 'nove_ardente',
   momentos: {
-    // O 9 queima o monte e você joga de novo (I: 1x, II: 2x por partida, III: sempre)
-    queimaAoJogar(state, player, sample, count, E) {
+    // O 9 queima o monte e você joga de novo (I: 1x, II: 2x por partida, III: sempre).
+    // Com limite, a pessoa pode guardar o uso (action.guardar; regra "sempre há escolha")
+    queimaAoJogar(state, player, sample, count, E, ctx) {
       if (!state.escalada || sample.isJoker || sample.val !== 9 || !podeUsar(player, 'nove_ardente')) return null;
+      if (ctx && ctx.guardar && ctx.guardar.includes('nove_ardente')) return null;
       if (nivel(player, 'nove_ardente') < 3) usar(player, 'nove_ardente');
       efeito(E, player, 'nove_ardente');
       return { queima: true, deNovo: true };
     },
     // IA: um 9 que queima vale quase um 10
-    queimaComoDez: (p, card) => card.val === 9 && podeUsar(p, 'nove_ardente')
+    queimaComoDez: (p, card) => card.val === 9 && podeUsar(p, 'nove_ardente'),
+    // Tela: jogar um 9 com o Nove Ardente ainda limitado pergunta se usa ou guarda
+    perguntasNaJogada(state, player, cartas) {
+      if (!state.escalada || !cartas.length || cartas[0].isJoker || cartas[0].val !== 9) return [];
+      if (!podeUsar(player, 'nove_ardente') || nivel(player, 'nove_ardente') >= 3) return [];
+      return [perguntaDeUso(player, 'nove_ardente')];
+    }
   }
 };
 
@@ -72,9 +87,17 @@ const MAO_ENXUTA = {
       if (!state.escalada || !ctx || !ctx.maoAntes || player.hand.length > 0 || sample.isJoker) return null;
       if (sample.val === 10 && state.rules.p10) return null;
       if (!podeUsar(player, 'mao_enxuta')) return null;
+      if (ctx.guardar && ctx.guardar.includes('mao_enxuta')) return null; // a pessoa guardou o uso
       if (nivel(player, 'mao_enxuta') < 3) usar(player, 'mao_enxuta');
       efeito(E, player, 'mao_enxuta');
       return { queima: true, deNovo: false };
+    },
+    // Tela: a jogada que esvazia a mão, com a Mão Enxuta ainda limitada, pergunta se usa ou guarda
+    perguntasNaJogada(state, player, cartas, daMao) {
+      if (!state.escalada || !daMao || !cartas.length || cartas.length !== player.hand.length || cartas[0].isJoker) return [];
+      if (cartas[0].val === 10 && state.rules.p10) return [];
+      if (!podeUsar(player, 'mao_enxuta') || nivel(player, 'mao_enxuta') >= 3) return [];
+      return [perguntaDeUso(player, 'mao_enxuta')];
     }
   }
 };

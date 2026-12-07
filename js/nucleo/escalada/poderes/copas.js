@@ -34,8 +34,9 @@ const REDE_DE_SEGURANCA = {
     quantasEspiar: (p) => (nivel(p, 'rede_de_seguranca') === 3 ? 1 : 0),
     /* A fechada virada não serviu: ela volta (agora conhecida) e a pessoa escolhe outra.
        Só para carta que ela ainda não conhecia e quando há outra fechada para escolher. */
-    fechadaInvalida(state, E, player, chosen, cIdx, M) {
+    fechadaInvalida(state, E, player, chosen, cIdx, M, action = {}) {
       if (!(state.escalada && !chosen.espiada && player.closed.length > 0 && podeUsar(player, 'rede_de_seguranca'))) return false;
+      if (action.semRede) return false; // a pessoa escolheu não usar (recolhe)
       player.closed.splice(cIdx, 0, chosen);
       chosen.espiada = true;
       usar(player, 'rede_de_seguranca');
@@ -51,13 +52,23 @@ const REDE_DE_SEGURANCA = {
 const REVIDE = {
   id: 'revide',
   momentos: {
-    // Depois de recolher, a vez continua com você (usos por partida em ../jogador.js)
+    /* Depois de recolher, a vez continua com você (usos por partida em ../jogador.js). A vez
+       extra pode ser passada (regra "sempre há escolha"): o uso só é gasto quando a vez acaba
+       sem passar. Recolher de novo na vez extra também conta como uso dela. */
     jogaAposRecolher(state, player, E) {
-      if (!state.escalada || !podeUsar(player, 'revide') || player.escaped) return false;
-      usar(player, 'revide');
+      if (!state.escalada || player.escaped) return false;
+      if (state.revidePendente === player.id) { usar(player, 'revide'); delete state.revidePendente; }
+      if (!podeUsar(player, 'revide')) return false;
+      state.revidePendente = player.id;
       efeito(E, player, 'revide');
       return true;
-    }
+    },
+    aoFimDaVez(state, player) {
+      if (state.revidePendente !== player.id) return;
+      usar(player, 'revide');
+      delete state.revidePendente;
+    },
+    aoPassar(state, player) { if (state.revidePendente === player.id) delete state.revidePendente; }
   }
 };
 

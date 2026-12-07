@@ -214,9 +214,29 @@
   function virarFechada(me, card, enviar) {
     if (!G || !G.escalada || !me) return enviar({});
     const semRecolher = (card.espiada && RulesEngine.isCardPlayable(G, card, me)) || (G.ecoPendente === me.id && !card.espiada);
-    const ops = semRecolher ? [] : Mods.opcoesFechada(G, me);
+    const ops = semRecolher ? [] : Mods.opcoesFechada(G, me, card);
     if (!ops.length) return enviar(semRecolher ? {} : Mods.completarFechada(G, me));
-    abrirEscolha('Se a fechada não servir', [...ops, { txt: 'Não usar: recolher tudo', acao: {} }], (acao) => enviar(Mods.completarFechada(G, me, acao)));
+    abrirEscolha('Se a fechada não servir', [...ops, Mods.naoUsarNaFechada(G, me, card)], (acao) => enviar(Mods.completarFechada(G, me, acao)));
+  }
+  /* Antes de jogar: um poder de uso limitado que esta jogada dispararia (Nove Ardente, Mão Enxuta)
+     pergunta "usar ou guardar" (regra "sempre há escolha", 2026-12-06). As perguntas vêm dos
+     poderes; uma por vez, e os guardados vão juntos em action.guardar. Devolve true se perguntou
+     (a jogada sai depois, por enviar). */
+  function perguntarNaJogada(me, cartas, daMao, enviar) {
+    if (!G || !G.escalada || !me) return false;
+    const perguntas = Mods.perguntasNaJogada(G, me, cartas, daMao);
+    if (!perguntas.length) return false;
+    const guardar = [];
+    const proxima = (i) => {
+      if (i >= perguntas.length) return enviar(guardar.length ? { guardar } : {});
+      const p = perguntas[i];
+      abrirEscolha(p.titulo, [{ txt: p.usar, acao: { usar: true } }, { txt: p.guardar, acao: { usar: false } }], (acao) => {
+        if (!acao.usar) guardar.push(p.id);
+        proxima(i + 1);
+      });
+    };
+    proxima(0);
+    return true;
   }
   function abrirEscolha(titulo, ops, fn) {
     let box = document.getElementById('esc-escolha');
@@ -229,5 +249,5 @@
     box.querySelector('button').focus();
   }
 
-  Object.assign(window.EscUI, { desarmarPedidos, estadosDoAssento, cartasQueVejo, desenharMeusEstados, limparMeusEstados, aposDesenhar, opcoesJogada, aoPegarMonte, virarFechada, abrirEscolha });
+  Object.assign(window.EscUI, { desarmarPedidos, estadosDoAssento, cartasQueVejo, desenharMeusEstados, limparMeusEstados, aposDesenhar, opcoesJogada, aoPegarMonte, virarFechada, perguntarNaJogada, abrirEscolha });
 })();

@@ -5,7 +5,7 @@
    Um mecanismo comum que alguns poderes ligam, e não um poder: quem recolhe pode levar só
    parte do monte e queimar cartas do que leva. Também a escolha da IA para isso.
    Onde mexer: as regras do Seguro, do Escudo e da Herança ao recolher. */
-import { efeito, nivel, podeUsar, usar } from './jogador.js';
+import { efeito, nivel, podeUsar, usar, restantes } from './jogador.js';
 import { BOTOES } from './textos.js';
 
 /* Plano de quem recolhe, a partir da ação { seguro, escudo, herancaIds }:
@@ -159,14 +159,24 @@ function opcoesRecolher(state, player) {
 }
 /* Virar uma fechada que pode não servir: o Escudo e o Seguro (que gastam) se escolhem antes
    de virar; a Herança (sem custo) vale sempre (completarFechada). n conta a carta virada. */
-function opcoesFechada(state, player) {
+/* Opções escolhidas antes de virar uma fechada desconhecida. A Rede de Segurança (a carta volta)
+   vem primeiro; as outras (Escudo, Seguro) valem quando a pessoa recolhe, e por isso levam semRede.
+   A última opção, "não usar nada", é naoUsarNaFechada. */
+function opcoesFechada(state, player, card = null) {
   const n = state.discard.length + 1;
   const ops = [];
-  if ((player.escudos || 0) > 0 && state.discard.length >= 1) ops.push({ txt: BOTOES.usarEscudo(cartasDoEscudo(state.discard), player.escudos - 1), acao: { escudo: true } });
-  if (podeUsar(player, 'seguro_de_monte') && n >= 2) ops.push({ txt: BOTOES.usarSeguro(n), acao: { seguro: true } });
-  if (ops.length === 2) ops.push({ txt: BOTOES.usarOsDois, acao: { escudo: true, seguro: true } });
+  const comRede = redeDisponivel(player, card);
+  if (comRede) ops.push({ txt: BOTOES.usarRede(restantes(player, 'rede_de_seguranca')), acao: {} });
+  const recolhendo = comRede ? { semRede: true } : {};
+  if ((player.escudos || 0) > 0 && state.discard.length >= 1) ops.push({ txt: BOTOES.usarEscudo(cartasDoEscudo(state.discard), player.escudos - 1), acao: { escudo: true, ...recolhendo } });
+  if (podeUsar(player, 'seguro_de_monte') && n >= 2) ops.push({ txt: BOTOES.usarSeguro(n), acao: { seguro: true, ...recolhendo } });
+  if ((comRede ? ops.length === 3 : ops.length === 2)) ops.push({ txt: BOTOES.usarOsDois, acao: { escudo: true, seguro: true, ...recolhendo } });
   return ops;
 }
+// A Rede pode agir nesta fechada? (desconhecida, com outra fechada para escolher depois, e uso sobrando)
+const redeDisponivel = (player, card) => !!(card && !card.espiada && player.closed.length > 1 && podeUsar(player, 'rede_de_seguranca'));
+// A opção "não usar nada" da fechada: recolhe tudo (sem a Rede, se ela estava disponível)
+const naoUsarNaFechada = (state, player, card = null) => ({ txt: BOTOES.semRede, acao: redeDisponivel(player, card) ? { semRede: true } : {} });
 // A Herança entra em toda escolha da fechada: o Escudo fica com as dele; a Herança, com as outras mais baixas
 function completarFechada(state, player, acao = {}) {
   if (!nivel(player, 'heranca')) return { ...acao };
@@ -174,4 +184,4 @@ function completarFechada(state, player, acao = {}) {
   return { ...acao, herancaIds: maisBaixas(state.discard.filter(c => !fora.has(c.id)), 3) };
 }
 
-export { cartasDoEscudo, planoRecolher, executarRecolher, iaOpcoesRecolher, opcoesRecolher, opcoesFechada, completarFechada };
+export { cartasDoEscudo, planoRecolher, executarRecolher, iaOpcoesRecolher, opcoesRecolher, opcoesFechada, naoUsarNaFechada, completarFechada };

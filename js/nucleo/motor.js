@@ -206,7 +206,8 @@ const Core = (() => {
      action: SWAP_CARDS {handId, openId} · READY_SWAP · READY_AUTO (bot assumiu)
              · UNREADY_RETURN (a pessoa voltou ainda na preparação: pode trocar de novo)
              PICKUP_PILE · PLAY_BLIND {cardId} · PLAY_CARDS {handIds, openIds}
-             PASS_TURN (modo Escalada: só na jogada extra do Eco, que é opcional)
+             PASS_TURN (em toda vez extra: depois do 2, da queima que dá outra jogada, do Eco, do Revide…;
+                        regra "sempre há escolha", 2026-12-06: jogar de novo nunca é obrigatório)
      Devolve { ok, events }. Ação inválida para o momento: ok=false, mesa intacta. */
   function apply(S, playerId, action) {
     const E = [];
@@ -257,10 +258,12 @@ const Core = (() => {
 
     if (S.phase !== 'PLAY' || pIdx !== S.turnIdx) return { ok: false, events: E };
 
-    // Passar a vez: só quando um gancho deixa (Eco: a jogada extra é opcional). Encerra a vez
-    // sem recolher; o monte fica como está para o próximo (a jogada livre não passa adiante)
+    // Passar a vez: em toda vez extra (S.vezExtra: o 2, a queima com "joga de novo", o Eco, o
+    // Revide) ou quando um gancho deixa. Encerra a vez sem recolher; o monte fica como está para o
+    // próximo (a jogada livre não passa adiante). Regra "sempre há escolha" (2026-12-06).
     if (t === 'PASS_TURN') {
-      if (!H.podePassar(S, player)) return { ok: false, events: E };
+      if (S.vezExtra !== player.id && !H.podePassar(S, player)) return { ok: false, events: E };
+      H.aoPassar(S, player); // quem dava a vez extra não gasta o uso (Revide)
       E.push({ type: 'turnLog', entry: { player: player.name, persona: player.persona || 'human', action: 'PASS_TURN', discardTopBefore: topLabel(S), discardCountBefore: S.discard.length } });
       S.freePlayAfter2 = false;
       S.bannerText = `${player.name} passou a vez.`;
@@ -297,6 +300,7 @@ const Core = (() => {
       const revide = H.revide(S, player, E); // quem recolheu joga em seguida (Revide)
       if (revide) S.bannerText += ` ${player.name} revida e joga em seguida!`;
       advance(S, E, revide, fx);
+      if (revide && S.phase === 'PLAY' && S.players[S.turnIdx] === player) S.vezExtra = player.id; // pode passar
       return { ok: true, events: E };
     }
 
@@ -307,7 +311,7 @@ const Core = (() => {
       const chosen = player.closed.splice(cIdx, 1)[0];
       if (RulesEngine.isCardPlayable(S, chosen)) {
         playCards(S, E, player, [chosen], 'BLIND_SUCCESS', [], []);
-      } else if (H.fechadaInvalida(S, E, player, chosen, cIdx, M)) {
+      } else if (H.fechadaInvalida(S, E, player, chosen, cIdx, M, action)) {
         // resolvida por um gancho (Eco: vai para a mão; Rede de Segurança: volta para a mesa)
       } else {
         const topBefore = topLabel(S);
@@ -334,6 +338,7 @@ const Core = (() => {
         const revide = H.revide(S, player, E); // quem recolheu joga em seguida (Revide)
         if (revide) S.bannerText += ` ${player.name} revida e joga em seguida!`;
         advance(S, E, revide, fx);
+        if (revide && S.phase === 'PLAY' && S.players[S.turnIdx] === player) S.vezExtra = player.id; // pode passar
       }
       return { ok: true, events: E };
     }
@@ -360,7 +365,7 @@ const Core = (() => {
       const openBefore = player.open.map(label);
       player.hand = player.hand.filter(c => !handIds.includes(c.id));
       player.open = player.open.filter(c => !openIds.includes(c.id));
-      playCards(S, E, player, allChosen, 'PLAY_CARDS', handBefore, openBefore);
+      playCards(S, E, player, allChosen, 'PLAY_CARDS', handBefore, openBefore, Array.isArray(action.guardar) ? action.guardar : null);
       return { ok: true, events: E };
     }
 
@@ -416,14 +421,15 @@ const Core = (() => {
     return got;
   }
 
-  function playCards(S, E, player, cardsPlayed, sourceAction, handBefore, openBefore) {
+  // guardar: ids dos poderes de uso limitado que a pessoa escolheu NÃO usar nesta jogada (Nove Ardente…)
+  function playCards(S, E, player, cardsPlayed, sourceAction, handBefore, openBefore, guardar = null) {
     const r = S.rules;
     const H = ganchosDe(S);
     S.openingVal = null; // o lance de abertura já foi feito
     S.openingLabel = null;
     const sample = cardsPlayed[0];
     const countPlayed = cardsPlayed.length;
-    const ctx = { count: countPlayed, maoAntes: handBefore.length }; // para os ganchos da jogada
+    const ctx = { count: countPlayed, maoAntes: handBefore.length, guardar }; // para os ganchos da jogada
 
     E.push({ type: 'turnLog', entry: {
       player: player.name,
@@ -561,8 +567,12 @@ const Core = (() => {
     if (player.escaped) playAgain = false;
     H.aposJogada(S, player, sample, burned, playAgain, E, ctx); // Ponta de Faca, Gelo Fino, Rasteira
     advance(S, E, playAgain, fx);
-    // Eco: a vez extra é opcional (PASS_TURN); vale até a próxima ação
-    if (ecoDisparou && S.phase === 'PLAY' && S.players[S.turnIdx] === player) S.ecoPendente = player.id;
+    // Toda vez extra é opcional (PASS_TURN); vale até a próxima ação. O Eco guarda a sua marca
+    // também (a fechada desconhecida que não serve vai para a mão, sem recolher)
+    if (playAgain && S.phase === 'PLAY' && S.players[S.turnIdx] === player) {
+      S.vezExtra = player.id;
+      if (ecoDisparou) S.ecoPendente = player.id;
+    }
   }
 
   function rotateHands(S, steps) {
@@ -620,6 +630,7 @@ const Core = (() => {
   function advance(S, E, samePlayerAgain, fx) {
     const H = ganchosDe(S);
     if (S.ecoPendente) delete S.ecoPendente; // a vez opcional (Eco) acaba com qualquer ação
+    if (S.vezExtra) delete S.vezExtra;       // e toda vez extra também
     if (!samePlayerAgain) {
       H.aoFimDaVez(S, S.players[S.turnIdx], E); // a vez dessa pessoa acabou (estados)
       S.turnIdx = RulesEngine.getNextActivePlayerIndex(S, S.turnIdx);
@@ -658,6 +669,7 @@ const Core = (() => {
       constraint7: S.constraint7,
       freePlayAfterJoker: S.freePlayAfterJoker,
       freePlayAfter2: S.freePlayAfter2,
+      ...(S.vezExtra ? { vezExtra: S.vezExtra } : {}),
       openingVal: S.openingVal == null ? null : S.openingVal,
       openingLabel: S.openingLabel || null,
       escapeOrder: (S.escapeOrder || []).slice(),

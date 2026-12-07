@@ -51,7 +51,8 @@ const Mods = {
   textoAposRecolher: textos.textoAposRecolher, nomeValor: textos.nomeValor, nomeCarta: textos.nomeCarta, DICAS: textos.DICAS,
   // tela da mesa: botões de quem recolhe e do menu ⋯ (cada poder põe o seu)
   opcoesRecolher: efeitos.opcoesRecolher, opcoesFechada: efeitos.opcoesFechada,
-  completarFechada: efeitos.completarFechada, pedidosNoMenu: efeitos.pedidosNoMenu,
+  completarFechada: efeitos.completarFechada, naoUsarNaFechada: efeitos.naoUsarNaFechada, perguntasNaJogada: efeitos.perguntasNaJogada,
+  pedidosNoMenu: efeitos.pedidosNoMenu,
   botoesNaVez: efeitos.botoesNaVez, cartasMostradas: efeitos.cartasMostradas, mesaCedo: efeitos.mesaCedo,
   // árvores da build: naipes, afinidade e pré-requisitos (tela das árvores e ofertas)
   NAIPES: arvores.NAIPES, contarNaipes: arvores.contarNaipes, nivelAfinidade: arvores.nivelAfinidade,

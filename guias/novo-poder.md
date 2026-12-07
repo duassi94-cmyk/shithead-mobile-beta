@@ -18,8 +18,10 @@
      continua, ponha `{ type: 'turnAdvanced', fx: null }` nos eventos (a tela redesenha e chama o bot). A IA usa
      `iaPreparacao`, `iaAntesDeJogar` ou `iaSemJogada`, e o replay grava os campos da ação sozinho;
    - **escolha sem segredo** (qual carta queimar ou dar): automática, as mais baixas (`queimarDaMao` em `jogador.js`), sem perguntar;
-   - **sempre há escolha** (regra do Eduardo, 2026-12-06; spec 1.1): um poder com uso limitado nunca gasta o uso sozinho (a pessoa decide
-     usar: botão, pedido no menu ⋯ ou opção no recolher), e todo "joga de novo" deixa passar a vez (`podePassar`, como o Eco);
+   - **sempre há escolha** (regra do Eduardo, 2026-12-06; spec 1.1): um poder com uso limitado nunca gasta o uso sozinho. A pessoa decide
+     usar por um botão, um pedido no menu ⋯, uma opção no recolher ou na fechada, ou uma pergunta na jogada (momento `perguntasNaJogada`;
+     a resposta "guardar" chega em `ctx.guardar`, como no Nove Ardente). Todo "joga de novo" já deixa passar a vez (o motor marca
+     `S.vezExtra`); quem dá a vez extra e gasta um uso só gasta se ela não for passada (momentos `aoFimDaVez` e `aoPassar`, como no Revide);
    - o aviso para a tela (animação): um evento `efeito` (ajudante `efeito(E, player, id)` de `jogador.js`). Se o poder queima
      cartas, diga de onde: `{ cards, queima: 'monte' }` ou `{ card, queima: 'mao' }`.
    - Poder com limite por partida: `LIMITE_USOS` em `jogador.js` (o +1 uso do Catalisador e da afinidade de ♠ e a aba Poderes já seguem sozinhos).

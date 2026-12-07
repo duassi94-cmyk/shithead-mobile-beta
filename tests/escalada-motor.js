@@ -1018,12 +1018,127 @@ window.EscaladaMotor = (() => {
     }
   }
 
+  /* ---- Sempre há escolha (2026-12-06): toda vez extra deixa passar, e poder de uso limitado
+     só é gasto quando a pessoa escolhe usar ---------------------------------------------------- */
+  function casosEscolha() {
+    const jogar = (S, id, cs, extra = {}) => Core.apply(S, id, { type: 'PLAY_CARDS', handIds: cs.map(c => c.id), openIds: [], ...extra });
+    const comMods = (mods) => ({ jogadores: { eu: { mods } } });
+    const prox = (S) => S.players[S.turnIdx].id;
+    // Mesa comum (sem Escalada): o 2 dá outra jogada, que pode ser passada
+    {
+      const S = mesa({ jogadores: {} });
+      delete S.escalada;
+      const eu = P(S, 'eu');
+      ok(!Core.apply(S, 'eu', { type: 'PASS_TURN' }).ok, 'Mesa comum: fora de uma vez extra, passar é recusado');
+      const dois = carta(15); eu.hand = [dois, carta(6), carta(8)]; S.discard = cartas(9);
+      jogar(S, 'eu', [dois]);
+      ok(S.vezExtra === 'eu' && prox(S) === 'eu', 'Mesa comum: depois do 2, a vez extra é sua (e opcional)');
+      const r = Core.apply(S, 'eu', { type: 'PASS_TURN' });
+      ok(r.ok && prox(S) === 'b1' && !S.vezExtra && !S.freePlayAfter2, 'Mesa comum: depois do 2, dá para passar a vez');
+      ok(RulesEngine.isCardPlayable(S, carta(3)), 'Mesa comum: depois de passar sobre o 2, o próximo joga qualquer carta');
+    }
+    // Mesa comum: o 10 com "joga de novo" também pode ser passado; com "próximo", não há vez extra
+    {
+      const S = mesa({ jogadores: {}, rules: { ...CASA, after10: 'again' } });
+      delete S.escalada;
+      const eu = P(S, 'eu');
+      const dez = carta(10); eu.hand = [dez, carta(6)]; S.discard = cartas(9);
+      jogar(S, 'eu', [dez]);
+      ok(S.vezExtra === 'eu' && Core.apply(S, 'eu', { type: 'PASS_TURN' }).ok && prox(S) === 'b1', 'Mesa comum: o 10 com "joga de novo" pode ser passado');
+      const N = mesa({ jogadores: {}, rules: { ...CASA, after10: 'next' } });
+      delete N.escalada;
+      const d2 = carta(10); P(N, 'eu').hand = [d2, carta(6)]; N.discard = cartas(9);
+      jogar(N, 'eu', [d2]);
+      ok(!N.vezExtra && prox(N) === 'b1', 'Mesa comum: o 10 com "próximo" não dá vez extra');
+    }
+    // Uma jogada normal (sem jogar de novo) não abre a vez extra
+    {
+      const S = mesa({ jogadores: {} });
+      const c = carta(6); P(S, 'eu').hand = [c, carta(8)]; S.discard = cartas(4);
+      jogar(S, 'eu', [c]);
+      ok(!S.vezExtra && !Core.apply(S, 'b1', { type: 'PASS_TURN' }).ok, 'Jogada normal: o próximo não pode passar');
+    }
+    // Queima com "joga de novo" (Nove Ardente III, sem limite): a vez extra pode ser passada
+    {
+      const S = mesa(comMods({ nove_ardente: 3 }));
+      const nove = carta(9); P(S, 'eu').hand = [nove, carta(6)]; S.discard = cartas(4);
+      jogar(S, 'eu', [nove]);
+      ok(S.discard.length === 0 && S.vezExtra === 'eu' && Core.apply(S, 'eu', { type: 'PASS_TURN' }).ok, 'Queima com "joga de novo": dá para passar');
+    }
+    // Nove Ardente I: usar é escolha (guardar não queima e não gasta)
+    {
+      const S = mesa(comMods({ nove_ardente: 1 }));
+      const eu = P(S, 'eu');
+      ok(Mods.perguntasNaJogada(S, eu, [carta(9)], true).length === 1, 'Nove Ardente I: jogar um 9 pergunta se usa');
+      ok(!Mods.perguntasNaJogada(S, eu, [carta(8)], true).length, 'Nove Ardente: outra carta não pergunta');
+      const n1 = carta(9); eu.hand = [n1, carta(6), carta(12)]; S.discard = cartas(4);
+      jogar(S, 'eu', [n1], { guardar: ['nove_ardente'] });
+      ok(S.discard.length === 2 && Mods.podeUsar(eu, 'nove_ardente') && prox(S) === 'b1', 'Nove Ardente I: guardar joga o 9 sem queimar e sem gastar o uso');
+      vez(S, 'eu');
+      const n2 = carta(9); eu.hand.push(n2); S.discard = cartas(4);
+      jogar(S, 'eu', [n2]);
+      ok(S.discard.length === 0 && !Mods.podeUsar(eu, 'nove_ardente'), 'Nove Ardente I: usar queima e gasta o uso');
+      ok(!Mods.perguntasNaJogada(S, eu, [carta(9)], true).length, 'Nove Ardente: sem uso sobrando, não pergunta');
+      const S3 = mesa(comMods({ nove_ardente: 3 }));
+      ok(!Mods.perguntasNaJogada(S3, P(S3, 'eu'), [carta(9)], true).length, 'Nove Ardente III (sem limite): não pergunta');
+    }
+    // Mão Enxuta I: a jogada que esvazia a mão pergunta; guardar não queima
+    {
+      const S = mesa(comMods({ mao_enxuta: 1 }));
+      const eu = P(S, 'eu');
+      const c = carta(6); eu.hand = [c]; S.discard = cartas(4);
+      ok(Mods.perguntasNaJogada(S, eu, [c], true).length === 1 && !Mods.perguntasNaJogada(S, eu, [c], false).length, 'Mão Enxuta I: esvaziar a mão pergunta se usa (só cartas da mão)');
+      jogar(S, 'eu', [c], { guardar: ['mao_enxuta'] });
+      ok(S.discard.length === 2 && Mods.podeUsar(eu, 'mao_enxuta'), 'Mão Enxuta I: guardar não queima e não gasta o uso');
+    }
+    // Rede de Segurança: escolhida antes de virar; "não usar" recolhe e guarda o uso
+    {
+      const S = mesa(comMods({ rede_de_seguranca: 1 }));
+      const eu = P(S, 'eu');
+      S.deck = []; eu.hand = []; eu.open = []; eu.closed = cartas(4, 5, 13);
+      S.discard = cartas(12);
+      const alvo = eu.closed[0];
+      const ops = Mods.opcoesFechada(S, eu, alvo);
+      ok(ops.length && /Rede de Segurança/.test(ops[0].txt) && !ops[0].acao.semRede, 'Rede: a 1ª opção da fechada é usar a Rede', ops.map(o => o.txt));
+      ok(Mods.naoUsarNaFechada(S, eu, alvo).acao.semRede === true, 'Rede: "Não usar" pede para recolher sem a Rede');
+      Core.apply(S, 'eu', { type: 'PLAY_BLIND', cardId: alvo.id, semRede: true });
+      ok(eu.hand.length === 2 && Mods.podeUsar(eu, 'rede_de_seguranca'), 'Rede: sem a Rede, a pessoa recolhe e o uso fica guardado');
+      ok(!Mods.opcoesFechada(S, eu, { espiada: true }).some(o => /Rede/.test(o.txt)), 'Rede: fechada já conhecida não oferece a Rede');
+    }
+    // Revide: a vez extra pode ser passada, e passar não gasta o uso
+    {
+      const S = mesa(comMods({ revide: 1 }));
+      const eu = P(S, 'eu');
+      eu.hand = cartas(4, 5); S.discard = cartas(14);
+      Core.apply(S, 'eu', { type: 'PICKUP_PILE' });
+      ok(S.vezExtra === 'eu' && prox(S) === 'eu', 'Revide: depois de recolher, a vez extra é sua (e opcional)');
+      Core.apply(S, 'eu', { type: 'PASS_TURN' });
+      ok(prox(S) === 'b1' && Mods.podeUsar(eu, 'revide'), 'Revide: passar a vez não gasta o uso');
+      vez(S, 'eu'); S.discard = cartas(14);
+      Core.apply(S, 'eu', { type: 'PICKUP_PILE' });
+      const c = eu.hand.find(x => x.val === 4);
+      jogar(S, 'eu', [c]);
+      ok(!Mods.podeUsar(eu, 'revide'), 'Revide: jogar na vez extra gasta o uso');
+    }
+    // A IA continua jogando na vez extra (não passa à toa)
+    {
+      const S = mesa({ jogadores: {} });
+      vez(S, 'b1');
+      const b = P(S, 'b1');
+      const dois = carta(15); b.hand = [dois, carta(6), carta(8)]; S.discard = cartas(9);
+      jogar(S, 'b1', [dois]);
+      const a = AIEngine.decideTurnAction(S, S.turnIdx);
+      ok(a && a.type === 'PLAY_CARDS', 'IA: depois do 2, o bot joga de novo', a);
+    }
+  }
+
   function run() {
     falhas = [];
     passou = 0;
     try { casos(); } catch (e) { falhas.push('erro: ' + (e && e.stack || e)); }
     try { casosA2(); } catch (e) { falhas.push('erro A2: ' + (e && e.stack || e)); }
     try { casosA3(); } catch (e) { falhas.push('erro A3: ' + (e && e.stack || e)); }
+    try { casosEscolha(); } catch (e) { falhas.push('erro escolha: ' + (e && e.stack || e)); }
     return { ok: falhas.length === 0, passou, falhas };
   }
 

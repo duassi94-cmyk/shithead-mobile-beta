@@ -541,8 +541,9 @@
         }
         const busy = isMyTurn && !!guestBusyText();
         btnPlay.disabled = !isMyTurn || busy;
-        // Eco (Escalada): a jogada extra é opcional; sem carta escolhida, o botão passa a vez
-        const podePassar = isMyTurn && G.ecoPendente === me.id && totalSel === 0;
+        // Toda vez extra (o 2, a queima que dá outra jogada, o Eco, o Revide) é opcional: sem carta
+        // escolhida, o botão passa a vez (regra "sempre há escolha", 2026-12-06)
+        const podePassar = isMyTurn && G.vezExtra === me.id && totalSel === 0;
         btnPlay.dataset.passar = podePassar ? '1' : '';
         btnPlay.textContent = pendingSend && isMyTurn ? 'Enviando...' : (podePassar ? 'Passar a vez' : totalSel > 0 ? `Jogar (${totalSel})` : 'Jogar');
 

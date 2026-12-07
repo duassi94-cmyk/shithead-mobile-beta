@@ -114,7 +114,7 @@ flowchart TD
   SW -- não --> V{"PLAY e é a vez?"}
   V -- não --> NO["{ ok: false }"]
   V -- sim --> T{"tipo"}
-  T -- PASS_TURN --> PT["H.podePassar → advance"]
+  T -- PASS_TURN --> PT["vez extra (S.vezExtra) ou H.podePassar → H.aoPassar → advance"]
   T -- PICKUP_PILE --> PK["H.recolherEspecial? senão H.planoRecolher<br/>collectPile (H.recolher, H.aoRecolher)<br/>H.textoAposRecolher · fugasAposRecolher · H.revide"]
   T -- PLAY_BLIND --> PB{"a fechada serve?"}
   PB -- sim --> PC
@@ -148,7 +148,8 @@ esta tabela, os comentários e que não sobrou `Mods.`/`.escalada` no motor, nas
 | `acaoDoPoder` | `apply` (antes de tudo) | ação própria de um poder: SWAP_CLOSED (Troca Ousada), THIEF_SWAP (Mão do Ladrão), ATALHO_COMPRAR (Atalho) | `null` |
 | `mesaCedo` | `apply` PLAY_CARDS | Atalho: abertas com baralho, com a mão vazia | `false` |
 | `adiarCompra` | `playCards`, `refillAtTurnStart` | Atalho: não completa a mão sozinho | `false` |
-| `podePassar` | `apply` PASS_TURN | vez extra do Eco | `false` |
+| `podePassar` | `apply` PASS_TURN | fora de uma vez extra: a do Eco (toda vez extra já deixa passar: `S.vezExtra`, no motor) | `false` |
+| `aoPassar` | `apply` PASS_TURN | o Revide não gasta o uso quando a vez extra é passada | nada |
 | `recolherEspecial` | `apply` PICKUP_PILE | Escudo de Monte, Reflexo | `null` |
 | `planoRecolher` | `apply` recolher/fechada | Seguro, Escudo, Herança | `null` |
 | `recolher` | `collectPile` | recolhe seguindo o plano | `null` (recolhe tudo) |
@@ -156,7 +157,7 @@ esta tabela, os comentários e que não sobrou `Mods.`/`.escalada` no motor, nas
 | `textoAposRecolher` | `apply` | texto da faixa | `''` |
 | `revide` | `apply` | Revide: joga em seguida | `false` |
 | `recolherPodeEsvaziar` | `fugasAposRecolher` | `true` | `false` |
-| `fechadaInvalida` | `apply` PLAY_BLIND | Eco (vai para a mão), Rede de Segurança | `false` |
+| `fechadaInvalida` | `apply` PLAY_BLIND | Eco (vai para a mão), Rede de Segurança (se a jogada não pediu `semRede`) | `false` |
 | `validarJogada` | `apply` PLAY_CARDS | espiada não entra; Gelado: 1 carta | `true` |
 | `usarCoroa` | `apply` PLAY_CARDS | Coroa Gelada | `false` (recusa) |
 | `dezSemPoder` | `playCards`, regras, IA, ícone da carta | O Coveiro | `false` |

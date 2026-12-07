@@ -212,6 +212,13 @@ const BOTOES = {
   usarEscudo: (cartas, sobram) => `Usar o Escudo: queimar ${valoresDoEscudo(cartas)} (fica ${sobram})`,
   usarSeguro: (n) => `Usar o Seguro: levar só ${Math.ceil(n / 2)} de cima`,
   usarOsDois: 'Usar os dois',
+  // A Rede de Segurança (escolhida antes de virar, como o Escudo e o Seguro)
+  usarRede: (resta) => `Usar a Rede de Segurança: a carta volta (${resta === 1 ? 'último uso' : `restam ${resta}`})`,
+  semRede: 'Não usar: recolher tudo',
+  // Poder de uso limitado que esta jogada dispararia (regra "sempre há escolha"): usar ou guardar
+  perguntaUso: (nome) => `Usar ${nome} nesta jogada?`,
+  usarPoder: (nome, resta) => `Usar ${nome} (${resta === 1 ? 'último uso' : `restam ${resta}`})`,
+  guardarPoder: 'Guardar para depois',
   // Na sua vez ou na preparação (ações próprias de um poder: o botão e os passos de escolha)
   atalhoComprar: 'Comprar',
   maoDoLadrao: 'Mão do Ladrão',

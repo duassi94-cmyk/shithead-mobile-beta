@@ -56,7 +56,7 @@ A história completa de cada uma está no diário (`docs/escalada-diario.md`, pr
 
 | Mudou... | Rode |
 |---|---|
-| regra, motor, IA, poderes, run | `sh tests/node/tudo.sh` (as impressões digitais `7fb4c4aa` do motor e `6b20528c` da run só mudam se a regra mudou de propósito) |
+| regra, motor, IA, poderes, run | `sh tests/node/tudo.sh` (as impressões digitais `76a7c7c2` do motor (desde 2026-12-06, "sempre há escolha"; antes `7fb4c4aa`) e `6b20528c` da run só mudam se a regra mudou de propósito) |
 | sessão, rede, fluxo de tela | `sh tests/node/tudo.sh` (cenários na bancada) |
 | desenho, layout, toque, CSS | o painel `tests/cenas.html` (Chrome, 7 tamanhos) **e** `sh tests/ferramentas/webkit/webkit-cenas.sh` (Safari) |
 | som | `tests/node/audio.mjs` e a cena `som-volume` (no aparelho, quando possível) |

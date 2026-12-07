@@ -47,9 +47,9 @@ window.Replay = (() => {
   function toAction(type, d) {
     d = d || {};
     switch (type) {
-      case 'PLAY_CARDS': return { type, handIds: d.h || [], openIds: d.o || [] };
+      case 'PLAY_CARDS': return { type, handIds: d.h || [], openIds: d.o || [], ...(d.a || {}) };
       case 'SWAP_CARDS': return { type, handId: d.h, openId: d.o };
-      case 'PLAY_BLIND': return { type, cardId: d.c };
+      case 'PLAY_BLIND': return { type, cardId: d.c, ...(d.a || {}) };
       default: return { type, ...(d.a || {}) }; // recolher com opções e ações dos poderes da Escalada
     }
   }

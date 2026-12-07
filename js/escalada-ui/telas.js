@@ -12,7 +12,7 @@
   const { MODO, ROMANO, limpo, el, anexar, icone, botao, maiuscula, itemDaBuild } = window.EscUI;
   const { conviteInicio, abrirArvores, fecharArvores } = window.EscUI;
   const { blocoPortas, proximaMesa } = window.EscUI;
-  const { listaPoderes, renderPoderes, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, virarFechada, opcoesJogada, desarmarPedidos } = window.EscUI;
+  const { listaPoderes, renderPoderes, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, virarFechada, perguntarNaJogada, opcoesJogada, desarmarPedidos } = window.EscUI;
   const NOME_RARIDADE = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', mitico: 'Mítico', lendario: 'Lendário', duo: 'Duo' };
   const NOME_NAIPE = { '♠': 'Espadas', '♥': 'Copas', '♦': 'Ouros', '♣': 'Paus' };
   const disponivel = () => AppConfig.ENV !== 'prod';
@@ -375,7 +375,7 @@
   // API que o jogo (js/jogo/) usa. A aba Poderes e as peças da mesa recebem a run daqui.
   window.EscaladaTela = {
     render, jogar, textoFim, botaoFim, continuar, aoSairDaMesa, estadosDoAssento, limparMeusEstados,
-    aoPegarMonte, virarFechada, opcoesJogada,
+    aoPegarMonte, virarFechada, perguntarNaJogada, opcoesJogada,
     aposDesenhar: (G, me) => aposDesenhar(G, me, runAtual()),
     renderPoderes: (alvo) => renderPoderes(alvo, runAtual())
   };

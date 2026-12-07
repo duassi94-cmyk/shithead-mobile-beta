@@ -71,7 +71,7 @@
       const p = G.players[G.turnIdx];
       if (!p || p.type !== 'human' || turnClockKey !== `PLAY|${G.turnCounter || 0}|${G.turnIdx}`) return;
       let action = null;
-      if (G.ecoPendente === p.id) action = { type: 'PASS_TURN' }; // Eco: a vez extra é opcional
+      if (G.vezExtra === p.id) action = { type: 'PASS_TURN' }; // toda vez extra é opcional: o tempo acabou, passa
       if (!action && how === 'pickup' && G.discard.length > 0 && RulesEngine.canPlayerPickupPile(G, p).allowed) action = { type: 'PICKUP_PILE' };
       if (!action) action = AIEngine.decideTurnAction(G, G.turnIdx);
       if (action) executePlayerAction(p.id, { ...action, byTimer: true });
@@ -185,10 +185,13 @@
     let matchStartedAt = 0;
     let matchActionCount = 0;
     function compactAction(a) {
+      // os campos a mais de uma jogada (Coroa, guardar um poder, opções da fechada) vão em "a"
+      const resto = (a, fora) => { const o = {}; Object.keys(a).forEach(k => { if (!fora.includes(k)) o[k] = a[k]; }); return Object.keys(o).length ? { a: o } : {}; };
+      const FORA = ['type', 'fromRect', 'tc', 'byTimer'];
       switch (a.type) {
-        case 'PLAY_CARDS': return { h: a.handIds || [], o: a.openIds || [] };
+        case 'PLAY_CARDS': return { h: a.handIds || [], o: a.openIds || [], ...resto(a, [...FORA, 'handIds', 'openIds']) };
         case 'SWAP_CARDS': return { h: a.handId, o: a.openId };
-        case 'PLAY_BLIND': return { c: a.cardId };
+        case 'PLAY_BLIND': return { c: a.cardId, ...resto(a, [...FORA, 'cardId']) };
         case 'SPEED_WIN': return { i: a.idx };
         default: { // as demais (recolher com opções, ações dos poderes da Escalada): os campos da ação
           const { type, fromRect, tc, byTimer, ...campos } = a;
@@ -478,7 +481,10 @@
       }
 
       const extra = G.escalada && window.EscaladaTela ? EscaladaTela.opcoesJogada() : {}; // Coroa Gelada armada
-      sendOrExecuteAction({ type: 'PLAY_CARDS', handIds, openIds, fromRect, ...extra });
+      const enviar = (mais = {}) => sendOrExecuteAction({ type: 'PLAY_CARDS', handIds, openIds, fromRect, ...extra, ...mais });
+      // Escalada: poder de uso limitado que esta jogada dispararia (Nove Ardente…): a pessoa escolhe usar ou guardar
+      if (G.escalada && window.EscaladaTela && EscaladaTela.perguntarNaJogada(me, allChosen, handChosen.length > 0, enviar)) return true;
+      enviar();
       return true;
     }
 

@@ -37,7 +37,9 @@ const MOMENTOS = Object.freeze({
   adiarCompra: 'algum',      // (state, player) → true = não completa a mão agora (Atalho: joga a mesa antes de comprar)
   acao: 'algum',             // (state, player, action, E, M) → resultado { ok, events } de uma ação própria do poder, ou null (não é dele)
   perdeAVez: 'algum',        // (state, player) → true = quem recebe a vez a perde (Pagar em Dobro)
-  aoFimDaVez: 'todos',       // (state, player, E): a vez desta pessoa acabou (ou ela a perdeu): a contagem da intenção das elites
+  aoFimDaVez: 'todos',       // (state, player, E): a vez desta pessoa acabou (ou ela a perdeu): a contagem da intenção das elites; o Revide gasta o uso
+  aoPassar: 'todos',         // (state, player): a pessoa passou a vez extra (o Revide não gasta o uso)
+  perguntasNaJogada: 'lista', // (state, player, cartas, daMao) → [{ id, titulo, usar, guardar }]: poder de uso limitado que esta jogada dispararia; a tela pergunta, e "guardar" vai em action.guardar
   usarCoroa: 'algum',        // (state, player) → true = o pedido da jogada foi aceito
   dezSemPoder: 'algum',      // (state, player) → true = o 10 desta pessoa não queima
   // Recolher e carta fechada
@@ -45,7 +47,7 @@ const MOMENTOS = Object.freeze({
   aoRecolher: 'todos',       // (state, player, count, E, marcas): marcas = { rasteira, xeque, topoDe, vulneravel, maoAntes } (da jogada anterior e de antes de recolher; maoAntes: ids)
   aoUsarEscudo: 'todos',     // (state, player, E): gastou um escudo
   jogaAposRecolher: 'algum', // (state, player, E) → true = quem recolheu joga em seguida (Revide)
-  fechadaInvalida: 'algum',  // (state, E, player, chosen, cIdx, M) → true = resolveu
+  fechadaInvalida: 'algum',  // (state, E, player, chosen, cIdx, M, action) → true = resolveu (action.semRede: não usar a Rede)
   // IA (a preferência do bot pelo poder fica junto do poder)
   queimaComoDez: 'algum',    // (p, card) → true = esta carta queima como um 10 nas mãos dela (IA e ícone da carta)
   iaEco: 'algum',            // (bot, topo, sample) → true = cobrir o topo dá a vez extra
