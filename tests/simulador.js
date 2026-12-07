@@ -21,13 +21,14 @@ const CASA = Object.freeze({ decks: 1, jokers: 1, p2: true, draw2: 1, p7: true, 
 /* Uma partida só de bots, do jeito que o jogo faz: distribuir, trocas da IA, começar, empate
    de velocidade e jogadas até o fim (ou o limite). Uma jogada recusada conta e a partida segue;
    sem jogada nenhuma, para. */
-function jogarSoBots(config, limite = 4000) {
+function jogarSoBots(config, limite = 4000, antesDaVez = null) {
   const S = Core.deal(config).state;
   S.players.forEach((p, i) => AIEngine.performInitialSwap(S, i));
   Core.startIfReady(S);
   let g = 0; while (S.phase === 'SPEED_TIE' && g++ < 10) Core.speedWin(S, S.tieContext.candidates[0]);
   let acoes = 0, recusas = 0;
   while (S.phase === 'PLAY' && acoes < limite) {
+    if (antesDaVez) antesDaVez(S); // o bot construtor usa os truques dele (não gasta a vez)
     const ac = AIEngine.decideTurnAction(S, S.turnIdx);
     if (!ac) break;
     if (!Core.apply(S, S.players[S.turnIdx].id, ac).ok) recusas++;
@@ -51,15 +52,59 @@ const ESCOLHAS = {
   primeira: (opcoes) => (opcoes.length ? 0 : null)
 };
 
+/* As portas (Modo II): Fôlego se faltar vida; senão o naipe favorito do Apostador; depois o
+   Cálice; depois outro naipe; a Elite só com as vidas cheias (e por último). */
+function escolherPortaBot(r) {
+  const ops = r.portas.opcoes;
+  const favorito = r.apostador ? Mods.porId(r.apostador).naipe : null;
+  const nota = (p) => {
+    if (p.tipo === 'folego') return 5;
+    if (p.tipo === 'naipe') return p.naipe === favorito ? 4 : 2;
+    if (p.tipo === 'calice') return 3;
+    if (p.tipo === 'elite') return r.vidas >= r.vidasMax ? 1 : -1;
+    return 0;
+  };
+  let melhor = 0;
+  ops.forEach((p, i) => { if (nota(p) > nota(ops[melhor])) melhor = i; });
+  return melhor;
+}
+
+/* Os truques: antes de cada vez de "você" (bot construtor), usa o que a regra mandar.
+     Fósforo: com o monte grande (8 cartas ou mais)
+     Lixa: com 4 cartas ou mais na mão, queima a menor que não seja especial (2, 10, Coringa)
+     Pinga, Jejum, Bola de Neve, Meia-volta (sem escolha): na 1ª vez dele
+     Espelhinho e Isca: sem uso.
+   Um truque que o motor recusa (ex.: sem próximo jogador) fica guardado. */
+const MONTE_GRANDE = 8, MAO_GRANDE = 4;
+const SEM_ESCOLHA = ['pinga', 'jejum', 'bola_de_neve', 'meia_volta'];
+function usarTruquesBot(euId) {
+  let primeira = true;
+  return (S) => {
+    const p = S.players[S.turnIdx];
+    if (p.id !== euId || !p.truques || !p.truques.length) return;
+    const usar = (acao) => p.truques.includes(acao.truque) && Core.apply(S, p.id, { type: 'USE_TRICK', ...acao }).ok;
+    if (primeira) SEM_ESCOLHA.forEach(id => usar({ truque: id }));
+    primeira = false;
+    if (S.discard.length >= MONTE_GRANDE) usar({ truque: 'fosforo' });
+    if (p.hand.length >= MAO_GRANDE && p.truques.includes('lixa')) {
+      const r = S.rules;
+      const especial = (c) => (c.isJoker && r.pjoker) || (c.val === 15 && r.p2) || (c.val === 10 && r.p10);
+      const menor = p.hand.filter(c => !c.isJoker && !especial(c)).sort((a, b) => a.val - b.val)[0];
+      if (menor) usar({ truque: 'lixa', cartaId: menor.id });
+    }
+  };
+}
+
 // Semente de cada run, a partir do número dela (a mesma lista no navegador e no Node)
 const sementeDaRun = (k) => { let h = (k * 2654435761) >>> 0; return Array.from({ length: 32 }, (_, i) => '0123456789abcdef'[((h = (Math.imul(h ^ (h >>> 15), 2246822519) + i) >>> 0) >>> 7) & 15]).join(''); };
 
 /* Runs inteiras. quais(k): quais das runs 0..runs-1 jogar (o Node reparte entre processos).
-   modo: o perfil da run (um modo ainda em construção também serve aqui, para testar o que já existe);
-   nas portas (Modo II), "você" escolhe sempre a 1ª mesa.
+   modo: o perfil da run (um modo ainda em construção também serve aqui, para testar o que já existe).
+   construtor: 'regra' (portas e truques pela regra acima) ou 'simples' (sempre a 1ª mesa, sem truques).
    Devolve os números crus (juntar() soma partes; resumir() faz as porcentagens). */
-function simularRuns({ runs = 64, limite = 30, persona = 'medium', escolha = 'valor', regras = CASA, quais = () => true, maxAcoes = 4000, modo = 'trilha' } = {}) {
+function simularRuns({ runs = 64, limite = 30, persona = 'medium', escolha = 'valor', regras = CASA, quais = () => true, maxAcoes = 4000, modo = 'trilha', construtor = 'regra' } = {}) {
   const escolher = ESCOLHAS[escolha];
+  const comRegra = construtor === 'regra';
   const res = { runs: 0, alcancada: [], porBoss: {}, porPartida: {}, erros: 0 };
   for (let k = 0; k < runs; k++) {
     if (!quais(k)) continue;
@@ -69,16 +114,16 @@ function simularRuns({ runs = 64, limite = 30, persona = 'medium', escolha = 'va
       : { ...Escalada.novaRun({ estilo: 'casa', regras, semente: sementeDaRun(k + 1001) }), modo };
     while (!r.fim && r.partida <= limite) {
       const m = Escalada.montarPartida(r, { euComoBot: true, personaEu: persona });
-      const p = jogarSoBots(m, maxAcoes);
+      const p = jogarSoBots(m, maxAcoes, comRegra ? usarTruquesBot('eu') : null);
       if (!p.fim || p.recusas) { res.erros++; break; }
       const N = r.partida;
-      r = Escalada.resultado(r, { escapeOrder: p.S.escapeOrder, loserId: p.S.loserId, limpa: !!(p.S.vitoriaLimpa && p.S.vitoriaLimpa.eu) });
+      r = Escalada.resultado(r, { escapeOrder: p.S.escapeOrder, loserId: p.S.loserId, limpa: !!(p.S.vitoriaLimpa && p.S.vitoriaLimpa.eu), truquesUsados: (p.S.players.find(x => x.id === 'eu').truquesUsados || []).slice() });
       const v = r.historico[r.historico.length - 1].venceu;
       (res.porPartida[N] = res.porPartida[N] || [0, 0])[0]++; if (v) res.porPartida[N][1]++;
       if (m.boss) { (res.porBoss[m.boss.id] = res.porBoss[m.boss.id] || [0, 0])[0]++; if (v) res.porBoss[m.boss.id][1]++; }
       if (r.oferta) r = Escalada.escolherMelhoria(r, escolher(r.oferta.opcoes));
       if (r.ofertaReliquias) r = Escalada.escolherReliquia(r, r.ofertaReliquias.opcoes.length ? 0 : null);
-      if (r.portas) r = Escalada.escolherPorta(r, 0);
+      if (r.portas) r = Escalada.escolherPorta(r, comRegra ? escolherPortaBot(r) : 0);
     }
     res.runs++;
     res.alcancada.push(r.fim ? r.partida : limite + 1);

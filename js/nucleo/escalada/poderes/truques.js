@@ -18,6 +18,10 @@ import { proximoDe } from './intencoes.js';
 const T_MIN_TRUQUE = 1, T_MAX_TRUQUE = 6;
 const naVez = (state, p) => state.phase === 'PLAY' && state.players[state.turnIdx] === p && !p.escaped;
 const tem = (p, id) => !!(p.truques && p.truques.includes(id));
+/* Antes do lance de abertura, quem abre tem de jogar a carta de abertura (openingVal): a Lixa
+   e a Isca, que tiram cartas da mão, esperam esse lance (senão a partida trava; como a Mão do
+   Ladrão). Achado com o bot construtor no simulador (B4, 2026-12-07). */
+const depoisDaAbertura = (state) => state.openingVal == null;
 
 /* Um truque: pode(state, p) → o botão aparece; passos(state, p) → os passos de escolha (ou nada);
    fazer(state, p, action, E) → true se agiu (false recusa a ação). */
@@ -65,9 +69,9 @@ const FOSFORO = criarTruque('fosforo', {
   }
 });
 
-// Lixa: queima 1 carta da sua mão (nunca a última: escapar fica para uma jogada)
+// Lixa: queima 1 carta da sua mão (nunca a última: escapar fica para uma jogada; só depois da abertura)
 const LIXA = criarTruque('lixa', {
-  pode: (state, p) => p.hand.length >= 2,
+  pode: (state, p) => p.hand.length >= 2 && depoisDaAbertura(state),
   passos: (state, p) => [{ titulo: BOTOES.lixaQual, opcoes: p.hand.map(c => ({ txt: nomeCarta(c), campos: { cartaId: c.id } })) }],
   fazer(state, p, action, E) {
     const i = p.hand.findIndex(c => c.id === action.cartaId);
@@ -118,9 +122,9 @@ const MEIA_VOLTA = criarTruque('meia_volta', {
   fazer(state) { state.direction *= -1; return true; }
 });
 
-// Isca: troca uma das suas abertas por uma carta da sua mão
+// Isca: troca uma das suas abertas por uma carta da sua mão (só depois da abertura)
 const ISCA = criarTruque('isca', {
-  pode: (state, p) => p.open.length > 0 && p.hand.length > 0,
+  pode: (state, p) => p.open.length > 0 && p.hand.length > 0 && depoisDaAbertura(state),
   passos: (state, p) => [
     { titulo: BOTOES.iscaAberta, opcoes: p.open.map(c => ({ txt: BOTOES.aberta(c), campos: { abertaId: c.id } })) },
     { titulo: BOTOES.iscaMao, opcoes: p.hand.map(c => ({ txt: nomeCarta(c), campos: { maoId: c.id } })) }

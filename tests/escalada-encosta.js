@@ -212,6 +212,14 @@ window.EscaladaEncosta = (() => {
       const { S: S2, eu: e2 } = mesaComTruques(['lixa']);
       e2.hand = cartas(4);
       ok(!Mods.botoesNaVez(S2, e2).some(x => x.id === 'lixa') && !usar(S2, 'lixa', { cartaId: e2.hand[0].id }).ok, 'Lixa: nunca a última carta da mão');
+      // Antes do lance de abertura, a Lixa e a Isca esperam (senão queimariam a carta de abertura e a partida travaria)
+      const { S: S3, eu: e3 } = mesaComTruques(['lixa', 'isca']);
+      e3.hand = cartas(3, 9, 13); e3.open = [carta(12)]; S3.openingVal = 3;
+      const bs = Mods.botoesNaVez(S3, e3).map(x => x.id);
+      ok(!bs.includes('lixa') && !bs.includes('isca') && !usar(S3, 'lixa', { cartaId: e3.hand[0].id }).ok && !usar(S3, 'isca', { abertaId: e3.open[0].id, maoId: e3.hand[0].id }).ok && e3.hand.length === 3,
+        'Lixa e Isca: só depois do lance de abertura');
+      S3.openingVal = null;
+      ok(Mods.botoesNaVez(S3, e3).some(x => x.id === 'lixa'), 'Lixa: depois da abertura, volta a aparecer');
     }
     {
       const { S, eu } = mesaComTruques(['espelhinho']);

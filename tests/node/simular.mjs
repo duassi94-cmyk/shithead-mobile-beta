@@ -1,5 +1,6 @@
 // node tests/node/simular.mjs [runs=64] [limite=30] [processos=núcleos da máquina]
 // Outro modo: SIM_MODO=encosta node tests/node/simular.mjs (vale também para um modo ainda em construção)
+// O construtor antigo (1ª mesa, sem truques): SIM_CONSTRUTOR=simples
 // Runs inteiras do modo Escalada jogadas só por bots, repartidas em processos. O simulador é um
 // só (tests/simulador.js, o mesmo do navegador): aqui só se reparte e se junta.
 // "Você" é um bot médio que escolhe as melhorias pela tabela de valor medido (V).
@@ -17,7 +18,7 @@ const Sim = await import(resolve(RAIZ, 'tests/simulador.js'));
 
 if (process.env.SIM_TRABALHO) { // processo filho: joga as runs k ≡ w (mod NP)
   const w = Number(process.env.SIM_TRABALHO);
-  process.send(Sim.simularRuns({ runs: NR, limite: CAP, quais: (k) => k % NP === w, modo: process.env.SIM_MODO || 'trilha' }));
+  process.send(Sim.simularRuns({ runs: NR, limite: CAP, quais: (k) => k % NP === w, modo: process.env.SIM_MODO || 'trilha', construtor: process.env.SIM_CONSTRUTOR || 'regra' }));
 } else { // processo principal: reparte e junta
   const eu = fileURLToPath(import.meta.url);
   const partes = await Promise.all(Array.from({ length: NP }, (_, w) => new Promise((ok, erro) => {
