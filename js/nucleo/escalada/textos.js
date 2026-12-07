@@ -189,6 +189,12 @@ function textoAposRecolher(state, player, E) {
    Quem monta cada botão é o dono do efeito (o poder em poderes/, o mecanismo em recolher.js);
    aqui fica só a frase. */
 const nomeValor = (v) => ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A', 15: '2' }[v] || String(v));
+// Aba Poderes: quem dá os usos a mais (fontes de ganhaUsoExtra, cada uma +1)
+const NOME_FONTE_USO = { catalisador: 'o Catalisador', afinidade_espadas: 'a afinidade de ♠' };
+function textoUsoExtra(fontes) {
+  const quem = fontes.map(f => NOME_FONTE_USO[f]).join(' e ');
+  return quem[0].toUpperCase() + quem.slice(1) + (fontes.length === 1 ? ' dá +1 uso.' : ` dão +${fontes.length} usos.`);
+}
 const nomeCarta = (c) => (c.isJoker ? 'Coringa' : nomeValor(c.val) + c.suit);
 const valoresDoEscudo = (cartas) => [...new Set(cartas.map(c => nomeValor(c.val)))].map(v => 'os ' + v).join(' e ');
 const BOTOES = {
@@ -229,4 +235,4 @@ const DICAS = Object.freeze([
   'Na mesa, toque nos seus efeitos (junto da mão) e abra a aba Poderes para ver o que cada um faz.'
 ]);
 
-export { textoMuda, textoNivel, textoRequisitos, explicacao, textoAposRecolher, nomeValor, nomeCarta, BOTOES, DICAS };
+export { textoMuda, textoNivel, textoRequisitos, textoUsoExtra, explicacao, textoAposRecolher, nomeValor, nomeCarta, BOTOES, DICAS };

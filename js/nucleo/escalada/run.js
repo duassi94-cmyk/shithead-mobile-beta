@@ -133,7 +133,7 @@ function resultado(run, { escapeOrder = [], loserId = null, limpa = false }, euI
 const Escalada = {
   VERSAO, VIDAS, MODOS, ORDEM_MODOS, SISTEMAS, faltando, BOSS_ORDEM, TABELA_RARIDADE, COPIA_DESDE, PODER_LIVRE, poder, pressao,
   subSemente, ehBoss, ciclo, curva, bossDaPartida, bossesCompativeis, primeirosBosses,
-  novaRun, montarPartida, regrasDaPartida, resultado, sortearOferta, escolherMelhoria, sortearReliquias, escolherReliquia,
+  novaRun, montarPartida, modsDaPartida, regrasDaPartida, resultado, sortearOferta, escolherMelhoria, sortearReliquias, escolherReliquia,
   elegiveis, metaVazia, registrarFim, modosLiberados, chaveRun, CHAVE_META, validarRun
 };
 

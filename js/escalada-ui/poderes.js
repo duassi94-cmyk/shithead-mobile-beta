@@ -19,6 +19,7 @@
   const gravarOrdem = (v) => { try { localStorage.setItem(CHAVE_ORDEM, v); } catch (e) {} };
   function itensDaBuild(r) {
     const efetivo = Mods.nivelEfetivo(r.build, r.reliquias); // Catalisador e Talismãs sobem níveis
+    const daPartida = Escalada.modsDaPartida(r); // com a afinidade, nos modos que a têm
     const mel = Object.keys(r.build).map(id => {
       const d = Mods.porId(id);
       const n = Math.min(3, efetivo[id] || r.build[id]);
@@ -28,10 +29,11 @@
         return { id, naipe: d.familia === 'duo' ? 'duo' : d.naipe, n: 4, nome: d.nome,
           li: itemPoder(`${it.naipe} ${d.nome} (${d.familia === 'duo' ? 'Duo' : 'Lendário'})`, it.texto, Mods.explicacao(id), 'rar-' + it.rar) };
       }
-      // Catalisador: os efeitos "X vezes por partida" ganham +1 uso (o que já é sempre não ganha)
-      const usoExtra = Mods.ganhaUsoExtra(r.reliquias, id, n);
+      // Catalisador e afinidade de ♠: os efeitos "X vezes por partida" ganham +1 uso cada (o que já é sempre não ganha)
+      const fontes = Mods.ganhaUsoExtra(daPartida, id, n);
+      const usoExtra = fontes.length ? ' ' + Mods.textoUsoExtra(fontes) : '';
       return { id, naipe: d.naipe, n, nome: d.nome,
-        li: itemPoder(`${d.naipe} ${it.rotulo}` + (n > r.build[id] ? ' (elevada por relíquia)' : ''), it.texto + (usoExtra ? ' O Catalisador dá +1 uso.' : ''), Mods.explicacao(id), 'rar-' + it.rar) };
+        li: itemPoder(`${d.naipe} ${it.rotulo}` + (n > r.build[id] ? ' (elevada por relíquia)' : ''), it.texto + usoExtra, Mods.explicacao(id), 'rar-' + it.rar) };
     });
     const rel = r.reliquias.map(id => {
       const d = Mods.porId(id);

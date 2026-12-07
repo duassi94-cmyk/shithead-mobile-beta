@@ -27,23 +27,26 @@ const LIMITE_USOS = {
 function usos(player, id) {
   return (player && player.usedOnce && player.usedOnce[id]) || 0;
 }
-// Usos a mais num efeito com limite: Catalisador (+1 em todos) e afinidade de ♠ com 4 (+1 nos de ♠)
-function usosExtras(player, id) {
-  let extra = nivel(player, 'catalisador') ? 1 : 0;
+// De onde vêm os usos a mais de um efeito com limite (cada fonte dá +1): Catalisador (todos)
+// e afinidade de ♠ com 4 (os de ♠). Recebe os poderes { id: nível } de quem joga.
+function fontesDeUsoExtra(mods, id) {
+  const fontes = [];
+  if (mods && mods.catalisador) fontes.push('catalisador');
   const x = POR_ID.get(id);
-  if (x && x.naipe === '♠' && nivel(player, 'afinidade_espadas') >= 2) extra += 1;
-  return extra;
+  if (x && x.naipe === '♠' && mods && (mods.afinidade_espadas || 0) >= 2) fontes.push('afinidade_espadas');
+  return fontes;
 }
+const usosExtras = (player, id) => fontesDeUsoExtra(player && player.mods, id).length;
 function podeUsar(player, id) {
   const n = nivel(player, id);
   if (!n) return false;
   const lim = LIMITE_USOS[id] ? LIMITE_USOS[id](n) + usosExtras(player, id) : Infinity;
   return usos(player, id) < lim;
 }
-// Catalisador: este poder, neste nível, tem limite por partida (e ganha +1 uso)?
+// Para a aba Poderes: as fontes de +1 uso deste poder, neste nível (nada se ele já não tem limite)
 const temLimite = (id, n) => !!LIMITE_USOS[id] && Number.isFinite(LIMITE_USOS[id](n));
-function ganhaUsoExtra(reliquias, id, n) {
-  return (reliquias || []).includes('catalisador') && temLimite(id, n);
+function ganhaUsoExtra(mods, id, n) {
+  return temLimite(id, n) ? fontesDeUsoExtra(mods, id) : [];
 }
 function usar(player, id) {
   if (!player.usedOnce) player.usedOnce = {};

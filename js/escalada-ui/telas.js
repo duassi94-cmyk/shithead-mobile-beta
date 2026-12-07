@@ -299,7 +299,8 @@
     if (run.fim) return 'Sem vidas: a run acabou.';
     const limpa = h.limpa ? 'Vitória limpa! Ninguém tirou uma carta da mesa: +2 pontos e ' : '';
     if (G.boss) return h.venceu ? (limpa ? limpa + 'uma relíquia Mítica garantida. Recupera 1 vida.' : 'Você escapou antes do boss! Recupera 1 vida e escolhe uma relíquia.') : 'O boss escapou antes de você: perdeu 1 vida. Ele espera você de novo.';
-    return h.venceu ? (limpa ? limpa + 'as 3 melhorias sobem um nível.' : 'Você escapou! Escolha uma melhoria.') : 'Você ficou por último e perdeu 1 vida.';
+    const folego = h.folego ? ' O Fôlego Longo devolveu 1 vida.' : ''; // II e III: 25% ao escapar em 1º
+    return h.venceu ? (limpa ? limpa + 'as 3 melhorias sobem um nível.' : 'Você escapou! Escolha uma melhoria.') + folego : 'Você ficou por último e perdeu 1 vida.';
   }
   // Vitória limpa: o motor marca no momento em que você escapa
   const limpaDe = (G) => !!(G && G.vitoriaLimpa && G.vitoriaLimpa[myPlayerId]);

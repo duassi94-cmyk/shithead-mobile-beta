@@ -84,6 +84,9 @@ self.Cenas = (() => {
     while (me.hand.length < qtd) me.hand.push(G.deck.length ? G.deck.shift() : carta(5 + (me.hand.length % 9)));
     renderGame();
   }
+  // Texto de um elemento, no navegador e na bancada (no DOM falso, o texto fica nos filhos)
+  const textoDe = (e) => (e && e.textContent) || (e && Array.isArray(e.children)
+    ? e.children.map(c => (typeof c === 'string' ? c : c && c.nodeType === 3 ? c.textContent : textoDe(c))).join('') : '');
   const cartasDaMao = () => $$('#my-hand-cards .playing-card');
   // A carta do meio da mão como aparece na tela (sem desenho, na bancada: a do meio da mão)
   function selecionarMeio() {
@@ -373,6 +376,16 @@ self.Cenas = (() => {
     () => { mesaEscalada({ build: { eco: 1 } }); suaVez(); openBoard('powers'); },
     [['estado', () => document.getElementById('board-overlay').classList.contains('show') || document.getElementById('board-overlay').classList.contains('docked'), 'a folha não abriu'],
       ['toque', '#board-overlay.show .sheet-grab']]);
+
+  cena('poderes-uso-extra', 'Escalada (B1): a aba Poderes diz de onde vem o +1 uso (Catalisador e afinidade de ♠)',
+    () => {
+      // a mesa da Encosta ainda não monta (faltam os traços novos): a aba é desenhada da tela da run
+      limpar();
+      gravarRun({ modo: 'encosta', build: { nove_ardente: 1, trinca_fatal: 1, mao_enxuta: 1, cinzas: 1 }, reliquias: ['catalisador'] });
+      showView('run'); EscaladaTela.render('run');
+      EscaladaTela.renderPoderes(document.getElementById('overlay-powers'));
+    },
+    [['estado', () => textoDe(document.getElementById('overlay-powers')).includes('O Catalisador e a afinidade de ♠ dão +2 usos.'), 'a aba Poderes não diz as duas fontes do +1 uso']]);
 
   /* Medir o som no próprio aparelho (relato do Android, 2026-12-02): o celular só libera o
      áudio depois de um toque, por isso a medição começa no botão. Nada sai no alto-falante:

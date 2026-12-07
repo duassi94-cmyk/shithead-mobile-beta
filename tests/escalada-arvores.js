@@ -330,6 +330,21 @@ window.EscaladaArvores = (() => {
         if (Escalada.resultado(base, { escapeOrder: ['eu', 'x'], loserId: 'y' }, 'eu').vidas === 3) rec++;
       }
       ok(rec > 2 && rec < 25, 'Fôlego Longo II: escapar em 1º recupera 1 vida às vezes (25%)', rec);
+      // a vida recuperada fica marcada no histórico (a tela do fim de partida avisa)
+      const comFolego = Array.from({ length: 40 }, () => Escalada.resultado({ ...Escalada.novaRun({ estilo: 'casa', regras: CASA }), partida: 3, vidas: 2, build: { folego_longo: 2 } }, { escapeOrder: ['eu', 'x'], loserId: 'y' }, 'eu'))
+        .filter(r => r.vidas === 3);
+      ok(comFolego.length && comFolego.every(r => r.historico[r.historico.length - 1].folego), 'Fôlego Longo II: o histórico marca a vida recuperada');
+    }
+    // Aba Poderes: de onde vem o +1 uso (Catalisador e afinidade de ♠ com 4)
+    {
+      ok(Mods.ganhaUsoExtra({ catalisador: 1 }, 'nove_ardente', 1).join() === 'catalisador', '+1 uso: Catalisador');
+      ok(Mods.ganhaUsoExtra({ afinidade_espadas: 2 }, 'mao_enxuta', 1).join() === 'afinidade_espadas', '+1 uso: afinidade de ♠ (4) num poder de ♠');
+      ok(!Mods.ganhaUsoExtra({ afinidade_espadas: 1 }, 'mao_enxuta', 1).length, '+1 uso: afinidade de ♠ com 2 não dá');
+      ok(!Mods.ganhaUsoExtra({ afinidade_espadas: 2 }, 'revide', 1).length, '+1 uso: afinidade de ♠ não vale fora de ♠');
+      ok(!Mods.ganhaUsoExtra({ catalisador: 1, afinidade_espadas: 2 }, 'mao_enxuta', 3).length, '+1 uso: nada no que já não tem limite');
+      ok(Mods.textoUsoExtra(Mods.ganhaUsoExtra({ catalisador: 1, afinidade_espadas: 2 }, 'mao_enxuta', 1)) === 'O Catalisador e a afinidade de ♠ dão +2 usos.', '+1 uso: texto com as duas fontes');
+      const run = { ...Escalada.novaRun({ estilo: 'casa', regras: CASA }), modo: 'encosta', build: { nove_ardente: 1, mao_enxuta: 1, trinca_fatal: 1, cinzas: 1 } };
+      ok(Escalada.modsDaPartida(run).afinidade_espadas === 2 && !Escalada.modsDaPartida({ ...run, modo: 'trilha' }).afinidade_espadas, 'modsDaPartida: afinidade só no modo que a tem');
     }
   }
 

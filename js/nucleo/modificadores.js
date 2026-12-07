@@ -47,7 +47,7 @@ const Mods = {
   planoRecolher: efeitos.planoRecolher, executarRecolher: efeitos.executarRecolher,
   ecoAplica: efeitos.ecoAplica, revideAplica: efeitos.revideAplica,
   // textos para quem joga
-  textoNivel: textos.textoNivel, textoRequisitos: textos.textoRequisitos, explicacao: textos.explicacao, textoMuda: textos.textoMuda,
+  textoNivel: textos.textoNivel, textoRequisitos: textos.textoRequisitos, textoUsoExtra: textos.textoUsoExtra, explicacao: textos.explicacao, textoMuda: textos.textoMuda,
   textoAposRecolher: textos.textoAposRecolher, nomeValor: textos.nomeValor, nomeCarta: textos.nomeCarta, DICAS: textos.DICAS,
   // tela da mesa: botões de quem recolhe e do menu ⋯ (cada poder põe o seu)
   opcoesRecolher: efeitos.opcoesRecolher, opcoesFechada: efeitos.opcoesFechada,
