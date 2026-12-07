@@ -37,6 +37,7 @@ const MOMENTOS = Object.freeze({
   adiarCompra: 'algum',      // (state, player) → true = não completa a mão agora (Atalho: joga a mesa antes de comprar)
   acao: 'algum',             // (state, player, action, E, M) → resultado { ok, events } de uma ação própria do poder, ou null (não é dele)
   perdeAVez: 'algum',        // (state, player) → true = quem recebe a vez a perde (Pagar em Dobro)
+  aoFimDaVez: 'todos',       // (state, player, E): a vez desta pessoa acabou (ou ela a perdeu): a contagem da intenção das elites
   usarCoroa: 'algum',        // (state, player) → true = o pedido da jogada foi aceito
   dezSemPoder: 'algum',      // (state, player) → true = o 10 desta pessoa não queima
   // Recolher e carta fechada

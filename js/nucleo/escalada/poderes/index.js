@@ -13,7 +13,8 @@ import regrasBosses from './regras-bosses.js';
 import reliquias from './reliquias.js';
 import duos from './duos.js';
 import afinidade from './afinidade.js';
+import elites from './elites.js';
 
-const PODERES = criarRegistro([...espadas, ...copas, ...ouros, ...paus, ...duos, ...afinidade, ...regrasBosses, ...reliquias]);
+const PODERES = criarRegistro([...espadas, ...copas, ...ouros, ...paus, ...duos, ...afinidade, ...regrasBosses, ...elites, ...reliquias]);
 
 export { PODERES };

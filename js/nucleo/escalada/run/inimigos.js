@@ -5,6 +5,8 @@
    A curva (quantos bots, de que força e com quantos traços em cada partida), os bosses
    (ordem, compatibilidade com as regras, sorteio depois do 20) e a mesa dos bots: nomes,
    traços sorteados e as melhorias que eles copiam de você. Nunca há duelo 1 contra 1.
+   Elite (B2, a porta 💀 da Encosta): o último bot da linha vira a elite da porta escolhida,
+   com o nome dela, TRACOS_ELITE traços e a habilidade (poderes/elites.js); "você" é o alvo.
    Onde mexer: a curva e as constantes de balanceamento; traços de um modo novo em TRACOS
    (o perfil do modo escolhe a lista: run/modos.js, sistema "tracos"). */
 import { Mods } from '../../modificadores.js';
@@ -12,7 +14,10 @@ import { MODOS } from './modos.js';
 import { rngDe, ehBoss, pressao } from './base.js';
 
 const BOSS_ORDEM = ['coveiro', 'rainha', 'barao', 'espelho'];
-const TRACOS = { basicos: ['acumulador', 'incendiario', 'trapaceiro', 'teimoso', 'sortudo'] };
+const BASICOS = ['acumulador', 'incendiario', 'trapaceiro', 'teimoso', 'sortudo'];
+const TRACOS = { basicos: BASICOS, todos: [...BASICOS, 'gelido', 'sabotador'] }; // todos: Gélido e Sabotador (B2)
+const ELITES = ['agiota', 'sentinela', 'piromante', 'ilusionista'];
+const TRACOS_ELITE = 2;
 const PERSONA_NOMES = { easy: 'Tio Barnabé', medium: 'Madame Lola', hard: 'Dr. Chaos' };
 
 const COPIA_DESDE = 11;
@@ -82,10 +87,16 @@ function montarInimigos(run, rng, euId) {
   const slots = [];
   const jogadores = {};
   let boss = null;
-  curva(run, N).forEach((b, i) => {
+  let elite = null;
+  const linha = curva(run, N);
+  // A porta da Elite (só em partida comum): o último bot da linha vira a elite
+  const eliteId = run.porta && run.porta.tipo === 'elite' && !ehBoss(N) ? run.porta.elite : null;
+  if (eliteId) linha[linha.length - 1] = { ...linha[linha.length - 1], elite: eliteId, nTracos: TRACOS_ELITE };
+  linha.forEach((b, i) => {
     const id = 'b' + (i + 1);
     let name;
     if (b.boss) name = Mods.porId(b.boss).nome;
+    else if (b.elite) name = Mods.porId(b.elite).nome;
     else {
       const base = PERSONA_NOMES[b.persona];
       usados[base] = (usados[base] || 0) + 1;
@@ -108,10 +119,12 @@ function montarInimigos(run, rng, euId) {
         copiadas.push(x);
       }
     }
+    if (b.elite) mods[b.elite] = 1; // a habilidade da elite (poderes/elites.js)
     jogadores[id] = { mods, tracos, copiadas };
     if (b.boss) boss = { id: b.boss, bossId: id, alvo: euId };
+    if (b.elite) elite = { id: b.elite, eliteId: id, alvo: euId };
   });
-  return { slots, jogadores, boss };
+  return { slots, jogadores, boss, elite };
 }
 
-export { BOSS_ORDEM, TRACOS, COPIA_DESDE, bossesCompativeis, primeirosBosses, bossDaPartida, curva, montarInimigos };
+export { BOSS_ORDEM, TRACOS, ELITES, COPIA_DESDE, bossesCompativeis, primeirosBosses, bossDaPartida, curva, montarInimigos };

@@ -1039,7 +1039,7 @@ window.EscaladaMotor = (() => {
   const RELIQ = ['talisma_espadas', 'talisma_copas', 'talisma_ouros', 'talisma_paus', 'coringa_particular', 'catalisador', 'escudo_de_monte',
     'pa_do_coveiro', 'lapide', 'cetro_de_gelo', 'coroa_gelada', 'bolsa_do_barao', 'heranca', 'caco_de_espelho', 'reflexo'];
   const TRACOS = ['acumulador', 'incendiario', 'trapaceiro', 'teimoso', 'sortudo'];
-  function fuzz({ partidas = 300, maxAcoes = 4000, semente = 12345, comMelhorias = true, comReliquias = true, comExperimentais = false, comArvores = false } = {}) {
+  function fuzz({ partidas = 300, maxAcoes = 4000, semente = 12345, comMelhorias = true, comReliquias = true, comExperimentais = false, comArvores = false, comElites = false } = {}) {
     let x = semente >>> 0;
     const rnd = () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
     const hex = () => Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(rnd() * 16)]).join('');
@@ -1070,7 +1070,18 @@ window.EscaladaMotor = (() => {
         const bi = Math.floor(rnd() * n);
         bossCfg = { id: ids[Math.floor(rnd() * 4)], bossId: 'b' + bi, alvo: 'b' + ((bi + 1) % n) };
       }
-      const S = Core.deal({ rules, slots, seed: hex(), mode: 'escalada', escalada: { jogadores, boss: bossCfg } }).state;
+      // Modo II (B2): uma elite em metade das partidas, e Gélido e Sabotador nos outros bots
+      let eliteCfg = null;
+      if (comElites) {
+        const ei = Math.floor(rnd() * n);
+        if (rnd() < 0.5) {
+          const id = ['agiota', 'sentinela', 'piromante', 'ilusionista'][Math.floor(rnd() * 4)];
+          jogadores['b' + ei].mods[id] = 1;
+          eliteCfg = { id, eliteId: 'b' + ei, alvo: 'b' + ((ei + 1) % n) };
+        }
+        for (let i = 0; i < n; i++) if (i !== ei && rnd() < 0.3) Object.assign(jogadores['b' + i].mods, Mods.modsDeTracos([rnd() < 0.5 ? 'gelido' : 'sabotador'], 1 + Math.floor(rnd() * 45)));
+      }
+      const S = Core.deal({ rules, slots, seed: hex(), mode: 'escalada', escalada: { jogadores, boss: bossCfg, ...(eliteCfg ? { elite: eliteCfg } : {}) } }).state;
       S.players.forEach((p, i) => AIEngine.performInitialSwap(S, i));
       const total = S.deck.length + S.players.reduce((a, p) => a + p.hand.length + p.open.length + p.closed.length, 0);
       Core.startIfReady(S);

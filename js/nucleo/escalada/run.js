@@ -11,6 +11,7 @@
      run/build.js     o que a build dá: poderes da partida (com a afinidade) e vidas a mais
      run/inimigos.js  curva, bosses e a mesa dos bots
      run/ofertas.js   a oferta de melhorias (1 entre 3)
+     run/portas.js    a escolha da próxima mesa (Modo II: as portas)
      run/pos-boss.js  as relíquias depois do boss
      run/recorde.js   recorde, modos liberados e a run salva
    Toda escolha sorteada usa uma sub-semente da run: a mesma semente e as mesmas
@@ -24,7 +25,8 @@ import { Mods } from '../modificadores.js';
 import { MODOS, ORDEM_MODOS, SISTEMAS, faltando, perfilJogavel } from './run/modos.js';
 import { VERSAO, VIDAS, subSemente, rngDe, ehBoss, ciclo, PODER_LIVRE, poder, pressao, clonar } from './run/base.js';
 import { BOSS_ORDEM, COPIA_DESDE, bossesCompativeis, primeirosBosses, bossDaPartida, curva, montarInimigos } from './run/inimigos.js';
-import { TABELA_RARIDADE, elegiveis, sortearOferta, escolherMelhoria } from './run/ofertas.js';
+import { TABELA_RARIDADE, elegiveis, sortearOferta, ofertaCalice, escolherMelhoria } from './run/ofertas.js';
+import { sortearPortas, escolherPorta } from './run/portas.js';
 import { sortearReliquias, escolherReliquia } from './run/pos-boss.js';
 import { metaVazia, registrarFim, modosLiberados, chaveRun, CHAVE_META, validarRun } from './run/recorde.js';
 import { modsDaPartida } from './run/build.js';
@@ -53,8 +55,9 @@ function montarPartida(run, { euId = 'eu', euComoBot = false, personaEu = 'hard'
   const bots = montarInimigos(run, rng, euId);
   return {
     rules: regrasDaPartida(run, N), slots: [eu, ...bots.slots], seed: subSemente(run.semente, `mesa:${N}:${run.tentativa}`),
-    mode: 'escalada', escalada: { jogadores: { [euId]: { mods: modsDaPartida(run) }, ...bots.jogadores }, boss: bots.boss, ...(MODOS[run.modo].vulneravel ? { vulneravel: true } : {}) },
-    boss: bots.boss, partida: N
+    mode: 'escalada',
+    escalada: { jogadores: { [euId]: { mods: modsDaPartida(run) }, ...bots.jogadores }, boss: bots.boss, ...(bots.elite ? { elite: bots.elite } : {}), ...(MODOS[run.modo].vulneravel ? { vulneravel: true } : {}) },
+    boss: bots.boss, ...(bots.elite ? { elite: bots.elite } : {}), partida: N
   };
 }
 /* Baralhos (teste jogado, 2026-12-01): partidas comuns com 1 baralho e boss com 2, seja
@@ -73,9 +76,19 @@ function regrasDaPartida(run, N = run.partida) {
   };
 }
 
+/* A recompensa de uma partida comum vencida: a da porta escolhida para ela (Modo II) ou, sem
+   porta, a oferta aberta. Muda r; devolve o que anotar no histórico. */
+function recompensa(r, porta, bonus) {
+  if (porta && porta.tipo === 'folego') { r.vidas = Math.min(r.vidasMax, r.vidas + 1); return { mesaDoFolego: true }; }
+  if (porta && porta.tipo === 'calice') r.oferta = ofertaCalice(r, bonus);
+  else r.oferta = sortearOferta(r, { ...bonus, naipe: porta && porta.tipo === 'naipe' ? porta.naipe : null, mais: porta && porta.tipo === 'elite' ? 1 : 0 });
+  return {};
+}
+
 /* Resultado da partida (a partir do estado final do motor: escapeOrder e loserId).
    - Partida comum: ser o último custa 1 vida; senão, +1 ponto (+1 se escapou em 1º)
-     e uma oferta de melhoria. A run segue para a próxima partida.
+     e a recompensa (a da porta, no Modo II; senão uma oferta de melhoria). A run segue para
+     a próxima partida; no Modo II, depois de vencer, vêm as portas da próxima (se for comum).
    - Boss: vence quem escapa antes do boss (+3 pontos, recupera 1 vida, oferta de
      relíquias). Se o boss escapar antes, perde 1 vida e enfrenta o mesmo boss de novo.
    - Sem vidas, a run acaba. */
@@ -88,6 +101,9 @@ function resultado(run, { escapeOrder = [], loserId = null, limpa = false }, euI
   const primeiro = escapeOrder[0] === euId;
   limpa = !!limpa && primeiro;
   const registro = { partida: N, tentativa: r.tentativa, posicao: posEu === -1 ? null : posEu + 1, ultimo: loserId === euId, limpa };
+  const porta = r.porta || null; // a porta escolhida para esta partida (Modo II)
+  delete r.porta;
+  if (porta) registro.porta = porta;
   if (ehBoss(N)) {
     const m = montarPartida(run, { euId });
     const posBoss = escapeOrder.indexOf(m.boss ? m.boss.bossId : '');
@@ -115,10 +131,15 @@ function resultado(run, { escapeOrder = [], loserId = null, limpa = false }, euI
         r.vidas += 1;
         registro.folego = true;
       }
-      r.oferta = sortearOferta(r, { primeiro, limpa });
+      Object.assign(registro, recompensa(r, porta, { primeiro, limpa }));
     }
     r.partida += 1;
     r.tentativa = 1;
+    // Modo II: venceu → as mesas da próxima partida (a partida de boss não tem porta)
+    if (registro.venceu && MODOS[r.modo].escolhaDeMesa === 'portas' && !ehBoss(r.partida)) {
+      const portas = sortearPortas(r, r.partida, porta);
+      if (portas) r.portas = portas;
+    }
   }
   r.historico.push(registro);
   if (r.vidas <= 0) {
@@ -126,6 +147,7 @@ function resultado(run, { escapeOrder = [], loserId = null, limpa = false }, euI
     r.fim = true;
     r.oferta = null;
     r.ofertaReliquias = null;
+    delete r.portas;
   }
   return r;
 }
@@ -133,7 +155,8 @@ function resultado(run, { escapeOrder = [], loserId = null, limpa = false }, euI
 const Escalada = {
   VERSAO, VIDAS, MODOS, ORDEM_MODOS, SISTEMAS, faltando, BOSS_ORDEM, TABELA_RARIDADE, COPIA_DESDE, PODER_LIVRE, poder, pressao,
   subSemente, ehBoss, ciclo, curva, bossDaPartida, bossesCompativeis, primeirosBosses,
-  novaRun, montarPartida, modsDaPartida, regrasDaPartida, resultado, sortearOferta, escolherMelhoria, sortearReliquias, escolherReliquia,
+  novaRun, montarPartida, modsDaPartida, regrasDaPartida, resultado, sortearOferta, ofertaCalice, escolherMelhoria, sortearReliquias, escolherReliquia,
+  sortearPortas, escolherPorta,
   elegiveis, metaVazia, registrarFim, modosLiberados, chaveRun, CHAVE_META, validarRun
 };
 

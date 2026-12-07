@@ -16,7 +16,7 @@
 /* Cada sistema: o que é, a seção da spec, os valores possíveis, os já feitos e quem lê.
    Valor de lista (andares): cada item precisa estar em "feitos". */
 const SISTEMAS = Object.freeze({
-  escolhaDeMesa: { nome: 'Caminho: em sequência, portas ou mapa', secao: '4.0 e 4.1', valores: ['nenhuma', 'portas', 'mapa'], feitos: ['nenhuma'], onde: 'run.js (resultado: a próxima partida)' },
+  escolhaDeMesa: { nome: 'Caminho: em sequência, portas ou mapa', secao: '4.0 e 4.1', valores: ['nenhuma', 'portas', 'mapa'], feitos: ['nenhuma', 'portas'], onde: 'run/portas.js (e run.js: resultado)' },
   andares: { nome: 'Andares de melhorias', secao: '5', valores: [1, 2], feitos: [1, 2], onde: 'run/ofertas.js (elegiveis)' },
   lendarios: { nome: 'Lendários', secao: '5', valores: [false, true], feitos: [false, true], onde: 'run/ofertas.js' },
   duos: { nome: 'Duos', secao: '6', valores: [false, true], feitos: [false, true], onde: 'run/ofertas.js' },
@@ -26,8 +26,8 @@ const SISTEMAS = Object.freeze({
   intencao: { nome: 'Bosses: intenção com contagem', secao: '8.3', valores: [false, true], feitos: [false], onde: 'bosses.js' },
   faseDois: { nome: 'Bosses: 2ª fase e máscaras', secao: '8.3', valores: [false, true], feitos: [false], onde: 'bosses.js' },
   pactos: { nome: 'Pactos', secao: '8.1', valores: [false, true], feitos: [false], onde: 'run/pos-boss.js' },
-  tracos: { nome: 'Traços dos bots', secao: '8.2', valores: ['basicos', 'todos'], feitos: ['basicos'], onde: 'run/inimigos.js (TRACOS)' },
-  elites: { nome: 'Elites', secao: '8.4', valores: [false, 'mesa', 'mapa'], feitos: [false], onde: 'run/inimigos.js' },
+  tracos: { nome: 'Traços dos bots', secao: '8.2', valores: ['basicos', 'todos'], feitos: ['basicos', 'todos'], onde: 'run/inimigos.js (TRACOS)' },
+  elites: { nome: 'Elites', secao: '8.4', valores: [false, 'mesa', 'mapa'], feitos: [false, 'mesa'], onde: 'run/portas.js e run/inimigos.js; poderes/elites.js' },
   truques: { nome: 'Truques', secao: '9.3', valores: [false, true], feitos: [false], onde: 'run.js (resultado)' },
   economia: { nome: 'Fichas, Bodega e Fogueira', secao: '9.1 e 9.2', valores: [false, true], feitos: [false], onde: 'run.js (resultado)' },
   reliquiasMenores: { nome: 'Relíquias menores', secao: '4.1.1', valores: [false, true], feitos: [false], onde: 'run/pos-boss.js' },

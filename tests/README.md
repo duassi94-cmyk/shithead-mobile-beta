@@ -36,6 +36,7 @@ paralelo (≈40 s) e termina com erro se algum falhar.
 |---|---|
 | `motor.mjs`, `run.mjs`, `fuzz.mjs`, `catalogo.mjs` | Os mesmos testes do Escalada que rodam no navegador (`escalada-motor.js`, `escalada-run.js`, `escalada-catalogo.js`), aqui no Node. O catálogo precisa de `docs/` (privado); sem ele, é pulado. |
 | `arvores.mjs` | As árvores completas (B1, Modo II em diante): `escalada-arvores.js` (cada efeito do andar 2, dos Lendários, dos Duos e da afinidade numa mesa montada; pré-requisitos; vidas da run; a oferta com Lendários, Duos e proteção contra azar) e o fuzz com esses poderes sorteados (`node tests/node/arvores.mjs [partidas] [semente]`). |
+| `portas.mjs` | As portas e as elites (B2, Modo II): `escalada-portas.js` (o sorteio das mesas, a recompensa de cada porta, a elite montada na mesa e a habilidade de cada uma, com a intenção) e o fuzz com elites, Gélido e Sabotador (`node tests/node/portas.mjs [partidas] [semente]`). |
 | `modulos.mjs` | Segue tudo o que a página carrega (index.html, imports, a lista `js/arquivos.js`, `url()` do CSS) e confere que cada arquivo existe e está no cache offline (`sw.js`). |
 | `carga.mjs` | Carrega o jogo na bancada (abaixo), na ordem de `js/arquivos.js`, e acusa um nome usado antes de existir (arquivo fora de ordem). |
 | `bancada.mjs` | **O jogo inteiro sem navegador**: núcleo de verdade, scripts de `js/arquivos.js`, DOM falso que guarda ouvintes (dá para clicar nos botões), relógio falso (`avancar(ms)`) e PeerJS falso (salas inexistentes, duas abas host/convidado). Base dos cenários. |
@@ -116,6 +117,7 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | (todas) | Toda cena com a mesa confere também: a faixa de avisos não cobre o monte, as cartas da mão cabem na sua área (na altura; a parte que rola conta só o que está à vista) e as cartas da mesa não cobrem o botão "+ iguais" |
 | `som-volume` | Som: no próprio aparelho, o botão "Medir o som" mede cada efeito antes e depois de 400 sons seguidos (não sai som); mostra se o volume caiu e a diferença entre os efeitos |
 | `folha-poderes` | Escalada: aba Poderes como folha; a alça recebe o toque para arrastar |
+| `poderes-uso-extra` | B1: a aba Poderes diz de onde vem o +1 uso ("O Catalisador e a afinidade de ♠ dão +2 usos.") |
 
 ## Testes no navegador
 
@@ -131,6 +133,7 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `core-diff.js` | Joga partidas pelo fluxo do jogo e repete cada ação direto no motor de regras (`js/nucleo/motor.js`), comparando a mesa inteira e tudo o que acontece em volta (log, sons, animações, reações, fim). Também grava partidas de referência para conferir trocas futuras do motor. |
 | `escalada-motor.js` | Modo Escalada no motor: mesas montadas para o tamanho da mão (T de 1 a 6), cada estado (Marcado, Gelado, Desfalcado, Sobrecarregado), a cópia para simulação, cada uma das 15 melhorias do andar 1 em cada nível (com Eco, Xeque e Revide), as relíquias de boss, os traços, a regra fixa de cada boss e a IA com tudo isso (`EscaladaMotor.run()`); e partidas só de bots com T, estados, melhorias, relíquias e bosses sorteados, conferindo que nenhuma jogada da IA é recusada e nenhuma carta some ou duplica (`EscaladaMotor.fuzz({ partidas: 300 })`). |
 | `escalada-arvores.js` | As árvores completas (B1): cada efeito do andar 2, dos Lendários, dos Duos e da afinidade numa mesa montada (reaproveita a mesa de `escalada-motor.js`, que precisa vir antes), os pré-requisitos, as vidas da run e a oferta com Lendários, Duos e proteção contra azar (`EscaladaArvores.run()`); o fuzz com esses poderes é `EscaladaMotor.fuzz({ comArvores: true })`. |
+| `escalada-portas.js` | As portas e as elites (B2): o sorteio das mesas (nunca iguais, 3 antes do boss, pesos, Fôlego, Cálice, Elite a partir da 6 e nunca duas seguidas), a recompensa de cada porta, a elite na mesa e as 4 habilidades com a contagem (`EscaladaPortas.run()`); o fuzz é `EscaladaMotor.fuzz({ comArvores: true, comElites: true })`. |
 | `escalada-run.js` | A run do modo Escalada (`js/nucleo/escalada/run.js`): curva dos inimigos (nunca 1 contra 1), montagem de cada partida, vidas, pontos, boss repetido, sorteio de 10.000 ofertas comparado com a tabela da spec, relíquias depois do boss, recorde e modos liberados (`EscaladaRun.run()`). As runs inteiras só de bots ficam no simulador único, `tests/simulador.js`. |
 | `escalada-catalogo.js` | Compara o registro de `js/nucleo/modificadores.js` (estados, melhorias, Duos, relíquias, Pactos, traços e bosses) com as tabelas da spec do Escalada (`await EscaladaCatalogo.run()`). A spec fica em `docs/`, um repositório privado que só existe no computador de quem desenvolve, então este teste roda só no servidor local. |
 

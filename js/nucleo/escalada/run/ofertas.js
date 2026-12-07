@@ -11,6 +11,8 @@
      afinidade a de ♦ com 2 dá 4 opções nas ofertas de ♦.
    Proteção contra azar: Lendário ou Duo disponível que não aparece em 4 ofertas seguidas do
    naipe dele vem garantido na próxima (a contagem fica em run.azar).
+   Das portas (B2, run/portas.js): a oferta de um naipe (naipe), a da Elite (mais: +1 raridade
+   em cada opção) e a do Cálice (ofertaCalice: +1 nível numa melhoria que você já tem).
    Onde mexer: TABELA_RARIDADE, CHANCE_ESPECIAL, AZAR_MAX, o peso de uma melhoria (catalogo.js). */
 import { Mods } from '../../modificadores.js';
 import { requisitosCumpridos, modsDeAfinidade } from '../arvores.js';
@@ -92,8 +94,25 @@ function sortearComPeso(rng, lista) {
   for (let i = 0; i < lista.length; i++) { alvo -= pesos[i]; if (alvo < 0) return lista[i]; }
   return lista[lista.length - 1];
 }
+/* Bônus de vitória limpa (todas as opções sobem um nível) ou de 1º lugar (uma delas), até III.
+   Lendário e Duo não têm nível. */
+function aplicarBonus(rng, opcoes, { primeiro = false, limpa = false } = {}) {
+  if (limpa) {
+    opcoes.forEach(o => { if (!o.especial && o.nivel < 3) { o.nivel += 1; o.bonusLimpa = true; } });
+  } else if (primeiro && opcoes.length) {
+    const sobe = opcoes.filter(o => !o.especial && o.nivel < 3);
+    if (sobe.length) {
+      const o = sobe[rng.int(sobe.length)];
+      o.nivel += 1;
+      o.bonusPrimeiro = true;
+    }
+  }
+  opcoes.forEach(o => { if (!o.especial) o.raridade = RARIDADE_DO_NIVEL[o.nivel]; });
+}
+
 // naipe: a oferta é só daquele naipe (a mesa de um naipe, B2); null = naipes sorteados (a Trilha)
-function sortearOferta(run, { primeiro = false, limpa = false, naipe = null } = {}) {
+// mais: raridade a mais em cada opção (a recompensa da Elite: +1)
+function sortearOferta(run, { primeiro = false, limpa = false, naipe = null, mais = 0 } = {}) {
   const perfil = MODOS[run.modo];
   const rng = rngDe(run, `oferta:${run.partida}`);
   const todas = elegiveis(run).filter(x => !naipe || x.naipe === naipe);
@@ -126,18 +145,24 @@ function sortearOferta(run, { primeiro = false, limpa = false, naipe = null } = 
   // Lendários e Duos (só nos modos que os têm: a Trilha não sorteia nada a mais aqui)
   let azar = null;
   if (perfil.lendarios || perfil.duos) azar = porEspeciais(run, rng, opcoes, naipe ? [naipe] : [...new Set(opcoes.map(o => o.naipe))]);
-  if (limpa) { // vitória limpa: as opções sobem um nível (até III; Lendário e Duo não têm nível)
-    opcoes.forEach(o => { if (!o.especial && o.nivel < 3) { o.nivel += 1; o.bonusLimpa = true; } });
-  } else if (primeiro && opcoes.length) {
-    const sobe = opcoes.filter(o => !o.especial && o.nivel < 3);
-    if (sobe.length) {
-      const o = sobe[rng.int(sobe.length)];
-      o.nivel += 1;
-      o.bonusPrimeiro = true;
-    }
+  if (mais) opcoes.forEach(o => { if (!o.especial && o.nivel < 3) { o.nivel = Math.min(3, o.nivel + mais); o.bonusElite = true; } });
+  aplicarBonus(rng, opcoes, { primeiro, limpa });
+  const extra = mais ? { tipo: 'elite' } : {};
+  return azar ? { partida: run.partida, opcoes, naipe, azar, ...extra } : { partida: run.partida, opcoes, ...extra };
+}
+
+/* A oferta do Cálice: até 3 melhorias suas abaixo do III, sorteadas, cada uma "Evoluir L → L+1"
+   (com os mesmos bônus de 1º lugar e de vitória limpa). */
+function ofertaCalice(run, { primeiro = false, limpa = false } = {}) {
+  const rng = rngDe(run, `calice:${run.partida}`);
+  const pool = Object.keys(run.build).filter(id => Mods.porId(id).familia === 'melhoria' && run.build[id] < 3);
+  const opcoes = [];
+  while (opcoes.length < 3 && pool.length) {
+    const id = pool.splice(rng.int(pool.length), 1)[0];
+    opcoes.push({ id, naipe: Mods.porId(id).naipe, nivel: run.build[id] + 1, evoluir: run.build[id] });
   }
-  opcoes.forEach(o => { if (!o.especial) o.raridade = RARIDADE_DO_NIVEL[o.nivel]; });
-  return azar ? { partida: run.partida, opcoes, naipe, azar } : { partida: run.partida, opcoes };
+  aplicarBonus(rng, opcoes, { primeiro, limpa });
+  return { partida: run.partida, opcoes, tipo: 'calice' };
 }
 
 // idx = índice da opção escolhida, ou null para Pular
@@ -155,4 +180,4 @@ function escolherMelhoria(run, idx) {
   return aplicarBonusDeVida(r);
 }
 
-export { TABELA_RARIDADE, CHANCE_ESPECIAL, AZAR_MAX, elegiveis, especiaisDisponiveis, sortearOferta, escolherMelhoria };
+export { TABELA_RARIDADE, CHANCE_ESPECIAL, AZAR_MAX, elegiveis, especiaisDisponiveis, sortearOferta, ofertaCalice, escolherMelhoria };

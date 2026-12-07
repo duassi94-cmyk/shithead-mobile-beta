@@ -43,6 +43,7 @@ const ESCALADA = {
   aposDistribuir(state, escalada) {
     state.escalada = true;
     if (escalada.boss) state.boss = { ...escalada.boss };
+    if (escalada.elite) state.elite = { ...escalada.elite }; // a elite da partida (B2): quem é e contra quem
     if (escalada.vulneravel) state.vulneravel = true; // o modo mostra o Vulnerável (2 estados ou mais)
     efeitos.aposDistribuir(state); // Dois na Manga, Coração Quente, fechadas espiadas
   },
@@ -107,14 +108,18 @@ const ESCALADA = {
   },
 
   /* ---- Passar a vez (advance) ---- */
-  // A vez desta pessoa acabou: os estados contam uma vez
-  aoFimDaVez: (S, player, E) => estados.tickEstados(player, E),
+  // A vez desta pessoa acabou: os estados contam uma vez, e a intenção das elites também
+  aoFimDaVez(S, player, E) {
+    estados.tickEstados(player, E);
+    efeitos.aoFimDaVez(S, player, E);
+  },
   // Quem recebe a vez a perde (Coroa Gelada, Pagar em Dobro)? true = pula para o seguinte
   perdeAVez(S, E) {
     const atual = S.players[S.turnIdx];
     if (S.pularVez && atual.id === S.pularVez) S.pularVez = null;
     else if (!efeitos.perdeAVez(S, atual)) return false;
     estados.tickEstados(atual, E);
+    efeitos.aoFimDaVez(S, atual, E);
     E.push({ type: 'efeito', playerId: atual.id, id: 'perdeu_a_vez', nivel: 0 });
     return true;
   },
@@ -133,6 +138,8 @@ const ESCALADA = {
     if (S.fortuna) sim.fortuna = { ...S.fortuna };
     if (S.dobroPulou) sim.dobroPulou = { ...S.dobroPulou };
     if (S.vulneravel) sim.vulneravel = true;
+    if (S.elite) sim.elite = { ...S.elite };
+    if (S.intencoes) sim.intencoes = JSON.parse(JSON.stringify(S.intencoes));
   },
 
   /* ---- Do jogador (ganchosDoJogador) ---- */

@@ -71,6 +71,8 @@ const adiarCompra = (state, player) => !!PODERES.algum('adiarCompra', state, pla
 const acaoDoPoder = (state, player, action, E, M) => PODERES.algum('acao', state, player, action, E, M);
 // Quem recebe a vez a perde por um poder (Pagar em Dobro)?
 const perdeAVez = (state, atual) => !!PODERES.algum('perdeAVez', state, atual);
+// A vez desta pessoa acabou, jogada ou perdida (a intenção das elites conta uma vez)
+const aoFimDaVez = (state, player, E = null) => PODERES.todos('aoFimDaVez', state, player, E);
 // O 10 desta pessoa perdeu o poder? (O Coveiro)
 const dezSemPoder = (state, player) => !!PODERES.algum('dezSemPoder', state, player);
 // Pedido de Coroa Gelada na jogada: aceito?
@@ -135,7 +137,7 @@ const iaLimite7 = (bot, card) => (bot && card.val === 7 ? limiteDo7(bot) : null)
 
 export {
   maoInicial, reservarExtras, aposDistribuir, iaPreparacao,
-  queimaExtra, limiteDo7, limiteDo7Mesa, seteSemFuga, ecoAplica, cartaBloqueada, mesaCedo, adiarCompra, acaoDoPoder, perdeAVez,
+  queimaExtra, limiteDo7, limiteDo7Mesa, seteSemFuga, ecoAplica, cartaBloqueada, mesaCedo, adiarCompra, acaoDoPoder, perdeAVez, aoFimDaVez,
   dezSemPoder, usarCoroa, aposJogada,
   antesDeRecolher, aoRecolher, executarRecolher, planoRecolher, cartasDoEscudo, revideAplica, recolherNoLugar, fechadaInvalida,
   queimaComoDez, iaEco, iaOpcoesJogada, iaAntesDeJogar, iaSemJogada, iaLimite7, iaOpcoesRecolher, cartasMostradas,

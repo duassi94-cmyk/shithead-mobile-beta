@@ -22,6 +22,7 @@ rodar 8 docs.mjs
 rodar a audio.mjs
 rodar ar1 arvores.mjs 400 4242
 rodar ar2 arvores.mjs 400 1729
+rodar ar3 portas.mjs 400 2468
 for w in 1 2 3 4 5; do rodar "f$w" fuzz.mjs 200 $((w * 7919)); done
 rodar z digitais.mjs 100
 for c in cenarios/*.mjs; do case $c in */comum.mjs) ;; *) rodar "c$(basename "$c" .mjs)" "$c";; esac; done

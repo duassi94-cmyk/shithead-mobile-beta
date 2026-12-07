@@ -55,13 +55,16 @@ const ESCOLHAS = {
 const sementeDaRun = (k) => { let h = (k * 2654435761) >>> 0; return Array.from({ length: 32 }, (_, i) => '0123456789abcdef'[((h = (Math.imul(h ^ (h >>> 15), 2246822519) + i) >>> 0) >>> 7) & 15]).join(''); };
 
 /* Runs inteiras. quais(k): quais das runs 0..runs-1 jogar (o Node reparte entre processos).
+   modo: o perfil da run (um modo ainda em construção também serve aqui, para testar o que já existe);
+   nas portas (Modo II), "você" escolhe sempre a 1ª mesa.
    Devolve os números crus (juntar() soma partes; resumir() faz as porcentagens). */
-function simularRuns({ runs = 64, limite = 30, persona = 'medium', escolha = 'valor', regras = CASA, quais = () => true, maxAcoes = 4000 } = {}) {
+function simularRuns({ runs = 64, limite = 30, persona = 'medium', escolha = 'valor', regras = CASA, quais = () => true, maxAcoes = 4000, modo = 'trilha' } = {}) {
   const escolher = ESCOLHAS[escolha];
   const res = { runs: 0, alcancada: [], porBoss: {}, porPartida: {}, erros: 0 };
   for (let k = 0; k < runs; k++) {
     if (!quais(k)) continue;
     let r = Escalada.novaRun({ estilo: 'casa', regras, semente: sementeDaRun(k + 1001) });
+    if (modo !== r.modo) r = { ...r, modo };
     while (!r.fim && r.partida <= limite) {
       const m = Escalada.montarPartida(r, { euComoBot: true, personaEu: persona });
       const p = jogarSoBots(m, maxAcoes);
@@ -73,6 +76,7 @@ function simularRuns({ runs = 64, limite = 30, persona = 'medium', escolha = 'va
       if (m.boss) { (res.porBoss[m.boss.id] = res.porBoss[m.boss.id] || [0, 0])[0]++; if (v) res.porBoss[m.boss.id][1]++; }
       if (r.oferta) r = Escalada.escolherMelhoria(r, escolher(r.oferta.opcoes));
       if (r.ofertaReliquias) r = Escalada.escolherReliquia(r, r.ofertaReliquias.opcoes.length ? 0 : null);
+      if (r.portas) r = Escalada.escolherPorta(r, 0);
     }
     res.runs++;
     res.alcancada.push(r.fim ? r.partida : limite + 1);

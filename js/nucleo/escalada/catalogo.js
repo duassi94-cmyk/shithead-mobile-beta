@@ -232,7 +232,24 @@ const BOSSES = [
     '**Máscaras:** a cada 3 vezes dele, alterna a regra do Coveiro, da Rainha e do Barão, e a intenção mostra a próxima máscara (como Leshy em Inscryption)', '—')
 ];
 
-const REGISTRO = Object.freeze([...ESTADOS, ...MELHORIAS, ...DUOS, ...AFINIDADES, ...RELIQUIAS, ...PACTOS, ...TRACOS, ...BOSSES].map(Object.freeze));
+/* ---- Elites (spec 8.4, B2): um bot com 2 traços e uma habilidade com intenção visível
+   (contagem regressiva sobre o assento). habilidade e destaque: o texto da tabela da spec;
+   intencao: { cada: N vezes dele, nome, texto } (o efeito mora em poderes/elites.js). ---- */
+function elite(id, nome, habilidade, destaque, intencao) {
+  return { id, familia: 'elite', nome, habilidade, destaque, intencao, etapa: 'B2' };
+}
+const ELITES = [
+  elite('agiota', 'O Agiota', '⏳3 **Juros:** você fica ⚓ Sobrecarregado +1', 'Pune quem joga devagar',
+    { cada: 3, nome: 'Juros', texto: 'você fica Sobrecarregado +1' }),
+  elite('sentinela', 'A Sentinela', 'Começa com 2 🛡️ e ⏳4 ganha mais 1', 'Recolher o monte quase não a atrapalha',
+    { cada: 4, nome: 'Reforço', texto: 'ela ganha mais 1 escudo (até 3)' }),
+  elite('piromante', 'O Piromante', 'Os 8 e 9 dele queimam, e ⏳3 **Labareda:** o próximo jogador fica 🎯 Marcado', 'Joga a sua estratégia de ♠ contra você',
+    { cada: 3, nome: 'Labareda', texto: 'o próximo jogador fica Marcado' }),
+  elite('ilusionista', 'O Ilusionista', '⏳5 **Truque de Mão:** troca a mão dele com a sua (como o Coringa)', 'Encher a mão vira um risco',
+    { cada: 5, nome: 'Truque de Mão', texto: 'ele troca a mão dele com a sua' })
+];
+
+const REGISTRO = Object.freeze([...ESTADOS, ...MELHORIAS, ...DUOS, ...AFINIDADES, ...RELIQUIAS, ...PACTOS, ...TRACOS, ...BOSSES, ...ELITES].map(Object.freeze));
 
 /* ---- Experimentais: em teste, fora do sorteio e da spec (hoje nenhuma) ------------
    Eco, Xeque e Revide passaram por aqui (C1) e entraram no andar 1 em 2026-12-01. */
