@@ -288,6 +288,27 @@ self.Cenas = (() => {
       ['estado', () => G.discard.length > 0 && Mods.perguntasNoRecolher(G, eu()).length === 1, 'recolheu ou gastou antes de escolher'],
       ['toque', '#esc-escolha button']]);
 
+  // Redesenho B4 (2026-12-08): Avalanche (Presente) e Mão Enxuta (o monte passa) perguntam na jogada
+  const jogarParComPergunta = (build, extras) => () => {
+    mesaEscalada({ build, modo: 'encosta' }); suaVez();
+    const me = eu();
+    me.hand = [carta(6, '6'), carta(6, '6', '♥'), carta(3, '3'), ...extras.map(v => carta(v))];
+    G.discard.push(carta(4, '4'));
+    selectedHandIds.clear(); selectedHandIds.add(me.hand[0].id); selectedHandIds.add(me.hand[1].id);
+    renderGame();
+    document.getElementById('btn-play-selected').click();
+  };
+  cena('jogada-presente', 'Escalada: Avalanche I. Jogar um par pergunta se usa ou guarda o Presente (redesenho B4)',
+    jogarParComPergunta({ avalanche: 1 }, []),
+    [['estado', () => !!document.getElementById('esc-escolha'), 'jogou o par sem perguntar sobre a Avalanche'],
+      ['estado', () => eu().hand.length === 3 && !(eu().usedOnce && eu().usedOnce.avalanche), 'jogou ou gastou antes de escolher'],
+      ['toque', '#esc-escolha button']]);
+  cena('jogada-mao-enxuta', 'Escalada: Mão Enxuta I com 6 cartas. Jogar um par pergunta se passa o monte ao próximo (redesenho B4)',
+    jogarParComPergunta({ mao_enxuta: 1 }, [9, 11, 12]),
+    [['estado', () => !!document.getElementById('esc-escolha'), 'jogou o par sem perguntar sobre a Mão Enxuta'],
+      ['estado', () => eu().hand.length === 6 && !(eu().usedOnce && eu().usedOnce.mao_enxuta), 'jogou ou gastou antes de escolher'],
+      ['toque', '#esc-escolha button']]);
+
   cena('chip-mao','Escalada: partida 27 e mão de 5 (Bolso Fundo). O chip das vidas não espreme o título da vez em celular estreito (A4)',
     () => { mesaEscalada({ partida: 27, build: { bolso_fundo: 3 } }); suaVez(); },
     [['visivel', '#lbl-clock'], ['larguraMinima', '#lbl-turn-who', 96]]);
