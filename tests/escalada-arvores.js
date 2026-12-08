@@ -76,20 +76,38 @@ window.EscaladaArvores = (() => {
       ok(sai == null ? deMao.length === mao.length && !efeito(r, 'cinzas') : !ficou.includes(sai) && efeito(r, 'cinzas'), `Cinzas ${'I'.repeat(n)}: mão ${mao} → ${sai == null ? 'nada' : 'queima ' + sai}`, ficou);
     }
     // ♥ Troco: quem jogou a carta de cima recebe as cartas mais baixas da sua mão
+    // (balanço B4, 2026-12-08: 1x, 2x, 3x por partida; 1 carta, 2 no III; usar ou guardar ao recolher)
     {
-      const S = mesa(comMods({ troco: 2 }));
+      const S = mesa(comMods({ troco: 3 }));
       const eu = P(S, 'eu');
       eu.hand = cartas(3, 5, 12); S.discard = [];
       monteDe(S, 'b2', cartas(13));
       const b2antes = P(S, 'b2').hand.length;
+      ok(Mods.perguntasNoRecolher(S, eu).some(q => q.id === 'troco'), 'Troco: recolher pergunta se usa ou guarda');
       const r = recolher(S, 'eu');
-      ok(r.ok && efeito(r, 'troco') && P(S, 'b2').hand.length === b2antes + 2, 'Troco II: quem jogou o topo recebe 2 cartas');
+      ok(r.ok && efeito(r, 'troco') && P(S, 'b2').hand.length === b2antes + 2, 'Troco III: quem jogou o topo recebe 2 cartas');
       ok(JSON.stringify(vals(eu.hand)) === '[12,13]', 'Troco: as dadas são as mais baixas', vals(eu.hand));
       const S2 = mesa(comMods({ troco: 3 }));
       P(S2, 'eu').hand = []; S2.discard = [];
       monteDe(S2, 'b1', cartas(9));
       recolher(S2, 'eu');
       ok(P(S2, 'eu').hand.length === 1, 'Troco: você fica sempre com 1 carta');
+    }
+    {
+      // II: 1 carta por uso, 2 usos; guardar não gasta
+      const S = mesa(comMods({ troco: 2 }));
+      const eu = P(S, 'eu');
+      const rodada = (extra) => {
+        vez(S, 'eu'); eu.hand = cartas(3, 5, 12); S.discard = []; S.discardPlayGroups = [];
+        monteDe(S, 'b2', cartas(13));
+        const antes = P(S, 'b2').hand.length;
+        const r = recolher(S, 'eu', extra);
+        return r.ok ? P(S, 'b2').hand.length - antes : -1;
+      };
+      ok(rodada() === 1, 'Troco II: 1 carta por uso');
+      ok(rodada({ guardar: ['troco'] }) === 0, 'Troco: guardar não entrega nada');
+      ok(rodada() === 1, 'Troco II: o 2º uso (guardar não gastou)');
+      ok(rodada() === 0 && !Mods.perguntasNoRecolher(S, eu).length, 'Troco II: acabaram os 2 usos (e não pergunta mais)');
     }
     // ♦ Troca Ousada: na preparação, uma da mão vai para as fechadas (conhecida)
     {
@@ -221,7 +239,7 @@ window.EscaladaArvores = (() => {
       ok(Mods.temEstado(P(S, 'b1'), 'gelado') && Mods.temEstado(P(S, 'b2'), 'gelado') && !Mods.temEstado(P(S, 'eu'), 'gelado'), 'Inverno: os adversários começam Gelados');
       vez(S, 'b1'); P(S, 'b1').hand = cartas(7, 9); S.discard = cartas(4);
       jogar(S, 'b1', [P(S, 'b1').hand[0]]);
-      ok(S.limite7 === 4, 'Inverno: o 7 do bot pede 4 ou menos (Sete Afiado II)', S.limite7);
+      ok(S.limite7 === 3, 'Inverno: o 7 do bot pede 3 ou menos (Sete Afiado II)', S.limite7);
     }
   }
 

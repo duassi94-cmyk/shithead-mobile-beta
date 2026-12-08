@@ -5,6 +5,7 @@
    melhoria, usos por partida (LIMITE_USOS), o evento "efeito", os vizinhos na mesa e a menor
    carta para um poder queimar. Onde mexer: limite de usos por partida de um poder. */
 import { POR_ID } from './catalogo.js';
+import { BOTOES } from './textos.js';
 // Nível efetivo de uma melhoria no jogador (0 = não tem)
 function nivel(player, id) {
   return (player && player.mods && player.mods[id]) || 0;
@@ -19,6 +20,7 @@ const LIMITE_USOS = {
   revide: (n) => n,
   mao_enxuta: (n) => (n === 3 ? Infinity : n),
   troca_ousada: (n) => n,
+  troco: (n) => n, // 1x, 2x, 3x por partida (balanço B4, 2026-12-08: sem limite rendia +11 a +15)
   mao_do_ladrao: (n) => (n === 1 ? 1 : 2),
   escudo_de_monte: () => 1,
   coroa_gelada: () => 1,
@@ -108,4 +110,10 @@ function queimarDaMao(state, quem, n, filtro = () => true) {
 // Quem jogou a carta de cima do monte (guardado a cada jogada em efeitos.aposJogada), ou null
 const quemJogouOTopo = (state, id) => state.players.find(p => p.id === id) || null;
 
-export { nivel, usos, restantes, podeUsar, usar, efeito, vizinho, tirarMenorCarta, queimarDaMao, quemJogouOTopo, valorBaixo, ganhaUsoExtra };
+// A pergunta "usar ou guardar" de um poder de uso limitado (a tela mostra; regra "sempre há escolha")
+const perguntaDeUso = (player, id) => {
+  const nome = POR_ID.get(id).nome;
+  return { id, titulo: BOTOES.perguntaUso(nome), usar: BOTOES.usarPoder(nome, restantes(player, id)), guardar: BOTOES.guardarPoder };
+};
+
+export { perguntaDeUso, nivel, usos, restantes, podeUsar, usar, efeito, vizinho, tirarMenorCarta, queimarDaMao, quemJogouOTopo, valorBaixo, ganhaUsoExtra };

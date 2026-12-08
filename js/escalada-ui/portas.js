@@ -16,7 +16,7 @@
       return { sym: p.naipe, cls: 'porta-naipe', titulo: `Mesa de ${NOME_NAIPE[p.naipe]}`,
         texto: `Vença para escolher 1 melhoria de ${NOME_NAIPE[p.naipe]}, entre 3.` };
     }
-    if (p.tipo === 'calice') return { icone: 'i-trophy', cls: 'porta-calice', titulo: 'Mesa do Cálice', texto: 'Vença para subir uma melhoria sua um nível (escolha entre 3).' };
+    if (p.tipo === 'calice') return { icone: 'i-trophy', cls: 'porta-calice', titulo: 'Mesa do Cálice', texto: 'Vença para subir uma melhoria sua um nível (escolha entre 3); a mais baixa das outras sobe junto.' };
     if (p.tipo === 'folego') return { icone: 'i-life', cls: 'porta-folego', titulo: 'Mesa do Fôlego', texto: 'Vença para recuperar 1 vida.' };
     const d = Mods.porId(p.elite);
     return { icone: 'i-skull', cls: 'porta-elite', titulo: `Elite: ${d.nome}`,

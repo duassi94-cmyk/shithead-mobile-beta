@@ -276,7 +276,19 @@ self.Cenas = (() => {
     },
     [['visivel', '#meus-estados-resumo'], ['toque', '#meus-estados-resumo .meu-estado'], ['estavel', larguraResumo, 20]]);
 
-  cena('chip-mao', 'Escalada: partida 27 e mão de 5 (Bolso Fundo). O chip das vidas não espreme o título da vez em celular estreito (A4)',
+  cena('recolher-troco', 'Escalada: Troco II. Pegar o monte pergunta se usa ou guarda o Troco; guardar não gasta (regra "sempre há escolha", balanço B4)',
+    () => {
+      mesaEscalada({ build: { troco: 2 }, modo: 'encosta' }); suaVez(); // o Troco é do andar 2 (Encosta)
+      const me = eu(), outro = G.players.find(p => p !== me);
+      const c = carta(13, 'K'); G.discard.push(c); G.discardPlayGroups.push({ playerId: outro.id, playerName: outro.name, cards: [c] });
+      renderGame();
+      document.getElementById('btn-pickup-pile').click();
+    },
+    [['estado', () => !!document.getElementById('esc-escolha'), 'recolheu sem perguntar sobre o Troco'],
+      ['estado', () => G.discard.length > 0 && Mods.perguntasNoRecolher(G, eu()).length === 1, 'recolheu ou gastou antes de escolher'],
+      ['toque', '#esc-escolha button']]);
+
+  cena('chip-mao','Escalada: partida 27 e mão de 5 (Bolso Fundo). O chip das vidas não espreme o título da vez em celular estreito (A4)',
     () => { mesaEscalada({ partida: 27, build: { bolso_fundo: 3 } }); suaVez(); },
     [['visivel', '#lbl-clock'], ['larguraMinima', '#lbl-turn-who', 96]]);
 

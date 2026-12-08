@@ -173,11 +173,16 @@ function escolherMelhoria(run, idx) {
   const r = clonar(run);
   const o = idx == null ? null : r.oferta.opcoes[idx];
   if (o) r.build[o.id] = Math.max(r.build[o.id] || 0, o.nivel);
+  /* O Cálice sobe duas: a escolhida e, junto, a de menor nível entre as outras opções (empate: a
+     primeira da lista). Balanço B4 (2026-12-08): subir um nível vale cerca de +1,3 ponto, e uma
+     melhoria nova, +3,3; com uma só, o Cálice rendia menos que uma mesa de naipe. */
+  const junto = o && r.oferta.tipo === 'calice' ? r.oferta.opcoes.filter(x => x !== o).sort((a, b) => a.evoluir - b.evoluir)[0] : null;
+  if (junto) r.build[junto.id] = Math.max(r.build[junto.id] || 0, Math.min(3, r.build[junto.id] + 1));
   if (r.oferta.azar) { // proteção contra azar: a contagem desta oferta (zerada para quem foi escolhido)
     r.azar = { ...r.oferta.azar };
     if (o) delete r.azar[o.id];
   }
-  r.historico.push({ escolha: o ? { id: o.id, nivel: o.nivel } : 'pulou', partida: r.oferta.partida });
+  r.historico.push({ escolha: o ? { id: o.id, nivel: o.nivel } : 'pulou', ...(junto ? { junto: { id: junto.id, nivel: r.build[junto.id] } } : {}), partida: r.oferta.partida });
   r.oferta = null;
   return aplicarBonusDeVida(r);
 }

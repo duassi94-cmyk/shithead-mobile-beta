@@ -8,7 +8,7 @@
 import { efeito, nivel, podeUsar, usar, restantes } from './jogador.js';
 import { BOTOES } from './textos.js';
 
-/* Plano de quem recolhe, a partir da ação { seguro, escudo, herancaIds }:
+/* Plano de quem recolhe, a partir da ação { seguro, escudo, herancaIds, guardar }:
    - Seguro de Monte: leva só a metade de cima (arredondada para cima; o monte precisa ter
      2 cartas ou mais);
    - Escudo: gasta 1 para queimar TODAS as cartas dos 2 menores valores entre as que vai
@@ -61,7 +61,8 @@ function planoRecolher(state, player, action = {}, tolerante = false) {
   const pedra = nivel(player, 'coracao_de_pedra') && resto.length > 5 ? resto.slice(0, resto.length - 5) : [];
   return {
     ok: true, seguro, levar, ficar, escudo, heranca, cofre, pedra,
-    levados: resto.length - pedra.length
+    levados: resto.length - pedra.length,
+    guardar: Array.isArray(action.guardar) ? action.guardar.slice() : [] // poderes que a pessoa guardou (Troco)
   };
 }
 

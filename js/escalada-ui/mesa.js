@@ -203,8 +203,13 @@
      poderes e do mecanismo do recolher, em js/nucleo/escalada/). */
   function aoPegarMonte(me) {
     const ops = Mods.opcoesRecolher(G, me);
-    if (!ops.length) return false;
-    abrirEscolha('Pegar o monte', [...ops, { txt: 'Recolher tudo', acao: {} }], (acao) => sendOrExecuteAction({ type: 'PICKUP_PILE', ...acao }));
+    const perguntas = Mods.perguntasNoRecolher(G, me); // Troco: usar ou guardar
+    if (!ops.length && !perguntas.length) return false;
+    // Escudo de Monte e Reflexo agem no lugar de recolher: aí o Troco não entra e não se pergunta
+    const recolher = (acao) => perguntarUsos(acao.queimarMonte || acao.reflexo ? [] : perguntas,
+      (guardar) => sendOrExecuteAction({ type: 'PICKUP_PILE', ...acao, ...(guardar.length ? { guardar } : {}) }));
+    if (!ops.length) recolher({});
+    else abrirEscolha('Pegar o monte', [...ops, { txt: 'Recolher tudo', acao: {} }], recolher);
     return true;
   }
   /* Virar uma carta fechada: se ela não servir, você recolhe na hora. Antes era tudo
@@ -228,9 +233,14 @@
     if (!G || !G.escalada || !me) return false;
     const perguntas = Mods.perguntasNaJogada(G, me, cartas, daMao);
     if (!perguntas.length) return false;
+    perguntarUsos(perguntas, (guardar) => enviar(guardar.length ? { guardar } : {}));
+    return true;
+  }
+  // As perguntas "usar ou guardar", uma por vez; fim(guardar) recebe os ids guardados
+  function perguntarUsos(perguntas, fim) {
     const guardar = [];
     const proxima = (i) => {
-      if (i >= perguntas.length) return enviar(guardar.length ? { guardar } : {});
+      if (i >= perguntas.length) return fim(guardar);
       const p = perguntas[i];
       abrirEscolha(p.titulo, [{ txt: p.usar, acao: { usar: true } }, { txt: p.guardar, acao: { usar: false } }], (acao) => {
         if (!acao.usar) guardar.push(p.id);
@@ -238,7 +248,6 @@
       });
     };
     proxima(0);
-    return true;
   }
   function abrirEscolha(titulo, ops, fn) {
     let box = document.getElementById('esc-escolha');

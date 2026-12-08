@@ -67,7 +67,7 @@ const ESCALADA = {
   // Recolhe seguindo o plano (antes, guarda quem jogou o topo e se quem recolhe está Vulnerável);
   // devolve quantas cartas foram para a mão, ou null (recolher tudo)
   recolher(S, player, plano, E) {
-    efeitos.antesDeRecolher(S, player);
+    efeitos.antesDeRecolher(S, player, plano);
     return plano ? efeitos.executarRecolher(S, player, plano, E) : null;
   },
   // Depois de recolher (Marcado, Rasteira, Xeque, Barão do Monte)

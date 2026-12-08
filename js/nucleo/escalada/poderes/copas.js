@@ -5,15 +5,15 @@
    Cada poder: { id, momentos } (os momentos estão em registro.js). Onde mexer: o que um
    poder de Copas faz. Seguro de Monte usa o mecanismo comum do recolher (../recolher.js). */
 import { mesaEsfriou, removerEstado } from '../estados.js';
-import { efeito, nivel, podeUsar, usar, valorBaixo } from '../jogador.js';
+import { efeito, nivel, podeUsar, usar, valorBaixo, perguntaDeUso } from '../jogador.js';
 
 const CORACAO_QUENTE = {
   id: 'coracao_quente',
   momentos: {
-    // Começa com escudos (I: 2, II e III: 3; no máximo 3)
+    // Começa com escudos (I: 1, II: 2, III: 3; no máximo 3). Balanço B4 (2026-12-08): com 2/3/3 rendia acima da meta
     aoDistribuir(state, p) {
       const cq = nivel(p, 'coracao_quente');
-      if (cq) p.escudos = Math.min(3, (p.escudos || 0) + (cq === 1 ? 2 : 3));
+      if (cq) p.escudos = Math.min(3, (p.escudos || 0) + cq);
     },
     // III: gastar um escudo tira os seus estados
     aoUsarEscudo(state, player, E) {
@@ -76,7 +76,8 @@ const REVIDE = {
 const TROCO = {
   id: 'troco',
   momentos: {
-    /* Ao recolher, quem jogou a carta de cima recebe 1, 2 ou 3 cartas da sua mão: as mais
+    /* Ao recolher (I: 1x, II: 2x, III: 3x por partida), quem jogou a carta de cima recebe 1 carta
+       da sua mão (2 no III): as mais
        baixas (o 2, o 10 e o Coringa por último) entre as que você já tinha antes de recolher
        (a recolhida voltaria para ele e os dois ficariam num vaivém). Você fica sempre com 1.
        Com a mesa fria (estados.js: mesaEsfriou), não age: entre dois jogadores presos, as cartas
@@ -84,9 +85,9 @@ const TROCO = {
     aoRecolher(state, player, count, E, marcas) {
       const n = nivel(player, 'troco');
       const alvo = marcas.topoDe;
-      if (!n || !alvo || alvo === player || alvo.escaped || mesaEsfriou(state)) return;
+      if (!n || !alvo || alvo === player || alvo.escaped || mesaEsfriou(state) || !podeUsar(player, 'troco') || marcas.guardar.has('troco')) return;
       const dadas = [];
-      for (let i = 0; i < n && player.hand.length > 1; i++) {
+      for (let i = 0; i < (n === 3 ? 2 : 1) && player.hand.length > 1; i++) {
         const minhas = player.hand.filter(c => marcas.maoAntes.has(c.id));
         if (!minhas.length) break;
         const c = minhas.reduce((a, b) => (valorBaixo(b) < valorBaixo(a) ? b : a));
@@ -95,7 +96,16 @@ const TROCO = {
         alvo.hand.push(c);
         dadas.push(c);
       }
-      if (dadas.length) efeito(E, player, 'troco', { alvos: [alvo.id], cards: dadas });
+      if (dadas.length) { usar(player, 'troco'); efeito(E, player, 'troco', { alvos: [alvo.id], cards: dadas }); }
+    },
+    // Tela: recolher agora daria o Troco (uso limitado): a pessoa escolhe usar ou guardar ("sempre há escolha")
+    perguntasNoRecolher(state, player) {
+      const grupos = state.discardPlayGroups || [];
+      const ultimo = grupos[grupos.length - 1];
+      const alvo = ultimo && state.players.find(p => p.id === ultimo.playerId);
+      if (!nivel(player, 'troco') || !podeUsar(player, 'troco') || !player.hand.length) return [];
+      if (!alvo || alvo === player || alvo.escaped || mesaEsfriou(state)) return [];
+      return [perguntaDeUso(player, 'troco')];
     }
   }
 };

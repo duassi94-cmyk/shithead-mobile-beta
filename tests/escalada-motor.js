@@ -348,7 +348,7 @@ window.EscaladaMotor = (() => {
 
     // ♥ Coração Quente e Escudo
     {
-      for (const [n, esc] of [[1, 2], [2, 3], [3, 3]]) {
+      for (const [n, esc] of [[1, 1], [2, 2], [3, 3]]) {
         const S = mesa(comMods({ coracao_quente: n }));
         ok(P(S, 'eu').escudos === esc, `Coração Quente ${'I'.repeat(n)}: começa com ${esc} escudo(s)`, P(S, 'eu').escudos);
       }
@@ -525,10 +525,11 @@ window.EscaladaMotor = (() => {
       const eu = P(S, 'eu');
       eu.hand = cartas(7, 5, 6); S.discard = cartas(4);
       jogar(S, 'eu', [eu.hand[0]]);
-      const lim = n ? 6 - n : 7;
+      const lim = [7, 4, 3, 3][n]; // balanço B4 (2026-12-08): antes 5, 4, 3
       const pode = [4, 5, 6, 7].filter(v => RulesEngine.isCardPlayable(S, carta(v)));
       ok(JSON.stringify(pode) === JSON.stringify([4, 5, 6, 7].filter(v => v <= lim)), `Sete Afiado ${n ? 'I'.repeat(n) : '(sem)'}: depois do 7 vale até ${lim}`, pode);
-      if (n) ok(new RegExp(`igual a ${lim}`).test(RulesEngine.getInvalidMoveReason(S, carta(7))), `Sete Afiado ${'I'.repeat(n)}: o aviso diz o limite`);
+      if (n) ok(new RegExp(`igual a ${lim}`).test(RulesEngine.getInvalidMoveReason(S, carta(7))), `Sete Afiado ${'I'.repeat(n)}: o aviso diz o limite`, RulesEngine.getInvalidMoveReason(S, carta(7)));
+      ok(RulesEngine.isCardPlayable(S, carta(15)) === (n !== 3), `Sete Afiado ${n ? 'I'.repeat(n) : '(sem)'}: o 2 ${n === 3 ? 'não ' : ''}vale sobre o 7`);
     }
     {
       const S = mesa(comMods({ sete_afiado: 3 }));

@@ -43,8 +43,9 @@ const MOMENTOS = Object.freeze({
   usarCoroa: 'algum',        // (state, player) → true = o pedido da jogada foi aceito
   dezSemPoder: 'algum',      // (state, player) → true = o 10 desta pessoa não queima
   // Recolher e carta fechada
+  perguntasNoRecolher: 'lista', // (state, player) → [{ id, titulo, usar, guardar }]: poder de uso limitado que recolher agora dispararia (Troco); "guardar" vai em action.guardar
   recolherNoLugar: 'algum',  // (state, E, player, action, M) → resultado da ação, ou null
-  aoRecolher: 'todos',       // (state, player, count, E, marcas): marcas = { rasteira, xeque, topoDe, vulneravel, maoAntes } (da jogada anterior e de antes de recolher; maoAntes: ids)
+  aoRecolher: 'todos',       // (state, player, count, E, marcas): marcas = { rasteira, xeque, topoDe, vulneravel, maoAntes, guardar } (da jogada anterior e de antes de recolher; maoAntes: ids; guardar: ids que a pessoa não quis usar)
   aoUsarEscudo: 'todos',     // (state, player, E): gastou um escudo
   jogaAposRecolher: 'algum', // (state, player, E) → true = quem recolheu joga em seguida (Revide)
   fechadaInvalida: 'algum',  // (state, E, player, chosen, cIdx, M, action) → true = resolveu (action.semRede: não usar a Rede)

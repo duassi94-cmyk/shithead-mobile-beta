@@ -97,6 +97,11 @@ window.EscaladaPortas = (() => {
     ok(c.oferta.tipo === 'calice' && c.oferta.opcoes.length === 2 && c.oferta.opcoes.every(o => o.evoluir && o.nivel === o.evoluir + 1 && o.id !== 'revide'), 'Mesa do Cálice: +1 nível numa melhoria sua abaixo do III', c.oferta);
     const c2 = Escalada.escolherMelhoria(c, c.oferta.opcoes.findIndex(o => o.id === 'eco'));
     ok(c2.build.eco === 3, 'Mesa do Cálice: a escolhida sobe um nível');
+    ok(c2.build.nove_ardente === 2 && c2.historico[c2.historico.length - 1].junto.id === 'nove_ardente', 'Mesa do Cálice: a outra opção (a mais baixa) sobe junto', c2.build);
+    const c3 = Escalada.escolherMelhoria(c, c.oferta.opcoes.findIndex(o => o.id === 'nove_ardente'));
+    ok(c3.build.nove_ardente === 2 && c3.build.eco === 3, 'Mesa do Cálice: escolhendo a mais baixa, a outra sobe junto', c3.build);
+    const c4 = Escalada.escolherMelhoria(c, null);
+    ok(c4.build.nove_ardente === 1 && c4.build.eco === 2, 'Mesa do Cálice: pular não sobe nada', c4.build);
     // Fôlego: recupera 1 vida, sem oferta
     const f = venceu(runEncosta({ partida: 6, vidas: 1, porta: { tipo: 'folego' } }));
     ok(f.vidas === 2 && !f.oferta && f.historico[f.historico.length - 1].mesaDoFolego, 'Mesa do Fôlego: recupera 1 vida, sem oferta');

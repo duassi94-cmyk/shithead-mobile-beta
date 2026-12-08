@@ -100,11 +100,11 @@ const MELHORIAS = [
   m('cinzas', '♠', 2, 'Cinzas', ['Quando o monte é queimado, **por qualquer um**, você queima 1 carta sua de valor até 5', 'Até 8', 'Qualquer valor'], 'B1'),
   m('atalho', '♠', 3, 'Atalho', ['Com a **mão vazia e ainda havendo baralho**, você pode jogar suas cartas abertas da mesa antes de comprar. *Precisa de Mão Enxuta + Nove Ardente ou Trinca Fatal.*'], 'B1'),
   // ♥ Copas: aguentar o tranco
-  m('coracao_quente', '♥', 1, 'Coração Quente', ['Começa a partida com 2 🛡️', '3 🛡️', '3 🛡️, e gastar um Escudo também tira seus estados'], 'A2'),
+  m('coracao_quente', '♥', 1, 'Coração Quente', ['Começa a partida com 1 🛡️', '2 🛡️', '3 🛡️, e gastar um Escudo também tira seus estados'], 'A2'),
   m('seguro_de_monte', '♥', 1, 'Seguro de Monte', ['2x por partida: ao recolher, leva só a metade de cima', '3x', '4x'], 'A2'),
   m('rede_de_seguranca', '♥', 1, 'Rede de Segurança', ['1x por partida: se a carta fechada não servir, ela volta e você escolhe outra', '2x', '2x, e você espia 1 fechada no começo'], 'A2'),
   m('revide', '♥', 1, 'Revide', ['1x por partida: depois de recolher o monte, você joga em seguida', '2x por partida', '3x por partida'], 'C1'),
-  m('troco', '♥', 2, 'Troco', ['Quando você recolhe o monte, quem jogou a carta de cima recebe 1 carta da sua mão, à sua escolha', '2 cartas', '3 cartas'], 'B1'),
+  m('troco', '♥', 2, 'Troco', ['1x por partida: quando você recolhe o monte, quem jogou a carta de cima recebe 1 carta da sua mão, à sua escolha', '2x por partida', '3x por partida, 2 cartas'], 'B1'),
   m('folego_longo', '♥', 2, 'Fôlego Longo', ['Vencer um boss recupera +1 vida extra', 'E escapar em 1º tem 25% de chance de recuperar 1 vida', 'E +1 vida máxima'], 'B1'),
   m('coracao_de_pedra', '♥', 3, 'Coração de Pedra', ['Você **nunca recolhe mais de 5 cartas**: as que passarem disso são queimadas. *Precisa de Seguro de Monte + Troco.*'], 'B1'),
   // ♦ Ouros: mão cheia
@@ -116,7 +116,7 @@ const MELHORIAS = [
   m('avalanche', '♦', 2, 'Avalanche', ['Jogar 2 iguais ou mais deixa o próximo ⚓ Sobrecarregado', 'Sobrecarregado com +2', 'Todos os bots ficam Sobrecarregados'], 'B1'),
   m('fortuna', '♦', 3, 'Fortuna', ['Com **5 cartas ou mais na mão** no início da sua vez, você pode fazer **duas jogadas seguidas**: a segunda de outro valor, igual ou maior que a primeira. *Precisa de Bolso Fundo nível II ou mais + Avalanche.*'], 'B1'),
   // ♣ Paus: atrapalhar a mesa
-  m('sete_afiado', '♣', 1, 'Sete Afiado', ['Seu 7 exige 5 ou menos', '4 ou menos', '3 ou menos'], 'A2', { p7: true }),
+  m('sete_afiado', '♣', 1, 'Sete Afiado', ['Seu 7 exige 4 ou menos', '3 ou menos', '3 ou menos, e o 2 não vale sobre ele'], 'A2', { p7: true }),
   m('gelo_fino', '♣', 1, 'Gelo Fino', ['Seu 7 deixa o próximo ❄️ Gelado', 'Seus 7 e 8 gelam', 'Qualquer especial seu (2, 7, 10, Coringa) gela'], 'A2'),
   m('rasteira', '♣', 1, 'Rasteira', ['Se o próximo jogador recolhe o monte logo depois da sua jogada, fica ✂️ Desfalcado por 3 vezes', 'Desfalcado até o baralho acabar', 'Desfalcado até o baralho acabar e ❄️ Gelado'], 'A2'),
   m('xeque', '♣', 1, 'Xeque', ['Se o próximo jogador recolhe um monte de 5 cartas ou mais logo depois da sua jogada, você queima sua menor carta', 'Qualquer monte', 'Qualquer monte, e queima 2 se o monte tinha 8 cartas ou mais'], 'C1'),

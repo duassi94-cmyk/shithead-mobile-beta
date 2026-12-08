@@ -310,7 +310,7 @@
       // A oferta vem da mesa (Encosta): do Cálice, da elite, de um naipe; ou a aberta
       const titulo = o.tipo === 'calice' ? 'Mesa do Cálice' : o.tipo === 'elite' ? 'Você venceu a elite!' : 'Você escapou!';
       const intro = !o.opcoes.length ? 'Todas as melhorias já estão no nível III.'
-        : o.tipo === 'calice' ? 'Escolha 1 melhoria sua para subir um nível.'
+        : o.tipo === 'calice' ? 'Escolha 1 melhoria sua para subir um nível. A mais baixa das outras duas sobe junto.'
           : o.tipo === 'elite' ? 'Escolha 1 melhoria. Cada opção vem com +1 raridade.'
             : o.naipe ? `Escolha 1 melhoria de ${NOME_NAIPE[o.naipe]}.` : 'Escolha 1 melhoria.';
       blocoOferta(box, titulo, intro, o.opcoes, 'melhoria');

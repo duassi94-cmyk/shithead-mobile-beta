@@ -77,6 +77,7 @@ const aoFimDaVez = (state, player, E = null) => PODERES.todos('aoFimDaVez', stat
 const aoPassar = (state, player) => PODERES.todos('aoPassar', state, player);
 // Tela: poderes de uso limitado que esta jogada dispararia (a pessoa escolhe usar ou guardar)
 const perguntasNaJogada = (state, player, cartas, daMao) => PODERES.lista('perguntasNaJogada', state, player, cartas, daMao);
+const perguntasNoRecolher = (state, player) => PODERES.lista('perguntasNoRecolher', state, player);
 // O 10 desta pessoa perdeu o poder? (O Coveiro)
 const dezSemPoder = (state, player) => !!PODERES.algum('dezSemPoder', state, player);
 // Pedido de Coroa Gelada na jogada: aceito?
@@ -97,10 +98,13 @@ function aposJogada(state, player, sample, burned, playAgain, E = null, ctx = nu
    Vingança), se quem recolhe está Vulnerável (Choque Térmico; o Marcado sai ao recolher) e as
    cartas que ele já tinha na mão (Troco: só entrega dessas, senão a carta recolhida volta e
    vira um vaivém sem fim). */
-function antesDeRecolher(state, player) {
+function antesDeRecolher(state, player, plano = null) {
   const grupos = state.discardPlayGroups || [];
   const ultimo = grupos[grupos.length - 1];
-  state.recolhendo = { topoDe: ultimo ? ultimo.playerId || null : null, vulneravel: vulneravel(player), maoAntes: player.hand.map(c => c.id) };
+  state.recolhendo = {
+    topoDe: ultimo ? ultimo.playerId || null : null, vulneravel: vulneravel(player), maoAntes: player.hand.map(c => c.id),
+    guardar: plano && plano.guardar ? plano.guardar : []
+  };
 }
 /* Depois de recolher: as marcas da jogada anterior (Rasteira, Xeque) valem uma vez só, e os
    poderes e regras de boss agem (Rasteira, Xeque, Barão do Monte, Troco, Vingança...). */
@@ -108,7 +112,7 @@ function aoRecolher(state, player, count, E = null) {
   const antes = state.recolhendo || {};
   delete state.recolhendo;
   const marcas = {
-    rasteira: state.rasteira, xeque: state.xeque, vulneravel: !!antes.vulneravel, maoAntes: new Set(antes.maoAntes || []),
+    rasteira: state.rasteira, xeque: state.xeque, vulneravel: !!antes.vulneravel, maoAntes: new Set(antes.maoAntes || []), guardar: new Set(antes.guardar || []),
     topoDe: antes.topoDe ? state.players.find(p => p.id === antes.topoDe) || null : null
   };
   state.rasteira = null;
@@ -142,7 +146,7 @@ const iaLimite7 = (bot, card) => (bot && card.val === 7 ? limiteDo7(bot) : null)
 
 export {
   maoInicial, reservarExtras, aposDistribuir, iaPreparacao,
-  queimaExtra, limiteDo7, limiteDo7Mesa, seteSemFuga, ecoAplica, cartaBloqueada, mesaCedo, adiarCompra, acaoDoPoder, perdeAVez, aoFimDaVez, aoPassar, perguntasNaJogada,
+  queimaExtra, limiteDo7, limiteDo7Mesa, seteSemFuga, ecoAplica, cartaBloqueada, mesaCedo, adiarCompra, acaoDoPoder, perdeAVez, aoFimDaVez, aoPassar, perguntasNaJogada, perguntasNoRecolher,
   dezSemPoder, usarCoroa, aposJogada,
   antesDeRecolher, aoRecolher, executarRecolher, planoRecolher, cartasDoEscudo, revideAplica, recolherNoLugar, fechadaInvalida,
   queimaComoDez, iaEco, iaOpcoesJogada, iaAntesDeJogar, iaSemJogada, iaLimite7, iaOpcoesRecolher, cartasMostradas,

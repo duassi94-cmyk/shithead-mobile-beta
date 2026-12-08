@@ -8,11 +8,15 @@ import { aplicarEstado, temEstado } from '../estados.js';
 import { efeito, nivel, podeUsar, usar, tirarMenorCarta } from '../jogador.js';
 import { BOTOES } from '../textos.js';
 
+// Sete Afiado: o seu 7 exige 4, 3 ou 3 ou menos, e no III o 2 não vale sobre ele (balanço B4, 2026-12-08: com 5/4/3 rendia pouco)
+const limiteDoSete = (n) => (n === 1 ? 4 : 3);
 const SETE_AFIADO = {
   id: 'sete_afiado',
   momentos: {
-    // O seu 7 exige 6, 5 ou 4 ou menos (I, II, III)
-    limite7(player) { const n = nivel(player, 'sete_afiado'); return n ? 6 - n : null; }
+    // O seu 7 exige 4, 3 ou 3 ou menos (I, II, III)
+    limite7(player) { const n = nivel(player, 'sete_afiado'); return n ? limiteDoSete(n) : null; },
+    // III: o 2 não vale sobre o seu 7 (o mesmo efeito do Cetro de Gelo)
+    seteSemFuga: (state, player) => nivel(player, 'sete_afiado') === 3
   }
 };
 
@@ -182,7 +186,7 @@ const INVERNO = {
     // O 7 de qualquer um obedece ao Sete Afiado de quem tem o Inverno
     limite7Mesa(state, player, limite) {
       const dono = state.players.find(o => nivel(o, 'inverno') && nivel(o, 'sete_afiado'));
-      return dono ? 6 - nivel(dono, 'sete_afiado') : null;
+      return dono ? limiteDoSete(nivel(dono, 'sete_afiado')) : null;
     }
   }
 };

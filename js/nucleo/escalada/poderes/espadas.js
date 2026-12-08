@@ -5,15 +5,8 @@
    Cada poder: { id, momentos } (os momentos estão em registro.js). Dados e textos no
    catálogo (../catalogo.js, ../textos.js). Onde mexer: o que um poder de Espadas faz. */
 import { aplicarEstado, tamanhoMao } from '../estados.js';
-import { efeito, nivel, podeUsar, usar, vizinho, queimarDaMao, restantes } from '../jogador.js';
+import { efeito, nivel, podeUsar, usar, vizinho, queimarDaMao, perguntaDeUso } from '../jogador.js';
 import { BOTOES } from '../textos.js';
-import { POR_ID } from '../catalogo.js';
-
-// A pergunta "usar ou guardar" de um poder de uso limitado (a tela mostra; regra "sempre há escolha")
-const perguntaDeUso = (player, id) => {
-  const nome = POR_ID.get(id).nome;
-  return { id, titulo: BOTOES.perguntaUso(nome), usar: BOTOES.usarPoder(nome, restantes(player, id)), guardar: BOTOES.guardarPoder };
-};
 
 const NOVE_ARDENTE = {
   id: 'nove_ardente',
