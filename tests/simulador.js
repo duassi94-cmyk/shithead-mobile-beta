@@ -232,28 +232,50 @@ function resumir(res, limite = 30) {
    sem nada e com cada melhoria do andar 1 em cada nível (ou cada relíquia, com
    familia: 'reliquia'). As mesmas n sementes valem para todas as condições: a diferença para
    a linha "base" mede o efeito do item, não a sorte. */
-function balanco({ partida = 7, persona = 'medium', n = 200, familia = 'melhoria', ids = null, regras = CASA } = {}) {
+/* O valor de cada melhoria e nível (ou de cada relíquia): a taxa de "não ser o último" na
+   partida N, com e sem ela, contra 2 bots daquela partida. Cada condição joga as mesmas n
+   partidas (k = 0..n-1): as mesmas cartas e o mesmo sorteio dos bots, então a diferença
+   (delta, em pontos percentuais) vem da melhoria, não da sorte.
+   modo: as melhorias que o modo sorteia (a Encosta inclui o andar 2). Sem Apostador nem truques,
+   para isolar a melhoria. quais(i): quais condições jogar (o Node reparte entre processos).
+   coletar: um registro por partida em registros (veja a coleta, acima). */
+function condicoesDoBalanco({ familia = 'melhoria', ids = null, regras = CASA, modo = 'trilha' } = {}) {
+  const andares = Escalada.MODOS[modo].andares;
   const conds = [{ id: 'base', build: {}, rel: [] }];
-  Mods.REGISTRO.filter(x => x.familia === familia && (familia !== 'melhoria' || x.andar === 1)
+  Mods.REGISTRO.filter(x => x.familia === familia && (familia !== 'melhoria' || andares.includes(x.andar))
     && Mods.compativel(x, regras) && (!ids || ids.includes(x.id))).forEach(x => {
     if (familia === 'melhoria') [1, 2, 3].forEach(L => conds.push({ id: x.id + ':' + L, build: { [x.id]: L }, rel: [] }));
     else conds.push({ id: x.id, build: {}, rel: [x.id] });
   });
-  const linhas = conds.map(c => {
-    let n2 = 0, venceu = 0, primeiro = 0;
+  return conds;
+}
+function balanco({ partida = 7, persona = 'medium', n = 200, familia = 'melhoria', ids = null, regras = CASA, modo = 'trilha', semear = true, quais = () => true, coletar = false, origem = {} } = {}) {
+  const conds = condicoesDoBalanco({ familia, ids, regras, modo });
+  const random = Math.random;
+  const registros = [];
+  const linhas = conds.map((c, i) => {
+    if (!quais(i)) return null;
+    let n2 = 0, venceu = 0, primeiro = 0, cada = ''; // cada: o resultado da partida k (1 venceu, 0 perdeu, - erro)
     for (let k = 0; k < n; k++) {
-      const r = Escalada.novaRun({ estilo: 'casa', regras, semente: sementeDaRun(k + 9001) });
-      r.partida = partida; r.build = c.build; r.reliquias = c.rel;
-      const p = jogarSoBots(Escalada.montarPartida(r, { euComoBot: true, personaEu: persona }));
-      if (p.recusas || !p.fim) continue;
+      if (semear) Math.random = sorteioComSemente(sementeDoSorteio(k + 9001));
+      const r0 = Escalada.novaRun({ modo, estilo: 'casa', regras, semente: sementeDaRun(k + 9001) });
+      const r = { ...r0, partida, build: c.build, reliquias: c.rel, apostador: null, truques: [], porta: null };
+      const m = Escalada.montarPartida(r, { euComoBot: true, personaEu: persona });
+      const p = jogarSoBots(m, 4000, null, coletar);
+      if (coletar) registros.push(registroDaPartida({ origem: { ...origem, tipo: 'balanco', condicao: c.id, modo, persona, run: k, sementeRun: r.semente, sementeSorteio: semear ? sementeDoSorteio(k + 9001) : null }, m, r, p }));
+      if (p.recusas || !p.fim) { cada += '-'; continue; }
       n2++;
       if (p.S.loserId !== 'eu') venceu++;
+      cada += p.S.loserId !== 'eu' ? '1' : '0';
       if (p.S.escapeOrder[0] === 'eu') primeiro++;
     }
-    return { id: c.id, n: n2, venceu: +(100 * venceu / n2).toFixed(1), primeiro: +(100 * primeiro / n2).toFixed(1) };
+    return { id: c.id, n: n2, venceu: +(100 * venceu / n2).toFixed(1), primeiro: +(100 * primeiro / n2).toFixed(1), cada };
   });
-  linhas.forEach(l => { l.delta = +(l.venceu - linhas[0].venceu).toFixed(1); });
-  return linhas;
+  Math.random = random;
+  const feitas = linhas.filter(Boolean);
+  const base = feitas.find(l => l.id === 'base');
+  if (base) feitas.forEach(l => { l.delta = +(l.venceu - base.venceu).toFixed(1); });
+  return coletar ? { linhas: feitas, registros } : feitas;
 }
 
-export { CASA, V, ESCOLHAS, jogarSoBots, sementeDaRun, simularRuns, juntar, resumir, balanco, assinatura, FORMATO_COLETA };
+export { CASA, V, ESCOLHAS, jogarSoBots, sementeDaRun, simularRuns, juntar, resumir, balanco, condicoesDoBalanco, assinatura, FORMATO_COLETA };

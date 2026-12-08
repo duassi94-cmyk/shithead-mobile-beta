@@ -10,13 +10,12 @@
 //   SIM_ETIQUETA="construtor=portas"  o que esta simulação testa (sem etiqueta: "base")
 //   SIM_COLETAR=0                     não grava nada (só o resumo)
 //   SIM_DADOS=<pasta>                 outra pasta no lugar de docs/simulacao
-import { fork, execFileSync } from 'node:child_process';
+import { fork } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { resolve, join, relative } from 'node:path';
-import { existsSync, mkdirSync, writeFileSync, appendFileSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { gzipSync } from 'node:zlib';
+import { resolve } from 'node:path';
 import { RAIZ, carregarNucleo } from './comum.mjs';
+import { prepararColeta, gravarRegistros, linhaNoRegistro } from './coleta.mjs';
 
 const [NR = 64, CAP = 30, NPpedido] = process.argv.slice(2).map(Number);
 const NP = Math.max(1, Math.min(NR, NPpedido || availableParallelism())); // sem processos ociosos
@@ -40,43 +39,15 @@ if (process.env.SIM_TRABALHO) { // processo filho: joga as runs k ≡ w (mod NP)
   if (COLETAR) guardar(tudo, resumo);
 }
 
-// A assinatura do código de uma pasta (todos os .js, em ordem): muda quando o código muda
-function assinaturaDaPasta(pasta) {
-  const arqs = [];
-  const andar = (d) => readdirSync(d).sort().forEach(n => { const c = join(d, n); if (statSync(c).isDirectory()) andar(c); else if (n.endsWith('.js')) arqs.push(c); });
-  andar(resolve(RAIZ, pasta));
-  return Sim.assinatura(arqs.map(a => relative(RAIZ, a) + '\n' + readFileSync(a, 'utf8')).join('\n'));
-}
-function git(...args) { try { return execFileSync('git', ['-C', RAIZ, ...args], { encoding: 'utf8' }).trim(); } catch { return null; } }
-
 // Grava os registros (arquivo novo a cada simulação) e a linha do registro.md
 function guardar(tudo, resumo) {
-  const base = process.env.SIM_DADOS ? resolve(process.env.SIM_DADOS) : resolve(RAIZ, 'docs/simulacao');
-  if (!existsSync(base)) { console.log(`coleta: a pasta ${base} não existe; nada gravado`); return; }
-  const agora = new Date();
-  const doisDig = (n) => String(n).padStart(2, '0'); // data e hora locais
-  const data = `${agora.getFullYear()}-${doisDig(agora.getMonth() + 1)}-${doisDig(agora.getDate())}`, hora = agora.toTimeString().slice(0, 8).replace(/:/g, '');
   const etiqueta = process.env.SIM_ETIQUETA || 'base';
-  const extra = {
-    data, etiqueta, runs: NR, limite: CAP,
-    commit: git('rev-parse', '--short', 'HEAD'), sujo: !!git('status', '--porcelain', '--', 'js', 'tests'),
-    ia: assinaturaDaPasta('js/bots'), motor: assinaturaDaPasta('js/nucleo')
-  };
-  tudo.registros.forEach(r => { r.origem = { ...extra, ...r.origem }; });
-  const nome = `${data}-${hora}-${MODO}-${etiqueta.replace(/[^\w=.-]+/g, '_')}.jsonl.gz`;
-  mkdirSync(join(base, 'dados'), { recursive: true });
-  const arq = join(base, 'dados', nome);
-  if (existsSync(arq)) { console.log(`coleta: ${arq} já existe; nada gravado (nunca regravar)`); return; }
-  const gz = gzipSync(tudo.registros.map(r => JSON.stringify(r)).join('\n') + '\n');
-  writeFileSync(arq, gz);
-  const mb = gz.length / 1048576;
-  if (mb > 20) console.log(`coleta: AVISO, ${nome} tem ${mb.toFixed(1)} MB (o GitHub recusa acima de 100 MB)`);
-  // A linha do registro: a margem é de ±1,96 desvios para a % que chega ao limite
-  const reg = join(base, 'registro.md');
-  if (!existsSync(reg)) writeFileSync(reg, '# Registro das simulações\n\nUma linha por simulação (escrita por `tests/node/simular.mjs`). Compare só linhas com o mesmo código (commit, ia, motor), ou que diferem só na etiqueta. Os dados de cada partida estão no arquivo da última coluna (`dados/`). Margem: ±1,96 desvios da % que chega ao limite.\n\n| Data | Etiqueta | Modo | Construtor | Runs | Limite | No limite | Margem | Comuns | Bosses | Erros | Commit | IA | Motor | Arquivo |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n');
+  const c = prepararColeta(Sim, { etiqueta, modo: MODO, campos: { runs: NR, limite: CAP } });
+  if (!c) return;
+  const arquivo = gravarRegistros(c, tudo.registros);
+  // a margem é de ±1,96 desvios para a % que chega ao limite
   const p = parseFloat(resumo.noLimite) / 100;
   const margem = Math.round(196 * Math.sqrt(p * (1 - p) / Math.max(1, tudo.runs)));
   const lista = (o) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(' · ');
-  appendFileSync(reg, `| ${data} | ${etiqueta} | ${MODO} | ${CONSTRUTOR} | ${tudo.runs} | ${CAP} | ${resumo.noLimite} | ±${margem} | ${lista(resumo.comuns)} | ${lista(resumo.bosses)} | ${tudo.erros} | \`${extra.commit}${extra.sujo ? '*' : ''}\` | \`${extra.ia}\` | \`${extra.motor}\` | \`${nome}\` |\n`);
-  console.log(`coleta: ${tudo.registros.length} partidas em ${relative(RAIZ, arq) || arq} (${(gz.length / 1024).toFixed(0)} KB); linha em ${relative(RAIZ, reg) || reg}`);
+  linhaNoRegistro(c, [c.data, etiqueta, MODO, CONSTRUTOR, tudo.runs, CAP, resumo.noLimite, '±' + margem, lista(resumo.comuns), lista(resumo.bosses), tudo.erros], arquivo);
 }
