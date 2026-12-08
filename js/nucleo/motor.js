@@ -411,17 +411,33 @@ const Core = (() => {
      carta sai do jogo e a partida segue pela mesa. Numa partida normal isso não acontece (as
      digitais não mudam). Achado no fuzz das árvores (~1 em 50 rodadas), 2026-12-08. */
   const MESA_TRAVADA = 3;
+  // O retrato da mesa que tem de ficar igual para o ciclo contar (queimadas, quem escapou, abertas e fechadas)
+  function retratoDaMesa(S) {
+    const vivos = S.players.filter(p => !p.escaped);
+    return [S.burnedCount || 0, vivos.length, ...vivos.map(p => p.open.length + '/' + p.closed.length)].join();
+  }
+  const chaveDoMonte = (S) => S.discard.map(c => c.id).sort().join();
+  const limiteTravada = (S) => MESA_TRAVADA * S.players.filter(p => !p.escaped).length;
+  // Recolher agora é forçado (sem mão e sem jogada)? Só assim o recolher conta para o ciclo
+  const recolherForcado = (S, player) => player.hand.length === 0 && !RulesEngine.hasAnyPlayableMove(S, player);
   function mesaTravada(S, player) {
     if (S.deck.length > 0 || !S.discard.length) { S.montesRepetidos = null; return false; }
-    // Só o ciclo forçado: sem mão e sem jogada, recolher é obrigatório, e jogar de volta também
-    if (player.hand.length > 0 || RulesEngine.hasAnyPlayableMove(S, player)) return false;
-    const vivos = S.players.filter(p => !p.escaped);
-    const mesa = [S.burnedCount || 0, vivos.length, ...vivos.map(p => p.open.length + '/' + p.closed.length)].join();
+    if (!recolherForcado(S, player)) return false;
+    const mesa = retratoDaMesa(S);
     if (!S.montesRepetidos || S.montesRepetidos.mesa !== mesa) S.montesRepetidos = { mesa, vezes: {} };
-    const chave = S.discard.map(c => c.id).sort().join();
+    const chave = chaveDoMonte(S);
     const v = S.montesRepetidos.vezes;
     v[chave] = (v[chave] || 0) + 1;
-    return v[chave] > MESA_TRAVADA * vivos.length;
+    return v[chave] > limiteTravada(S);
+  }
+  /* Aviso (pedido do Eduardo, 2026-12-08): a vez que começa agora é a da queima? Quem joga não tem
+     mão nem jogada, e o monte em cima já foi recolhido à força o limite de vezes: se recolher, queima. */
+  function mesaVaiQueimar(S) {
+    if (S.phase !== 'PLAY' || S.deck.length > 0 || !S.discard.length || !S.montesRepetidos) return false;
+    if (S.montesRepetidos.mesa !== retratoDaMesa(S)) return false;
+    const p = S.players[S.turnIdx];
+    if (!p || p.escaped || !recolherForcado(S, p)) return false;
+    return (S.montesRepetidos.vezes[chaveDoMonte(S)] || 0) + 1 > limiteTravada(S);
   }
   function queimarMonteTravado(S, E, player) {
     const count = S.discard.length;
@@ -683,6 +699,11 @@ const Core = (() => {
     refillAtTurnStart(S, E, samePlayerAgain);
     H.aoBaralhoAcabar(S, E);
     updateStall(S);
+    if (mesaVaiQueimar(S)) {
+      S.avisoMesaTravada = true;
+      S.bannerText = `${S.bannerText ? S.bannerText + ' · ' : ''}A mesa travou: as mesmas cartas estão rodando. Se ${S.players[S.turnIdx].name} recolher o monte agora, ele será queimado.`;
+      E.push({ type: 'avisoMesaTravada', playerId: S.players[S.turnIdx].id });
+    } else if (S.avisoMesaTravada) delete S.avisoMesaTravada;
     E.push({ type: 'turnAdvanced', fx });
   }
 

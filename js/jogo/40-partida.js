@@ -602,6 +602,14 @@
           case 'botReact':
             maybeBotReact(byId(ev.playerId), ev.kind, ev.count);
             break;
+          // A mesa travou num ciclo: a próxima recolhida forçada queima o monte (motor, mesaVaiQueimar)
+          case 'avisoMesaTravada': {
+            const quem = byId(ev.playerId);
+            showInfoToast(ev.playerId === myPlayerId
+              ? 'Mesa travada: se você recolher o monte agora, ele será queimado.'
+              : `Mesa travada: se ${quem ? quem.name : 'o próximo'} recolher o monte agora, ele será queimado.`);
+            break;
+          }
           case 'gameOver': {
             const loser = byId(ev.loserId);
             G.loserAvatar = loser.avatar || AvatarModule.getDefaultAvatar(loser.type, loser.persona);

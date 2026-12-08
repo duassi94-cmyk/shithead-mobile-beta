@@ -620,13 +620,15 @@ window.EscaladaMotor = (() => {
       P(S, 'eu').hand = [carta(13)]; P(S, 'b2').hand = [carta(12)]; // o K e o Q se revezam entre os 3
       S.discard = []; S.discardPlayGroups = [];
       vez(S, 'eu');
-      let queimou = -1;
+      let queimou = -1, avisou = -1, avisoAntes = false;
       for (let k = 0; k < 60 && queimou < 0; k++) {
         const p = S.players[S.turnIdx];
         const r = p.hand.length ? jogar(S, p.id, [p.hand[0]]) : Core.apply(S, p.id, { type: 'PICKUP_PILE' });
         if (!r.ok) break;
-        if (r.events.some(e => e.type === 'turnLog' && e.entry.action === 'PILE_BURNED_STALL')) queimou = k;
+        if (r.events.some(e => e.type === 'turnLog' && e.entry.action === 'PILE_BURNED_STALL')) { queimou = k; avisoAntes = avisou === k - 1; }
+        if (r.events.some(e => e.type === 'avisoMesaTravada')) avisou = k;
       }
+      ok(avisoAntes && avisou >= 0, 'Ciclo sem fim: a jogada logo antes da queima avisa (evento e faixa)', { avisou, queimou });
       ok(queimou > 0 && S.discard.length === 0, 'Ciclo sem fim: o mesmo monte recolhido à força queima', queimou);
       const quem = S.players[S.turnIdx];
       const r2 = quem.hand.length ? jogar(S, quem.id, [quem.hand[0]]) : Core.apply(S, quem.id, { type: 'PLAY_CARDS', handIds: [], openIds: [quem.open[0].id] });

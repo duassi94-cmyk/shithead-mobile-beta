@@ -309,6 +309,27 @@ self.Cenas = (() => {
       ['estado', () => eu().hand.length === 6 && !(eu().usedOnce && eu().usedOnce.mao_enxuta), 'jogou ou gastou antes de escolher'],
       ['toque', '#esc-escolha button']]);
 
+  // Ciclo sem fim (2026-12-08): o K e o Q rodam entre os 3 (ninguém vence, recolher e jogar de volta
+  // são forçados). A jogada logo antes da queima avisa na faixa e no aviso curto
+  cena('mesa-travada', 'Mesa travada: as mesmas cartas rodando avisam que a próxima recolhida queima o monte (pedido de 2026-12-08)',
+    () => {
+      mesaLocal(); suaVez();
+      const me = eu(), n = G.players.length, i = G.players.indexOf(me);
+      const p1 = G.players[(i + G.direction + n) % n], p2 = G.players[(i + 2 * G.direction + n) % n];
+      G.deck.length = 0; G.discard.length = 0; G.discardPlayGroups = [];
+      G.players.forEach(p => { p.hand = []; p.open = [carta(3)]; p.closed = [carta(4)]; });
+      me.hand = [carta(13, 'K')]; p2.hand = [carta(12, 'Q')];
+      G.players.filter(p => p !== me && p !== p1 && p !== p2).forEach(p => { p.open = []; p.closed = []; p.escaped = true; }); // o ciclo é entre 3
+      for (let k = 0; k < 80 && !G.avisoMesaTravada && G.phase === 'PLAY'; k++) {
+        const q = G.players[G.turnIdx];
+        executePlayerAction(q.id, q.hand.length ? { type: 'PLAY_CARDS', handIds: [q.hand[0].id], openIds: [] } : { type: 'PICKUP_PILE' });
+      }
+      renderGame();
+    },
+    [['estado', () => !!G.avisoMesaTravada, 'o ciclo não chegou ao aviso'],
+      ['estado', () => /será queimado/.test(G.bannerText || ''), 'a faixa não avisa da queima'],
+      ['estado', () => { const t = document.getElementById('toast-warning'); return !!t && /Mesa travada/.test(t.textContent) && t.classList.contains('show'); }, 'o aviso curto não apareceu']]);
+
   cena('chip-mao','Escalada: partida 27 e mão de 5 (Bolso Fundo). O chip das vidas não espreme o título da vez em celular estreito (A4)',
     () => { mesaEscalada({ partida: 27, build: { bolso_fundo: 3 } }); suaVez(); },
     [['visivel', '#lbl-clock'], ['larguraMinima', '#lbl-turn-who', 96]]);

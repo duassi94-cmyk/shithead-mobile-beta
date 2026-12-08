@@ -109,6 +109,7 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `recolher-troco` | Escalada (Encosta): pegar o monte com o Troco pergunta se usa ou guarda |
 | `jogada-presente` | Escalada (Encosta): jogar um par com a Avalanche pergunta se usa ou guarda o Presente |
 | `jogada-mao-enxuta` | Escalada (Encosta): jogar um par com 6 cartas e a Mão Enxuta pergunta se passa o monte |
+| `mesa-travada` | Ciclo sem fim: as mesmas cartas rodando avisam, na jogada antes, que a próxima recolhida queima o monte |
 | `oferta` | Escalada: oferta de melhoria; tocar só marca, Confirmar embaixo, melhorias ativas à vista |
 | `run-inicio` | Escalada: tela da run antes da 1ª partida, sem melhorias (não pode aparecer "null"), com o convite opcional (árvores e dicas) que aparece no início de toda run |
 | `arvores` | Escalada: as árvores de poderes abertas pelo convite, com 2 melhorias: 4 árvores e os Duos (trancados na Trilha), as suas marcadas, tudo dentro da folha, e o Fechar recebe o toque |
