@@ -10,7 +10,7 @@ import { BOTOES } from './textos.js';
 
 /* Plano de quem recolhe, a partir da ação { seguro, escudo, herancaIds, guardar }:
    - Seguro de Monte: leva só a metade de cima (arredondada para cima; o monte precisa ter
-     2 cartas ou mais), e a metade de baixo queima;
+     2 cartas ou mais), e a metade de baixo vai para quem jogou a carta de cima;
    - Escudo: gasta 1 para queimar TODAS as cartas dos 2 menores valores entre as que vai
      levar (Coringa fora). Ex.: três 3, dois 4 e dois 5 → queima os 3 e os 4;
    - Herança: até 3 cartas à escolha entre as que vai levar (fora as do Escudo);
@@ -104,11 +104,18 @@ function executarRecolher(state, player, plano, E = null, aoUsarEscudo = () => {
     efeito(E, player, id === 'pedra' ? 'coracao_de_pedra' : 'cofre', { cards: cartas.slice(), queima: 'monte' });
   }
   if (plano.seguro) {
-    // a metade de baixo queima, em vez de ficar na mesa (redesenho B4, 2026-12-08: ficando, você recolhia de novo)
+    /* a metade de baixo vai para a mão de quem jogou a carta de cima (se não for você e ele ainda
+       estiver na partida; senão, fica na mesa, como antes). Redesenho B4, 2ª rodada (2026-12-08):
+       queimar a metade tirava dos bots a chance de recolher. */
     usar(player, 'seguro_de_monte');
-    state.burnedCount = (state.burnedCount || 0) + plano.ficar.length;
-    efeito(E, player, 'seguro_de_monte', { cards: plano.ficar.slice(), queima: 'monte' });
-    plano = { ...plano, ficar: [] };
+    const grupos = state.discardPlayGroups || [];
+    const topo = grupos.length ? state.players.find(p => p.id === grupos[grupos.length - 1].playerId) : null;
+    if (topo && topo !== player && !topo.escaped && plano.ficar.length) {
+      plano.ficar.forEach(c => { c.public = true; });
+      topo.hand.push(...plano.ficar);
+      efeito(E, player, 'seguro_de_monte', { alvos: [topo.id], cards: plano.ficar.slice() });
+      plano = { ...plano, ficar: [] };
+    } else efeito(E, player, 'seguro_de_monte', { ficaram: plano.ficar.length });
   }
   if (!plano.ficar.length) {
     state.discard = [];

@@ -72,16 +72,19 @@ const PONTA_DE_FACA = {
 const MAO_ENXUTA = {
   id: 'mao_enxuta',
   momentos: {
-    /* A jogada que esvazia a mão (as cartas saíram da mão) queima o monte (I: 1x, II: 2x por
-       partida, III: sempre). O 10 que já queima e o Coringa (que gira as mãos) não contam. */
+    /* A jogada que esvazia a mão (as cartas saíram da mão) deixa o próximo ❄️ Gelado na vez dele
+       (I: 1x, II: 2x por partida, III: sempre). O 10 que já queima e o Coringa (que gira as mãos)
+       não contam. Antes queimava o monte, o que tirava dos bots a chance de recolhê-lo. Redesenho B4, 2ª rodada (2026-12-08; docs/simulacao/plano-redesenho-t.md). */
     queimaAoJogar(state, player, sample, count, E, ctx) {
       if (!state.escalada || !ctx || !ctx.maoAntes || player.hand.length > 0 || sample.isJoker) return null;
       if (sample.val === 10 && state.rules.p10) return null;
       if (!podeUsar(player, 'mao_enxuta')) return null;
       if (ctx.guardar && ctx.guardar.includes('mao_enxuta')) return null; // a pessoa guardou o uso
+      const prox = state.players[vizinho(state, state.players.indexOf(player), 1)];
+      if (!prox || prox === player || !aplicarEstado(state, prox, 'gelado', { vezes: 1, por: player.id }, E)) return null;
       if (nivel(player, 'mao_enxuta') < 3) usar(player, 'mao_enxuta');
-      efeito(E, player, 'mao_enxuta');
-      return { queima: true, deNovo: false };
+      efeito(E, player, 'mao_enxuta', { alvos: [prox.id] });
+      return null;
     },
     // Tela: a jogada que esvazia a mão, com a Mão Enxuta ainda limitada, pergunta se usa ou guarda
     perguntasNaJogada(state, player, cartas, daMao) {

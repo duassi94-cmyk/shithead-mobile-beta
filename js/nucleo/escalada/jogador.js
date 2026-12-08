@@ -15,7 +15,7 @@ function nivel(player, id) {
 const LIMITE_USOS = {
   nove_ardente: (n) => (n === 3 ? Infinity : n),
   // nunca sem limite: dois jogadores com Seguro sempre recolheriam metades para sempre
-  seguro_de_monte: (n) => n + 1,
+  seguro_de_monte: (n) => n, // 1x, 2x, 3x (redesenho B4: a metade vai para um bot, como o Troco)
   rede_de_seguranca: (n) => (n === 1 ? 1 : 2),
   revide: (n) => n,
   mao_enxuta: (n) => (n === 3 ? Infinity : n),
