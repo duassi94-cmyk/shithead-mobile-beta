@@ -131,21 +131,46 @@ window.EscaladaArvores = (() => {
       AIEngine.performInitialSwap(S4, S4.players.indexOf(b1));
       ok(b1.closed.some(c => c.val === 15 && c.espiada) && !b1.hand.some(c => c.val === 15), 'Troca Ousada (IA): o 2 vai para as fechadas');
     }
-    // ♦ Avalanche: 2 iguais ou mais → o próximo fica Sobrecarregado
+    // ♦ Avalanche (Presente): 2 iguais ou mais entregam a sua menor carta ao próximo; 2x, 3x, 4x por partida
+    // (redesenho B4, 3ª rodada, 2026-12-08; usar ou guardar na jogada)
     for (const n of [1, 2, 3]) {
       const S = mesa(comMods({ avalanche: n }));
-      const eu = P(S, 'eu');
-      eu.hand = [carta(6), carta(6, '♥'), carta(9)]; S.discard = cartas(4);
-      const r = jogar(S, 'eu', eu.hand.slice(0, 2));
-      const b1 = P(S, 'b1'), b2 = P(S, 'b2');
-      ok(efeito(r, 'avalanche') && Mods.temEstado(b1, 'sobrecarregado') && b1.estados.sobrecarregado.mais === (n >= 2 ? 2 : 1), `Avalanche ${'I'.repeat(n)}: o próximo fica Sobrecarregado +${n >= 2 ? 2 : 1}`);
-      ok(Mods.temEstado(b2, 'sobrecarregado') === (n === 3), `Avalanche ${'I'.repeat(n)}: ${n === 3 ? 'todos' : 'só o próximo'}`);
+      const eu = P(S, 'eu'), b1 = P(S, 'b1'), b2 = P(S, 'b2');
+      let dados = 0;
+      for (let k = 0; k < 6; k++) {
+        S.turnIdx = S.players.indexOf(eu);
+        eu.hand = [carta(6), carta(6, '♥'), carta(3), carta(9)]; S.discard = cartas(4); S.discardPlayGroups = [];
+        const antes1 = b1.hand.length, antes2 = b2.hand.length;
+        const r = jogar(S, 'eu', eu.hand.slice(0, 2));
+        if (k === 0) {
+          ok(efeito(r, 'avalanche') && b1.hand.length === antes1 + 1 && b1.hand.some(c => c.val === 3) && !eu.hand.some(c => c.val === 3), `Avalanche ${'I'.repeat(n)}: o próximo recebe a sua menor carta (o 3)`);
+          ok(b2.hand.length === antes2, `Avalanche ${'I'.repeat(n)}: só o próximo`);
+        }
+        if (b1.hand.length === antes1 + 1) dados++;
+      }
+      ok(dados === n + 1, `Avalanche ${'I'.repeat(n)}: ${n + 1}x por partida`, dados);
     }
     {
       const S = mesa(comMods({ avalanche: 3 }));
-      P(S, 'eu').hand = cartas(6, 9); S.discard = cartas(4);
+      const b1 = P(S, 'b1'), antes = b1.hand.length;
+      P(S, 'eu').hand = cartas(6, 3, 9); S.discard = cartas(4);
       jogar(S, 'eu', [P(S, 'eu').hand[0]]);
-      ok(!Mods.temEstado(P(S, 'b1'), 'sobrecarregado'), 'Avalanche: 1 carta não dispara');
+      ok(b1.hand.length === antes, 'Avalanche: 1 carta não dispara');
+      const S2 = mesa(comMods({ avalanche: 1 }));
+      const e2 = P(S2, 'eu'), b12 = P(S2, 'b1'), antes2 = b12.hand.length;
+      e2.hand = [carta(6), carta(6, '♥'), carta(3)]; S2.discard = cartas(4);
+      Core.apply(S2, 'eu', { type: 'PLAY_CARDS', handIds: e2.hand.slice(0, 2).map(c => c.id), openIds: [], guardar: ['avalanche'] });
+      ok(b12.hand.length === antes2 && !(e2.usedOnce && e2.usedOnce.avalanche), 'Avalanche: guardar não entrega nem gasta');
+      const S3 = mesa(comMods({ avalanche: 1 }));
+      const e3 = P(S3, 'eu');
+      e3.hand = [carta(6), carta(6, '♥'), carta(3)];
+      ok(Mods.perguntasNaJogada(S3, e3, e3.hand.slice(0, 2), true).some(q => q.id === 'avalanche'), 'Avalanche: a jogada de iguais pergunta usar ou guardar');
+      const S4 = mesa(comMods({ avalanche: 1 }));
+      const e4 = P(S4, 'eu'), b14 = P(S4, 'b1');
+      S4.deck = []; e4.open = []; e4.closed = []; e4.hand = [carta(6), carta(6, '♥'), carta(3)]; S4.discard = cartas(4);
+      const antes4 = b14.hand.length;
+      jogar(S4, 'eu', e4.hand.slice(0, 2));
+      ok(b14.hand.length === antes4 && e4.hand.length === 1, 'Avalanche: nunca entrega a última carta');
     }
     // ♣ Mão do Ladrão: troca uma carta da mão por uma aberta de outro jogador, sem gastar a vez
     {

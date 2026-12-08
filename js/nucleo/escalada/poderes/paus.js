@@ -5,7 +5,7 @@
    Cada poder: { id, momentos } (os momentos estão em registro.js). Onde mexer: o que um
    poder de Paus faz. */
 import { aplicarEstado, temEstado } from '../estados.js';
-import { efeito, nivel, podeUsar, usar, tirarMenorCarta, variante } from '../jogador.js';
+import { efeito, nivel, podeUsar, usar, tirarMenorCarta } from '../jogador.js';
 import { BOTOES } from '../textos.js';
 
 // Sete Afiado: o seu 7 exige 4, 3 ou 3 ou menos, e no III o 2 não vale sobre ele (balanço B4, 2026-12-08: com 5/4/3 rendia pouco)
@@ -44,28 +44,22 @@ const GELO_FINO = {
 const RASTEIRA = {
   id: 'rasteira',
   momentos: {
-    // Guarda quem é o próximo: se ele recolher logo em seguida, fica Gelado
+    // Guarda quem é o próximo: se ele recolher logo em seguida, perde a vez
     aposJogada(state, player, sample, burned, playAgain, E, prox) {
       if (!playAgain && prox && prox !== player && nivel(player, 'rasteira')) state.rasteira = { de: player.id, alvo: prox.id };
     },
-    /* Quem recolheu logo depois da sua jogada fica ❄️ Gelado (I: 1 vez; II: 2 vezes; III: 2 vezes
-       e 🎯 Marcado). Antes ficava Desfalcado, que quase não pesava. Redesenho B4, 2ª rodada (2026-12-08; docs/simulacao/plano-redesenho-t.md).
-       A vez de quem recolhe acaba agora e já desconta 1: +1. */
+    /* Quem recolheu logo depois da sua jogada perde a próxima vez (I); II: e fica 🎯 Marcado se
+       o monte tinha 6 cartas ou mais; III: e fica Marcado sempre. Antes ficava Desfalcado (quase
+       nada) e, no redesenho, Gelado. Redesenho B4, 3ª rodada (2026-12-08): I +4,9, III +9,9
+       (docs/simulacao/plano-redesenho-t.md). */
     aoRecolher(state, player, count, E, marcas) {
       const r = marcas.rasteira;
       if (!r || r.alvo !== player.id) return;
       const de = state.players.find(p => p.id === r.de);
       const n = nivel(de, 'rasteira');
       if (!n) return;
-      // EXPERIMENTO (3ª rodada, R4): em vez de Gelado, perde a próxima vez (III: e fica Marcado)
-      if (variante('rasteira') === 'R4') {
-        state.pularVez = player.id;
-        if (n === 3) aplicarEstado(state, player, 'marcado', { por: de.id }, E);
-        efeito(E, de, 'rasteira', { alvos: [player.id] });
-        return;
-      }
-      aplicarEstado(state, player, 'gelado', { vezes: (n === 1 ? 1 : 2) + 1, por: de.id }, E);
-      if (n === 3) aplicarEstado(state, player, 'marcado', { por: de.id }, E);
+      state.pularVez = player.id;
+      if (n === 3 || (n === 2 && count >= 6)) aplicarEstado(state, player, 'marcado', { por: de.id }, E);
       efeito(E, de, 'rasteira', { alvos: [player.id] });
     }
   }

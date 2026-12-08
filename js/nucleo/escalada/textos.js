@@ -27,8 +27,8 @@ const AJUDA = {
     niveis: ['Você começa cada partida com 1 escudo.', 'Você começa cada partida com 2 escudos.', 'Você começa com 3 escudos (o máximo), e gastar um escudo também tira os seus estados (Gelado, Marcado, Desfalcado e Sobrecarregado).']
   },
   seguro_de_monte: {
-    explica: 'Ao recolher o monte, você pode levar só a metade de cima. A metade de baixo fica na mesa para o próximo jogador.',
-    niveis: ['2 vezes por partida, ao recolher o monte, você leva só a metade de cima.', '3 vezes por partida, ao recolher o monte, você leva só a metade de cima.', '4 vezes por partida, ao recolher o monte, você leva só a metade de cima.']
+    explica: 'Ao recolher o monte, você pode levar só a metade de cima. A metade de baixo vai para a mão de quem jogou a carta de cima (se foi você, ela fica na mesa).',
+    niveis: ['1 vez por partida, ao recolher o monte, você leva só a metade de cima, e a de baixo vai para quem jogou a carta de cima.', '2 vezes por partida, como no nível I.', '3 vezes por partida, como no nível I.']
   },
   rede_de_seguranca: {
     explica: 'Protege a jogada às cegas: se a carta fechada que você virou não servir, ela volta para a mesa (agora você sabe qual é) e você escolhe outra.',
@@ -55,8 +55,8 @@ const AJUDA = {
     niveis: ['Seu 7 deixa o próximo jogador Gelado.', 'Seus 7 e 8 deixam o próximo jogador Gelado.', 'Seus 7 e 8 e qualquer outra carta especial sua (2, 10 ou Coringa) deixam o próximo jogador Gelado.']
   },
   rasteira: {
-    explica: 'Pune quem não consegue responder à sua jogada: Desfalcado completa a mão com 1 carta a menos (menos opções).',
-    niveis: ['Se o próximo jogador recolher o monte logo depois da sua jogada, ele fica Desfalcado por 3 vezes.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, ele fica Desfalcado até o baralho acabar.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, ele fica Desfalcado até o baralho acabar e também Gelado.']
+    explica: 'Pune quem não consegue responder à sua jogada: ele recolhe o monte e ainda perde a vez seguinte, sem chance de se livrar das cartas logo.',
+    niveis: ['Se o próximo jogador recolher o monte logo depois da sua jogada, ele perde a próxima vez.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, ele perde a próxima vez, e fica Marcado se o monte tinha 6 cartas ou mais.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, ele perde a próxima vez e fica Marcado.']
   },
   eco: {
     explica: 'Premia cobrir o topo com o mesmo valor (acontece em cerca de 1 a cada 8 jogadas): você se livra de mais cartas na mesma vez. A jogada extra é opcional: sem carta escolhida, o botão Jogar vira Passar a vez. Jogando as fechadas, se a fechada virada na jogada extra não servir, ela vai para a sua mão e a vez passa, sem recolher o monte (se você já conhecia a carta, vale a regra normal).',
@@ -92,8 +92,8 @@ const AJUDA = {
     niveis: ['Na preparação, troca 1 carta fechada com uma da mão.', 'Na preparação, troca até 2 cartas fechadas com cartas da mão.', 'Na preparação, troca até 3 cartas fechadas com cartas da mão.']
   },
   avalanche: {
-    explica: 'Jogar cartas iguais juntas enche a mão dos adversários: Sobrecarregado completa a mão com cartas a mais.',
-    niveis: ['Jogar 2 cartas iguais ou mais deixa o próximo jogador Sobrecarregado.', 'Jogar 2 cartas iguais ou mais deixa o próximo jogador Sobrecarregado com 2 cartas a mais.', 'Jogar 2 cartas iguais ou mais deixa todos os adversários Sobrecarregados com 2 cartas a mais.']
+    explica: 'Jogar cartas iguais juntas manda um presente: a sua carta mais baixa da mão vai para o próximo jogador. Os usos são por partida, e na jogada você escolhe usar ou guardar.',
+    niveis: ['2 vezes por partida: jogar 2 cartas iguais ou mais entrega a sua menor carta da mão ao próximo jogador.', '3 vezes por partida, como no nível I.', '4 vezes por partida, como no nível I.']
   },
   mao_do_ladrao: {
     explica: 'Na sua vez, sem gastar a vez: troque uma carta da sua mão por uma carta aberta da mesa de um adversário.',
@@ -137,7 +137,7 @@ const MUDA = {
   trinca_fatal: { 12: 'Basta 3 iguais de uma vez (antes, 4)', 23: 'E o próximo jogador fica Marcado', 13: 'Basta 3 iguais (antes, 4), e o próximo fica Marcado' },
   ponta_de_faca: { 12: 'Marca também o jogador anterior', 23: 'Marca todos os adversários', 13: 'Marca todos os adversários' },
   coracao_quente: { 12: '+1 escudo: começa com 2', 23: '+1 escudo (começa com 3), e gastar um tira os seus estados', 13: '+2 escudos (começa com 3), e gastar um tira os seus estados' },
-  seguro_de_monte: { 12: '+1 uso: 3 vezes por partida', 23: '+1 uso: 4 vezes por partida', 13: '+2 usos: 4 vezes por partida' },
+  seguro_de_monte: { 12: '+1 uso: 2 vezes por partida', 23: '+1 uso: 3 vezes por partida', 13: '+2 usos: 3 vezes por partida' },
   rede_de_seguranca: { 12: '+1 uso: 2 vezes por partida', 23: 'E você já começa vendo 1 das suas fechadas', 13: '+1 uso (2 por partida), e começa vendo 1 fechada' },
   revide: { 12: '+1 uso: 2 vezes por partida', 23: '+1 uso: 3 vezes por partida', 13: '+2 usos: 3 vezes por partida' },
   bolso_fundo: { 12: 'Vale a partida toda: mão de 4 enquanto houver baralho', 23: 'Mão de 5 enquanto houver baralho', 13: 'Vale a partida toda: mão de 5 enquanto houver baralho' },
@@ -146,14 +146,14 @@ const MUDA = {
   eco: { 12: 'A jogada extra fica livre: qualquer carta serve', 23: 'E o próximo jogador fica Marcado', 13: 'Jogada extra livre, e o próximo fica Marcado' },
   sete_afiado: { 12: 'O próximo só pode jogar 3 ou menos (antes, 4)', 23: 'E o 2 não vale sobre o seu 7', 13: 'O próximo só pode jogar 3 ou menos (antes, 4), e o 2 não vale sobre o seu 7' },
   gelo_fino: { 12: 'Seu 8 também gela', 23: 'Também gelam o 2, o 10 e o Coringa', 13: 'Também gelam o 8, o 2, o 10 e o Coringa' },
-  rasteira: { 12: 'Desfalcado até o baralho acabar (antes, 3 vezes)', 23: 'E também fica Gelado', 13: 'Desfalcado até o baralho acabar e também Gelado' },
+  rasteira: { 12: 'E fica Marcado se o monte tinha 6 cartas ou mais', 23: 'Fica Marcado sempre', 13: 'E fica Marcado sempre' },
   xeque: { 12: 'Vale com qualquer monte (antes, só com 5 ou mais)', 23: 'Queima 2 cartas se o monte tinha 8 ou mais', 13: 'Vale com qualquer monte, e queima 2 se tinha 8 ou mais' },
   mao_enxuta: { 12: '+1 uso: 2 vezes por partida', 23: 'Sem limite: toda mão esvaziada queima', 13: 'Sem limite: toda mão esvaziada queima' },
   cinzas: { 12: 'Queima carta de valor até 8 (antes, 5)', 23: 'Queima a mais baixa, de qualquer valor', 13: 'Queima a mais baixa, de qualquer valor' },
   troco: { 12: '+1 uso: 2 vezes por partida', 23: '+1 uso (3 por partida), e entrega 2 cartas', 13: '+2 usos (3 por partida), e entrega 2 cartas' },
   folego_longo: { 12: 'E escapar em 1º tem 25% de chance de recuperar 1 vida', 23: 'E +1 vida máxima', 13: '25% de recuperar 1 vida ao escapar em 1º, e +1 vida máxima' },
   troca_ousada: { 12: '+1 troca: 2 na preparação', 23: '+1 troca: 3 na preparação', 13: '+2 trocas: 3 na preparação' },
-  avalanche: { 12: 'Sobrecarregado com 2 cartas a mais', 23: 'Vale para todos os adversários', 13: 'Todos os adversários, com 2 cartas a mais' },
+  avalanche: { 12: '+1 uso: 3 vezes por partida', 23: '+1 uso: 4 vezes por partida', 13: '+2 usos: 4 vezes por partida' },
   mao_do_ladrao: { 12: '+1 uso: 2 vezes por partida', 23: 'Pode trocar às cegas com a mão do adversário', 13: '+1 uso (2 por partida), e pode trocar às cegas' },
   interrogatorio: { 12: 'Mostram 2 cartas (antes, 1)', 23: 'Mostram a mão inteira', 13: 'Mostram a mão inteira' }
 };

@@ -5,7 +5,7 @@
    Cada poder: { id, momentos } (os momentos estão em registro.js). Onde mexer: o que um
    poder de Ouros faz. */
 import { aplicarEstado } from '../estados.js';
-import { efeito, nivel, podeUsar, usar, usos, vizinho, variante, usoExp } from '../jogador.js';
+import { efeito, nivel, podeUsar, usar, usos, vizinho, valorBaixo, perguntaDeUso } from '../jogador.js';
 import { BOTOES } from '../textos.js';
 
 const BOLSO_FUNDO = {
@@ -125,55 +125,29 @@ const TROCA_OUSADA = {
 const AVALANCHE = {
   id: 'avalanche',
   momentos: {
-    /* Jogar iguais deixa o próximo ❄️ Gelado na vez dele: I com 3 iguais ou mais; II com 2 ou
-       mais; III com 2 ou mais, e todos os adversários. Antes deixava Sobrecarregado (mais cartas),
-       o que ajudava o bot; com Gelado a partir de 2 iguais, rendia +16 a +23. Redesenho B4, 2ª rodada (2026-12-08; docs/simulacao/plano-redesenho-t.md).
-       EXPERIMENTO (3ª rodada, sem Gelado): A3 Marcado, A4 Muralha, A5 Presente (variante()). */
+    /* Presente: jogar 2 iguais ou mais entrega a sua menor carta da mão ao próximo jogador
+       (I: 2x, II: 3x, III: 4x por partida). Antes deixava Sobrecarregado (−1 a −2 pontos) e, no
+       redesenho, Gelado (+10 a +23, forte demais). Redesenho B4, 3ª rodada (2026-12-08): +4,1 / +11,8
+       (docs/simulacao/plano-redesenho-t.md). */
     aposJogada(state, player, sample, burned, playAgain, E, prox, ctx) {
-      const n = nivel(player, 'avalanche');
-      const v = variante('avalanche');
-      if (!n || !ctx) return;
-      if (v) {
-        if (ctx.count < 2) return;
-        // A3: o próximo (III: todos os adversários) fica 🎯 Marcado
-        if (v === 'A3') {
-          const alvos = (n === 3 ? state.players : [prox]).filter(p => p && p !== player && !p.escaped);
-          const feitos = alvos.filter(a => aplicarEstado(state, a, 'marcado', { por: player.id }, E));
-          if (feitos.length) efeito(E, player, 'avalanche', { alvos: feitos.map(a => a.id) });
-        }
-        // A4: os seus iguais só são cobertos com o mesmo valor ou um 10 (I: o 2 também salva)
-        if (v === 'A4' && !burned && state.discard.length && prox && prox !== player) {
-          state.muralha = { de: player.id, alvo: prox.id, topo: state.discard[state.discard.length - 1].id, salva2: n < 3 };
-          efeito(E, player, 'avalanche', { alvos: [prox.id] });
-        }
-        // A5: entrega a sua menor carta da mão ao próximo (I: 2x, III: 4x por partida)
-        if (v === 'A5' && prox && prox !== player && !player.escaped && player.hand.length) {
-          const menor = player.hand.reduce((a, c) => (c.val < a.val ? c : a), player.hand[0]);
-          if (!usoExp(player, 'avalanche', n === 3 ? 4 : 2)) return;
-          player.hand.splice(player.hand.indexOf(menor), 1);
-          prox.hand.push(menor);
-          efeito(E, player, 'avalanche', { alvos: [prox.id] });
-        }
-        return;
-      }
-      if (ctx.count < (n === 1 ? 3 : 2)) return;
-      const alvos = (n === 3 ? state.players : [prox]).filter(p => p && p !== player && !p.escaped);
-      const feitos = alvos.filter(a => aplicarEstado(state, a, 'gelado', { vezes: 1, por: player.id }, E));
-      if (feitos.length) efeito(E, player, 'avalanche', { alvos: feitos.map(a => a.id) });
+      if (!nivel(player, 'avalanche') || !ctx || ctx.count < 2 || player.escaped || !player.hand.length) return;
+      if (!prox || prox === player || prox.escaped || !podeUsar(player, 'avalanche')) return;
+      if (ctx.guardar && ctx.guardar.includes('avalanche')) return; // a pessoa guardou o uso
+      // Nunca a última carta: escapar fica para uma jogada (como nas queimas da mão)
+      if (player.hand.length + player.open.length + player.closed.length + state.deck.length <= 1) return;
+      const menor = player.hand.reduce((a, c) => (valorBaixo(c) < valorBaixo(a) ? c : a));
+      player.hand.splice(player.hand.indexOf(menor), 1);
+      prox.hand.push(menor);
+      usar(player, 'avalanche');
+      efeito(E, player, 'avalanche', { alvos: [prox.id] });
     },
-    // A4 (experimento): enquanto o topo for a jogada da Avalanche, o alvo só cobre com o mesmo valor ou especial
-    cartaBloqueada(state, card, player) {
-      const m = state.muralha;
-      if (!m || m.alvo !== player.id || !state.discard.length) return false;
-      const topo = state.discard[state.discard.length - 1];
-      if (topo.id !== m.topo) return false;
-      const r = state.rules;
-      if (card.val === topo.val || (card.isJoker && r.pjoker) || (card.val === 10 && r.p10) || (m.salva2 && card.val === 15 && r.p2)) return false;
-      return 'Avalanche: cubra com o mesmo valor ou com um 10.';
-    },
-    aoFimDaVez(state, player) { if (state.muralha && state.muralha.alvo === player.id) delete state.muralha; },
-    aoRecolher(state) { delete state.muralha; },
-    aoQueimarMonte(state) { delete state.muralha; }
+    // Tela: a jogada de 2 iguais ou mais pergunta se usa ou guarda (regra "sempre há escolha")
+    perguntasNaJogada(state, player, cartas, daMao) {
+      if (!state.escalada || cartas.length < 2 || !podeUsar(player, 'avalanche')) return [];
+      const resto = player.hand.length - (daMao ? cartas.length : 0) + state.deck.length;
+      if (resto <= 0 || resto + player.open.length + player.closed.length - (daMao ? 0 : cartas.length) <= 1) return []; // nada para entregar
+      return [perguntaDeUso(player, 'avalanche')];
+    }
   }
 };
 

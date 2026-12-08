@@ -101,7 +101,7 @@ const MELHORIAS = [
   m('atalho', '♠', 3, 'Atalho', ['Com a **mão vazia e ainda havendo baralho**, você pode jogar suas cartas abertas da mesa antes de comprar. *Precisa de Mão Enxuta + Nove Ardente ou Trinca Fatal.*'], 'B1'),
   // ♥ Copas: aguentar o tranco
   m('coracao_quente', '♥', 1, 'Coração Quente', ['Começa a partida com 1 🛡️', '2 🛡️', '3 🛡️, e gastar um Escudo também tira seus estados'], 'A2'),
-  m('seguro_de_monte', '♥', 1, 'Seguro de Monte', ['2x por partida: ao recolher, leva só a metade de cima', '3x', '4x'], 'A2'),
+  m('seguro_de_monte', '♥', 1, 'Seguro de Monte', ['1x por partida: ao recolher, leva só a metade de cima; a de baixo vai para quem jogou a carta de cima', '2x', '3x'], 'A2'),
   m('rede_de_seguranca', '♥', 1, 'Rede de Segurança', ['1x por partida: se a carta fechada não servir, ela volta e você escolhe outra', '2x', '2x, e você espia 1 fechada no começo'], 'A2'),
   m('revide', '♥', 1, 'Revide', ['1x por partida: depois de recolher o monte, você joga em seguida', '2x por partida', '3x por partida'], 'C1'),
   m('troco', '♥', 2, 'Troco', ['1x por partida: quando você recolhe o monte, quem jogou a carta de cima recebe 1 carta da sua mão, à sua escolha', '2x por partida', '3x por partida, 2 cartas'], 'B1'),
@@ -113,12 +113,12 @@ const MELHORIAS = [
   m('eco', '♦', 1, 'Eco', ['Jogar o mesmo valor da carta do topo deixa você jogar de novo', 'E a jogada extra é livre (qualquer carta, como depois do 2)', 'Livre, e o próximo jogador fica 🎯 Marcado'], 'C1'),
   m('olho_magico', '♦', 1, 'Olho Mágico', ['Na preparação, espia 1 carta fechada', 'Espia 2', 'Espia as 3'], 'A2'),
   m('troca_ousada', '♦', 2, 'Troca Ousada', ['Na preparação, troca 1 carta fechada com uma da mão', '2 trocas', '3 trocas'], 'B1'),
-  m('avalanche', '♦', 2, 'Avalanche', ['Jogar 2 iguais ou mais deixa o próximo ⚓ Sobrecarregado', 'Sobrecarregado com +2', 'Todos os bots ficam Sobrecarregados'], 'B1'),
+  m('avalanche', '♦', 2, 'Avalanche', ['2x por partida: jogar 2 iguais ou mais entrega a sua menor carta ao próximo jogador', '3x', '4x'], 'B1'),
   m('fortuna', '♦', 3, 'Fortuna', ['Com **5 cartas ou mais na mão** no início da sua vez, você pode fazer **duas jogadas seguidas**: a segunda de outro valor, igual ou maior que a primeira. *Precisa de Bolso Fundo nível II ou mais + Avalanche.*'], 'B1'),
   // ♣ Paus: atrapalhar a mesa
   m('sete_afiado', '♣', 1, 'Sete Afiado', ['Seu 7 exige 4 ou menos', '3 ou menos', '3 ou menos, e o 2 não vale sobre ele'], 'A2', { p7: true }),
   m('gelo_fino', '♣', 1, 'Gelo Fino', ['Seu 7 deixa o próximo ❄️ Gelado', 'Seus 7 e 8 gelam', 'Qualquer especial seu (2, 7, 10, Coringa) gela'], 'A2'),
-  m('rasteira', '♣', 1, 'Rasteira', ['Se o próximo jogador recolhe o monte logo depois da sua jogada, fica ✂️ Desfalcado por 3 vezes', 'Desfalcado até o baralho acabar', 'Desfalcado até o baralho acabar e ❄️ Gelado'], 'A2'),
+  m('rasteira', '♣', 1, 'Rasteira', ['Se o próximo jogador recolhe o monte logo depois da sua jogada, perde a próxima vez', 'E fica 🎯 Marcado se o monte tinha 6 cartas ou mais', 'E fica 🎯 Marcado sempre'], 'A2'),
   m('xeque', '♣', 1, 'Xeque', ['Se o próximo jogador recolhe um monte de 5 cartas ou mais logo depois da sua jogada, você queima sua menor carta', 'Qualquer monte', 'Qualquer monte, e queima 2 se o monte tinha 8 cartas ou mais'], 'C1'),
   m('mao_do_ladrao', '♣', 2, 'Mão do Ladrão', ['1x por partida: troca uma carta da sua mão por uma carta aberta de um bot', '2x', '2x, ou troca às cegas com uma carta da mão do bot'], 'B1'),
   m('interrogatorio', '♣', 2, 'Interrogatório', ['Bots ❄️ ou ✂️ mostram 1 carta da mão para você', '2 cartas', 'A mão inteira'], 'B1'),
@@ -214,7 +214,7 @@ const TRACOS = [
   traco('teimoso', 'Teimoso', 'Seguro de Monte', 'seguro_de_monte', 'A3'),
   traco('sortudo', 'Sortudo', 'Rede de Segurança', 'rede_de_seguranca', 'A3'),
   traco('gelido', 'Gélido', 'Gelo Fino (aplica ❄️ em você)', 'gelo_fino', 'B2'),
-  traco('sabotador', 'Sabotador', 'Rasteira (aplica ✂️ em você)', 'rasteira', 'B2')
+  traco('sabotador', 'Sabotador', 'Rasteira (você perde a vez)', 'rasteira', 'B2')
 ];
 
 /* ---- Bosses (spec 8.3). Modo I: só a regra fixa (A3). Intenção no Modo II (B3): intencao é o

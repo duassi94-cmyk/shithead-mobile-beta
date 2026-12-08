@@ -20,6 +20,7 @@ const LIMITE_USOS = {
   revide: (n) => n,
   mao_enxuta: (n) => (n === 3 ? Infinity : n),
   troca_ousada: (n) => n,
+  avalanche: (n) => n + 1, // 2x, 3x, 4x por partida (redesenho B4, 3ª rodada: Presente)
   troco: (n) => n, // 1x, 2x, 3x por partida (balanço B4, 2026-12-08: sem limite rendia +11 a +15)
   mao_do_ladrao: (n) => (n === 1 ? 1 : 2),
   escudo_de_monte: () => 1,

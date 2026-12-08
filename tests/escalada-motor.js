@@ -420,13 +420,23 @@ window.EscaladaMotor = (() => {
       const r = Core.apply(S, 'eu', { type: 'PICKUP_PILE', seguro: true });
       ok(r.ok && eu.hand.length === 4 && [5, 6, 8].every(v => eu.hand.some(c => c.val === v)), `Seguro ${'I'.repeat(n)}: leva só a metade de cima (3 de 5)`, eu.hand.map(c => c.val));
       ok(S.discard.map(c => c.val).join() === '3,4' && S.discardPlayGroups.length === 2 && S.burnedCount === b, `Seguro ${'I'.repeat(n)}: a metade de baixo fica no monte`);
-      const usosMax = n + 1;
+      const usosMax = n; // 1x, 2x, 3x (redesenho B4)
       let usados = 1;
       for (let k = 0; k < 4; k++) {
         vez(S, 'eu'); S.discard = cartas(4, 5, 6, 8);
         if (Core.apply(S, 'eu', { type: 'PICKUP_PILE', seguro: true }).ok) usados++;
       }
       ok(usados === usosMax, `Seguro ${'I'.repeat(n)}: ${usosMax}x por partida`, usados);
+    }
+    {
+      // A metade de baixo vai para a mão de quem jogou a carta de cima (redesenho B4, 2ª rodada)
+      const S = mesa(comMods({ seguro_de_monte: 1 }));
+      const eu = P(S, 'eu'), b1 = P(S, 'b1');
+      eu.hand = cartas(3);
+      S.discard = cartas(3, 4, 5, 6, 8);
+      S.discardPlayGroups = S.discard.map(c => ({ playerName: 'B1', playerId: 'b1', cards: [{ ...c }] }));
+      const antes = b1.hand.length;
+      ok(Core.apply(S, 'eu', { type: 'PICKUP_PILE', seguro: true }).ok && b1.hand.length === antes + 2 && S.discard.length === 0, 'Seguro: a metade de baixo vai para quem jogou a carta de cima', b1.hand.length - antes);
     }
     {
       const S = mesa(comMods({ seguro_de_monte: 1 }));
@@ -570,15 +580,21 @@ window.EscaladaMotor = (() => {
       const b1 = P(S, 'b1');
       b1.hand = cartas(5);
       Core.apply(S, 'b1', { type: 'PICKUP_PILE' });
-      const st = b1.estados.desfalcado;
-      if (n === 1) ok(st && st.vezes === 3, 'Rasteira I: Desfalcado por 3 vezes depois desta', st);
-      else {
-        ok(st && st.ateBaralho, `Rasteira ${'I'.repeat(n)}: Desfalcado até o baralho acabar`);
-        ok(Mods.temEstado(b1, 'gelado') === (n === 3), `Rasteira ${'I'.repeat(n)}: ${n === 3 ? '' : 'não '}deixa Gelado`);
-        S.deck = [];
-        Mods.aoBaralhoAcabar(S);
-        ok(!Mods.temEstado(b1, 'desfalcado'), `Rasteira ${'I'.repeat(n)}: acaba com o baralho`);
-      }
+      // Redesenho B4, 3ª rodada: perde a próxima vez; II: Marcado com monte de 6+; III: Marcado sempre
+      ok(S.pularVez === 'b1', `Rasteira ${'I'.repeat(n)}: perde a próxima vez`);
+      ok(Mods.temEstado(b1, 'marcado') === (n === 3), `Rasteira ${'I'.repeat(n)}: ${n === 3 ? '' : 'não '}fica Marcado (monte de 2)`);
+    }
+    {
+      const S = mesa(comMods({ rasteira: 2 }));
+      P(S, 'eu').hand = cartas(13, 5, 6); S.discard = cartas(4, 4, 5, 6, 8);
+      jogar(S, 'eu', [P(S, 'eu').hand[0]]);
+      P(S, 'b1').hand = cartas(5);
+      Core.apply(S, 'b1', { type: 'PICKUP_PILE' });
+      ok(Mods.temEstado(P(S, 'b1'), 'marcado'), 'Rasteira II: monte de 6 cartas deixa Marcado');
+      // a vez do b1 é pulada: depois da sua jogada, vai para o b2
+      vez(S, 'eu'); P(S, 'eu').hand = cartas(14, 5); S.discard = [];
+      jogar(S, 'eu', [P(S, 'eu').hand[0]]);
+      ok(S.players[S.turnIdx].id === 'b2' && !S.pularVez, 'Rasteira: quem recolheu perde a vez seguinte', S.players[S.turnIdx].id);
     }
     {
       const S = mesa(comMods({ rasteira: 1 }));
@@ -588,7 +604,7 @@ window.EscaladaMotor = (() => {
       jogar(S, 'b1', [P(S, 'b1').hand[0]]);
       P(S, 'b2').hand = cartas(5);
       Core.apply(S, 'b2', { type: 'PICKUP_PILE' });
-      ok(!Mods.temEstado(P(S, 'b2'), 'desfalcado'), 'Rasteira: só vale para quem recolhe logo depois da sua jogada');
+      ok(S.pularVez !== 'b2', 'Rasteira: só vale para quem recolhe logo depois da sua jogada');
       const S2 = mesa(comMods({ rasteira: 1 }));
       P(S2, 'eu').hand = cartas(15, 5, 6); S2.discard = cartas(4);
       jogar(S2, 'eu', [P(S2, 'eu').hand[0]]);
