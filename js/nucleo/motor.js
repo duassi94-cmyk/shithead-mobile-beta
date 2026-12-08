@@ -274,6 +274,7 @@ const Core = (() => {
     if (t === 'PICKUP_PILE') {
       const check = RulesEngine.canPlayerPickupPile(S, player);
       if (!check.allowed) return { ok: false, events: E };
+      if (mesaTravada(S, player)) return queimarMonteTravado(S, E, player);
       const especial = H.recolherEspecial(S, E, player, action, M); // no lugar de recolher (Escudo de Monte, Reflexo)
       if (especial) return especial;
       // Plano do recolher (Seguro de Monte, Escudo, Herança); opção inválida recusa a ação
@@ -400,6 +401,48 @@ const Core = (() => {
     S.loserId = loser.id;
     E.push({ type: 'gameOver', loserId: loser.id, fx: { ...fx, sfxTag: 'GAMEOVER' } });
     return true;
+  }
+
+  /* Ciclo sem fim: com o baralho vazio e nada mudando na mesa (abertas, fechadas, queimadas e
+     quem escapou), os MESMOS montes são recolhidos de novo e de novo. Acontece quando ninguém tem
+     carta que vença o topo: as cartas rodam para sempre (recolher o monte de 1 carta e ser obrigado
+     a jogá-la de volta, porque a mão vem antes da mesa; às vezes 2 cartas se revezam). Conta só o
+     recolher forçado (sem mão e sem jogada); quando um mesmo monte é recolhido mais de MESA_TRAVADA vezes por jogador, recolher queima o monte, a
+     carta sai do jogo e a partida segue pela mesa. Numa partida normal isso não acontece (as
+     digitais não mudam). Achado no fuzz das árvores (~1 em 50 rodadas), 2026-12-08. */
+  const MESA_TRAVADA = 3;
+  function mesaTravada(S, player) {
+    if (S.deck.length > 0 || !S.discard.length) { S.montesRepetidos = null; return false; }
+    // Só o ciclo forçado: sem mão e sem jogada, recolher é obrigatório, e jogar de volta também
+    if (player.hand.length > 0 || RulesEngine.hasAnyPlayableMove(S, player)) return false;
+    const vivos = S.players.filter(p => !p.escaped);
+    const mesa = [S.burnedCount || 0, vivos.length, ...vivos.map(p => p.open.length + '/' + p.closed.length)].join();
+    if (!S.montesRepetidos || S.montesRepetidos.mesa !== mesa) S.montesRepetidos = { mesa, vezes: {} };
+    const chave = S.discard.map(c => c.id).sort().join();
+    const v = S.montesRepetidos.vezes;
+    v[chave] = (v[chave] || 0) + 1;
+    return v[chave] > MESA_TRAVADA * vivos.length;
+  }
+  function queimarMonteTravado(S, E, player) {
+    const count = S.discard.length;
+    E.push({ type: 'turnLog', entry: {
+      player: player.name, persona: player.persona || 'human', action: 'PILE_BURNED_STALL',
+      handBefore: player.hand.map(label), openBefore: player.open.map(label),
+      discardTopBefore: topLabel(S), discardCountBefore: count
+    } });
+    S.burnedCount = (S.burnedCount || 0) + count;
+    S.discard = [];
+    S.discardPlayGroups = [];
+    S.constraint7 = false;
+    S.freePlayAfterJoker = false;
+    S.freePlayAfter2 = false;
+    S.montesRepetidos = null;
+    ganchosDe(S).aoQueimar(S, null, E);
+    S.bannerText = `A mesa travou: o monte foi queimado e a partida segue.`;
+    const fx = { kind: 'PLAY', actorId: player.id, cards: [], sfxTag: 'BURN10', burned: true };
+    E.push({ type: 'flight', fx });
+    advance(S, E, false, fx);
+    return { ok: true, events: E };
   }
 
   function collectPile(S, player, count, E = null, plano = null) {

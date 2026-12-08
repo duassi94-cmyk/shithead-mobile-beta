@@ -611,6 +611,39 @@ window.EscaladaMotor = (() => {
       ok(S2.rasteira === null, 'Rasteira: jogar um 2 (de novo) não arma a Rasteira');
     }
 
+    // Ciclo sem fim (2026-12-08): baralho vazio, ninguém vence o K nem o Q, e cada um é obrigado a
+    // recolher o monte de 1 carta e jogá-lo de volta. Depois de 3 recolhidas por jogador do mesmo monte, ele queima
+    {
+      const S = mesa();
+      S.deck = [];
+      S.players.forEach(p => { p.hand = []; p.open = [carta(3)]; p.closed = [carta(4)]; });
+      P(S, 'eu').hand = [carta(13)]; P(S, 'b2').hand = [carta(12)]; // o K e o Q se revezam entre os 3
+      S.discard = []; S.discardPlayGroups = [];
+      vez(S, 'eu');
+      let queimou = -1;
+      for (let k = 0; k < 60 && queimou < 0; k++) {
+        const p = S.players[S.turnIdx];
+        const r = p.hand.length ? jogar(S, p.id, [p.hand[0]]) : Core.apply(S, p.id, { type: 'PICKUP_PILE' });
+        if (!r.ok) break;
+        if (r.events.some(e => e.type === 'turnLog' && e.entry.action === 'PILE_BURNED_STALL')) queimou = k;
+      }
+      ok(queimou > 0 && S.discard.length === 0, 'Ciclo sem fim: o mesmo monte recolhido à força queima', queimou);
+      const quem = S.players[S.turnIdx];
+      const r2 = quem.hand.length ? jogar(S, quem.id, [quem.hand[0]]) : Core.apply(S, quem.id, { type: 'PLAY_CARDS', handIds: [], openIds: [quem.open[0].id] });
+      ok(r2.ok && S.phase !== 'PLAY' || r2.ok && S.discard.length === 1, 'Ciclo sem fim: depois da queima, a partida segue (monte livre)');
+      const S2 = mesa();
+      S2.deck = []; S2.discard = [carta(13)];
+      P(S2, 'eu').hand = [carta(5)]; P(S2, 'eu').open = [carta(3)];
+      vez(S2, 'eu');
+      let q2 = 0;
+      for (let k = 0; k < 12; k++) {
+        S2.discard = [S2.discard[0] || carta(13)]; vez(S2, 'eu'); P(S2, 'eu').hand = [carta(5)];
+        const r = Core.apply(S2, 'eu', { type: 'PICKUP_PILE' });
+        if (r.events.some(e => e.type === 'turnLog' && e.entry.action === 'PILE_BURNED_STALL')) q2++;
+      }
+      ok(q2 === 0, 'Ciclo sem fim: com carta na mão (recolher por escolha), nunca queima');
+    }
+
     // ---- C1: Eco, Xeque e Revide (andar 1 desde 2026-12-01) ------------------------------
     // ♦ Eco: mesmo valor da carta do topo → joga de novo (II/III: livre; III: Marca o próximo)
     for (const n of [1, 2, 3]) {
