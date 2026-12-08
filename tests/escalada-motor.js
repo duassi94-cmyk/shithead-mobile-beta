@@ -634,6 +634,28 @@ window.EscaladaMotor = (() => {
       const quem = S.players[S.turnIdx];
       const r2 = quem.hand.length ? jogar(S, quem.id, [quem.hand[0]]) : Core.apply(S, quem.id, { type: 'PLAY_CARDS', handIds: [], openIds: [quem.open[0].id] });
       ok(r2.ok && S.phase !== 'PLAY' || r2.ok && S.discard.length === 1, 'Ciclo sem fim: depois da queima, a partida segue (monte livre)');
+      /* Mesa parada (2026-12-08, 2º ciclo do fuzz): todos com mão, e as cartas só rodam (um joga,
+         o próximo recolhe com mão: o recolher não é forçado). Antes, nada parava esse rodízio. Com a
+         mesa sem queima nem escape por 600 vezes, qualquer recolher queima o monte. */
+      {
+        const T = mesa();
+        T.deck = [];
+        T.players.forEach(p => { p.hand = [carta(5), carta(5, '♥'), carta(5, '♦')]; p.open = [carta(3)]; p.closed = [carta(4)]; });
+        T.discard = []; T.discardPlayGroups = [];
+        vez(T, 'eu');
+        let parou = -1, avisouParada = false, fim = 'limite';
+        for (let k = 0; k < 3000 && parou < 0; k++) {
+          const p = T.players[T.turnIdx];
+          if (!p.hand.length) { fim = `mão vazia (${p.id}, vez ${k})`; break; } // a mesa andaria (não é o ciclo que este teste quer)
+          // rodízio: com monte, recolhe (com mão: não é forçado); sem monte, joga a menor
+          const menor = [...p.hand].sort((a, b) => a.val - b.val);
+          const r = T.discard.length ? Core.apply(T, p.id, { type: 'PICKUP_PILE' }) : jogar(T, p.id, [menor[0]]);
+          if (!r.ok) { fim = `recusada (${p.id}, vez ${k}, mão ${p.hand.map(c => c.val)}, monte ${T.discard.map(c => c.val)})`; break; }
+          if (r.events.some(e => e.type === 'avisoMesaTravada')) avisouParada = true;
+          if (r.events.some(e => e.type === 'turnLog' && e.entry.action === 'PILE_BURNED_STALL')) parou = k;
+        }
+        ok(parou >= 600 && avisouParada, 'Mesa parada: depois de 600 vezes sem queima nem escape, recolher (com mão) queima o monte, com aviso antes', { parou, avisouParada, fim });
+      }
       const S2 = mesa();
       S2.deck = []; S2.discard = [carta(13)];
       P(S2, 'eu').hand = [carta(5)]; P(S2, 'eu').open = [carta(3)];
@@ -1257,6 +1279,7 @@ window.EscaladaMotor = (() => {
       let guard = 0;
       while (S.phase === 'SPEED_TIE' && guard++ < 10) Core.speedWin(S, S.tieContext.candidates[0]);
       let acoes = 0;
+      const ultimas = []; // as últimas ações (para o retrato de uma partida sem fim)
       while (S.phase === 'PLAY' && acoes < maxAcoes) {
         if (rnd() < 0.08) {
           const vivos = S.players.filter(p => !p.escaped);
@@ -1266,8 +1289,11 @@ window.EscaladaMotor = (() => {
         }
         const p = S.players[S.turnIdx];
         const a = AIEngine.decideTurnAction(S, S.turnIdx);
+        const topo = S.discard.length ? S.discard[S.discard.length - 1].val : null;
         const r = a ? Core.apply(S, p.id, a) : { ok: false };
         acoes++;
+        ultimas.push({ quem: p.id, acao: a && a.type, cartas: a && a.cardIds ? a.cardIds.length : undefined, topo, monte: S.discard.length });
+        if (ultimas.length > 40) ultimas.shift();
         if (!r.ok) {
           res.recusadas++;
           if (res.problemas.length < 10) res.problemas.push({ partida: k, acao: a, estados: p.estados, hand: p.hand.map(c => c.val) });
@@ -1278,7 +1304,14 @@ window.EscaladaMotor = (() => {
         if (unicos !== ids.length) { res.duplicadas++; break; }
         if (ids.length + (S.burnedCount || 0) !== total) { res.perdidas++; if (res.problemas.length < 10) res.problemas.push({ partida: k, ids: ids.length, queimadas: S.burnedCount, total }); break; }
       }
-      if (S.phase !== 'GAMEOVER') res.semFim++;
+      // sem fim: chegou ao limite de ações jogando (a partida parada por uma recusa conta em recusadas)
+      if (S.phase !== 'GAMEOVER' && acoes >= maxAcoes) {
+        res.semFim++;
+        // retrato para achar o ciclo: as cartas de cada um e as últimas ações
+        if (res.problemas.length < 10) res.problemas.push({ partida: k, semFim: true, baralho: S.deck.length, monte: S.discard.map(c => c.val), queimadas: S.burnedCount,
+          jogadores: S.players.map(q => ({ id: q.id, fora: !!q.escaped, mao: q.hand.map(c => c.val), abertas: q.open.map(c => c.val), fechadas: q.closed.length, escudos: q.escudos || 0, estados: q.estados, mods: Object.keys((S.escalada && S.escalada.jogadores && S.escalada.jogadores[q.id] && S.escalada.jogadores[q.id].mods) || {}) })),
+          ultimas: ultimas.slice(-24) });
+      }
       res.partidas++;
       res.acoes += acoes;
     }

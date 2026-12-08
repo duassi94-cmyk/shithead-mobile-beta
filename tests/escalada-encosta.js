@@ -88,6 +88,17 @@ window.EscaladaEncosta = (() => {
       const r2 = vezes(S, 8);
       ok(!efeito(r2, 'coveiro') && P(S, 'eu').closed.length === depois, 'Coveiro · Cova: não volta na mesma partida');
     }
+    // Cova sobre um 7 (achado no fuzz, 2026-12-08): o 7 vai para as fechadas e a regra dele sai junto.
+    // Antes, a marca "7 ou menos" ficava; com o monte vazio, quem só tinha cartas altas travava
+    {
+      const S = mesaComBoss('coveiro');
+      vezes(S, 3);
+      const r = vezDoBoss(S, 7);
+      const quem = S.players[S.turnIdx];
+      const k = carta(13);
+      quem.hand.push(k);
+      ok(efeito(r, 'coveiro') && !S.constraint7 && jogar(S, quem.id, [k]).ok, 'Coveiro · Cova sobre um 7: a regra do 7 sai com a carta (o próximo joga um K)', { c7: S.constraint7 });
+    }
     // O Espelho · ⏳3 Miragem: a aberta mais baixa dele pela sua melhor carta (sem abertas: da mão)
     {
       const S = mesaComBoss('espelho');

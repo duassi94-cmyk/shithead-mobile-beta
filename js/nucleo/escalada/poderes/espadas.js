@@ -125,7 +125,10 @@ const CINZAS = {
    Com baralho, a carta da mão que sai volta pela compra e a aberta não: jogar a mesa é avanço de verdade.
    Antes: só com a mão vazia (somava +1 a +1,6 ao par de pré-requisitos; disparava 0,2–0,3 vez por partida).
    Redesenho B4 (2026-12-08), variante L1: +4 a +6 no I e +3,5 no III, ~1,4 vez por partida (diário). */
-const maoCurtaComBaralho = (state, p) => !!nivel(p, 'atalho') && p.hand.length <= 1 && state.deck.length > 0;
+/* Só com o que comprar (a mão abaixo do tamanho da mão): com T 1 e 1 carta, a mão já está cheia e
+   "Comprar" não compraria nada, com a vez continuando; o bot sem jogada repetia para sempre (ciclo
+   sem fim achado no fuzz, 2026-12-08). */
+const maoCurtaComBaralho = (state, p) => !!nivel(p, 'atalho') && p.hand.length <= 1 && p.hand.length < tamanhoMao(p) && state.deck.length > 0;
 const ATALHO = {
   id: 'atalho',
   momentos: {

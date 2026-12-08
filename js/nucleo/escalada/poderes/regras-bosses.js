@@ -35,6 +35,12 @@ const COVEIRO = {
       if (grupo) { grupo.cards = grupo.cards.filter(c => c.id !== carta.id); if (!grupo.cards.length) state.discardPlayGroups.pop(); }
       carta.espiada = true;
       alvo.closed.push(carta);
+      /* A regra da carta sai com ela (o 7 que pedia 7 ou menos, a jogada livre do Coringa ou do 2):
+         antes ficava, e com o monte vazio e a marca do 7, quem só tinha cartas altas não podia jogar
+         nem recolher (bot travado; achado no fuzz, 2026-12-08). */
+      state.constraint7 = false;
+      state.freePlayAfterJoker = false;
+      state.freePlayAfter2 = false;
       efeitoBoss(E, boss, 'coveiro', alvo);
     })
   }

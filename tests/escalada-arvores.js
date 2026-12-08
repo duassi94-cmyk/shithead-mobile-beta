@@ -257,6 +257,15 @@ window.EscaladaArvores = (() => {
       ok(Mods.opcoesRecolher(S7, e7).some(o => o.acao.atalhoComprar), 'Atalho: Pegar o monte oferece comprar');
       const r7 = Core.apply(S7, 'eu', { type: 'PICKUP_PILE', atalhoComprar: true, noLugar: true });
       ok(r7.ok && e7.hand.length === 3 && S7.discard.length === 1 && S7.players[S7.turnIdx] === e7, 'Atalho: comprar no lugar de recolher, e a vez continua');
+      // Mão já cheia (T 1 com 1 carta): nada a comprar, o Atalho não vale (ciclo sem fim do fuzz, 2026-12-08)
+      const S8 = mesa(comMods({ atalho: 1 }));
+      const e8 = P(S8, 'eu');
+      e8.T = 1; e8.hand = cartas(3); e8.open = cartas(5); S8.discard = cartas(13);
+      vez(S8, 'eu');
+      ok(!Core.apply(S8, 'eu', { type: 'ATALHO_COMPRAR' }).ok && !Mods.opcoesRecolher(S8, e8).some(o => o.acao.atalhoComprar),
+        'Atalho: com a mão cheia (T 1), Comprar não vale');
+      const a8 = AIEngine.decideTurnAction(S8, S8.turnIdx);
+      ok(a8 && a8.type === 'PICKUP_PILE', 'Atalho: com a mão cheia e sem jogada, o bot recolhe (não fica comprando 0)', a8);
       // Sem Atalho: jogar 2 de 3 completa a mão
       const S6 = mesa();
       const e6 = P(S6, 'eu');

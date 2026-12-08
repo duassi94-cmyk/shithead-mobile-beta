@@ -409,8 +409,15 @@ const Core = (() => {
      a jogá-la de volta, porque a mão vem antes da mesa; às vezes 2 cartas se revezam). Conta só o
      recolher forçado (sem mão e sem jogada); quando um mesmo monte é recolhido mais de MESA_TRAVADA vezes por jogador, recolher queima o monte, a
      carta sai do jogo e a partida segue pela mesa. Numa partida normal isso não acontece (as
-     digitais não mudam). Achado no fuzz das árvores (~1 em 50 rodadas), 2026-12-08. */
+     digitais não mudam). Achado no fuzz das árvores (~1 em 50 rodadas), 2026-12-08.
+     Mesa parada (2026-12-08, 2º ciclo do fuzz): todos com mão, e as cartas rodam para sempre
+     (jogar e recolher; os poderes que passam ou trocam cartas sem queimar, como Mão Enxuta, Presente
+     e a troca do Ladrão, mexem nas abertas e fechadas, então o retrato acima nunca fica parado).
+     Só a queima e o escape sempre andam numa partida que progride: com o baralho vazio e sem
+     nenhum dos dois por MESA_PARADA vezes seguidas, qualquer recolher (não só o forçado) queima o
+     monte. Em 16 mil partidas do fuzz, o máximo foi 195 ações seguidas (99,9% até 96). */
   const MESA_TRAVADA = 3;
+  const MESA_PARADA = 600;
   // O retrato da mesa que tem de ficar igual para o ciclo contar (queimadas, quem escapou, abertas e fechadas)
   function retratoDaMesa(S) {
     const vivos = S.players.filter(p => !p.escaped);
@@ -420,8 +427,19 @@ const Core = (() => {
   const limiteTravada = (S) => MESA_TRAVADA * S.players.filter(p => !p.escaped).length;
   // Recolher agora é forçado (sem mão e sem jogada)? Só assim o recolher conta para o ciclo
   const recolherForcado = (S, player) => player.hand.length === 0 && !RulesEngine.hasAnyPlayableMove(S, player);
+  // A mesa parou de vez (baralho vazio, mesa igual por MESA_PARADA vezes seguidas)?
+  const progresso = (S) => (S.burnedCount || 0) + '/' + S.players.filter(p => !p.escaped).length; // queimadas e vivos
+  const mesaParada = (S) => !!S.mesaParada && S.deck.length === 0 && S.mesaParada.vezes >= MESA_PARADA && S.mesaParada.mesa === progresso(S);
+  // Conta as vezes seguidas com o baralho vazio e a mesa igual (chamada a cada vez, em advance)
+  function contarMesaParada(S) {
+    if (S.deck.length > 0) { if (S.mesaParada) S.mesaParada = null; return; }
+    const mesa = progresso(S);
+    if (S.mesaParada && S.mesaParada.mesa === mesa) S.mesaParada.vezes += 1;
+    else S.mesaParada = { mesa, vezes: 0 };
+  }
   function mesaTravada(S, player) {
     if (S.deck.length > 0 || !S.discard.length) { S.montesRepetidos = null; return false; }
+    if (mesaParada(S)) return true;
     if (!recolherForcado(S, player)) return false;
     const mesa = retratoDaMesa(S);
     if (!S.montesRepetidos || S.montesRepetidos.mesa !== mesa) S.montesRepetidos = { mesa, vezes: {} };
@@ -433,7 +451,10 @@ const Core = (() => {
   /* Aviso (pedido do Eduardo, 2026-12-08): a vez que começa agora é a da queima? Quem joga não tem
      mão nem jogada, e o monte em cima já foi recolhido à força o limite de vezes: se recolher, queima. */
   function mesaVaiQueimar(S) {
-    if (S.phase !== 'PLAY' || S.deck.length > 0 || !S.discard.length || !S.montesRepetidos) return false;
+    if (S.phase !== 'PLAY' || S.deck.length > 0 || !S.discard.length) return false;
+    const p0 = S.players[S.turnIdx];
+    if (mesaParada(S) && p0 && !p0.escaped) return true;
+    if (!S.montesRepetidos) return false;
     if (S.montesRepetidos.mesa !== retratoDaMesa(S)) return false;
     const p = S.players[S.turnIdx];
     if (!p || p.escaped || !recolherForcado(S, p)) return false;
@@ -453,6 +474,7 @@ const Core = (() => {
     S.freePlayAfterJoker = false;
     S.freePlayAfter2 = false;
     S.montesRepetidos = null;
+    S.mesaParada = null;
     ganchosDe(S).aoQueimar(S, null, E);
     S.bannerText = `A mesa travou: o monte foi queimado e a partida segue.`;
     const fx = { kind: 'PLAY', actorId: player.id, cards: [], sfxTag: 'BURN10', burned: true };
@@ -699,6 +721,10 @@ const Core = (() => {
     refillAtTurnStart(S, E, samePlayerAgain);
     H.aoBaralhoAcabar(S, E);
     updateStall(S);
+    contarMesaParada(S);
+    // Monte vazio não pede 7 ou menos (rede de segurança: um poder que tira cartas do monte sem
+    // limpar a marca deixava quem só tinha cartas altas sem jogada e sem monte para recolher)
+    if (!S.discard.length) S.constraint7 = false;
     if (mesaVaiQueimar(S)) {
       S.avisoMesaTravada = true;
       S.bannerText = `${S.bannerText ? S.bannerText + ' · ' : ''}A mesa travou: as mesmas cartas estão rodando. Se ${S.players[S.turnIdx].name} recolher o monte agora, ele será queimado.`;
