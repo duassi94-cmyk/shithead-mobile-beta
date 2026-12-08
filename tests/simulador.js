@@ -106,12 +106,18 @@ function sorteioComSemente(semente) {
 const sementeDoSorteio = (k) => (Math.imul(k + 1001, 2654435761) ^ 0x5eed) >>> 0;
 
 /* ---- Como "você" escolhe (o bot construtor) ------------------------------------------ */
-// Pontos de vitória a mais que a base, por melhoria e nível (medidos no diário, A5 e C1)
-const V = { nove_ardente: [0.2, 2.8, 2.2], trinca_fatal: [1.7, 6.9, 6.0], ponta_de_faca: [-1.8, 0.3, 0.8],
-  coracao_quente: [1.2, 3.0, 2.8], seguro_de_monte: [1.3, -1.1, 0.4], rede_de_seguranca: [4.2, 4.5, 4.2],
-  bolso_fundo: [2.3, 2.6, 4.4], dois_na_manga: [10, 11.9, 18], olho_magico: [1.7, 3.8, 4.5],
-  sete_afiado: [1.2, 1.6, 1.4], gelo_fino: [4.2, 5.8, 11.7], rasteira: [-1.0, -0.8, 0.9],
-  eco: [7.0, 5.1, 10.1], xeque: [6.0, 9.5, 12.0], revide: [5.5, 8.0, 10.8] };
+// Pontos de vitória a mais que a base, por melhoria e nível. Medidos na Encosta, partida 7,
+// 1.500 partidas pareadas por condição (node tests/node/balanco.mjs; diário, B4, 2026-12-07;
+// tabela em docs/simulacao/balanco/). Fôlego Longo, Troca Ousada e Interrogatório dão 0 sozinhas
+// (agem fora da partida, a IA não as usa, ou dependem de outra melhoria).
+const V = { nove_ardente: [2.5, 4.0, 4.3], trinca_fatal: [5.3, 8.4, 10.0], ponta_de_faca: [2.7, 5.0, 5.0],
+  mao_enxuta: [-2.8, -3.8, -5.1], cinzas: [2.5, 3.7, 4.8], coracao_quente: [6.9, 8.7, 8.7],
+  seguro_de_monte: [2.5, 2.0, 1.7], rede_de_seguranca: [2.9, 3.6, 4.2], revide: [5.0, 5.5, 8.6],
+  troco: [11.4, 11.9, 15.0], folego_longo: [0, 0, 0], bolso_fundo: [-0.7, 0.9, 1.7],
+  dois_na_manga: [10.6, 9.4, 14.8], eco: [2.5, 5.3, 8.0], olho_magico: [2.9, 5.5, 5.7],
+  troca_ousada: [0, -0.1, -0.1], avalanche: [-0.9, -2.2, 0], sete_afiado: [1.5, 1.8, 3.6],
+  gelo_fino: [3.1, 6.3, 9.2], rasteira: [0.4, 1.0, 0.9], xeque: [6.4, 8.1, 11.1],
+  mao_do_ladrao: [1.9, 5.5, 5.5], interrogatorio: [0, 0, 0] };
 const ganho = (o) => (V[o.id] ? V[o.id][o.nivel - 1] : 0) - (o.evoluir && V[o.id] ? V[o.id][o.evoluir - 1] : 0);
 const ESCOLHAS = {
   // pela tabela V: a de maior ganho, ou pula se nenhuma ajuda
