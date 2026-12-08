@@ -65,8 +65,6 @@ function ecoAplica(state, player, sample, topoAntes, E = null, ctx = null) {
 const cartaBloqueada = (state, card, player) => PODERES.algum('cartaBloqueada', state, card, player) || false;
 // Pode jogar as abertas da mesa ainda com baralho? (Atalho)
 const mesaCedo = (state, player) => !!PODERES.algum('mesaCedo', state, player);
-// Abertas ainda com baralho, com cartas na mão? 'junto' (só com as iguais da mão), 'livre' ou false (Atalho)
-const abertasComMao = (state, player) => PODERES.algum('abertasComMao', state, player) || false;
 // Não completa a mão agora? (Atalho: a pessoa escolhe entre jogar a mesa e comprar)
 const adiarCompra = (state, player) => !!PODERES.algum('adiarCompra', state, player);
 // Ação própria de um poder (Troca Ousada, Mão do Ladrão, Atalho: comprar): { ok, events } ou null
@@ -148,7 +146,7 @@ const iaLimite7 = (bot, card) => (bot && card.val === 7 ? limiteDo7(bot) : null)
 
 export {
   maoInicial, reservarExtras, aposDistribuir, iaPreparacao,
-  queimaExtra, limiteDo7, limiteDo7Mesa, seteSemFuga, ecoAplica, cartaBloqueada, mesaCedo, abertasComMao, adiarCompra, acaoDoPoder, perdeAVez, aoFimDaVez, aoPassar, perguntasNaJogada, perguntasNoRecolher,
+  queimaExtra, limiteDo7, limiteDo7Mesa, seteSemFuga, ecoAplica, cartaBloqueada, mesaCedo, adiarCompra, acaoDoPoder, perdeAVez, aoFimDaVez, aoPassar, perguntasNaJogada, perguntasNoRecolher,
   dezSemPoder, usarCoroa, aposJogada,
   antesDeRecolher, aoRecolher, executarRecolher, planoRecolher, cartasDoEscudo, revideAplica, recolherNoLugar, fechadaInvalida,
   queimaComoDez, iaEco, iaOpcoesJogada, iaAntesDeJogar, iaSemJogada, iaLimite7, iaOpcoesRecolher, cartasMostradas,

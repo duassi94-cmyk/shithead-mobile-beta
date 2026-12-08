@@ -147,7 +147,6 @@ esta tabela, os comentários e que não sobrou `Mods.`/`.escalada` no motor, nas
 | `aposDistribuir` | `deal` | marca `S.escalada`, boss, Vulnerável, efeitos do início | nada |
 | `acaoDoPoder` | `apply` (antes de tudo) | ação própria de um poder: SWAP_CLOSED (Troca Ousada), THIEF_SWAP (Mão do Ladrão), ATALHO_COMPRAR (Atalho) | `null` |
 | `mesaCedo` | `apply` PLAY_CARDS | Atalho: abertas com baralho, com a mão vazia | `false` |
-| `abertasComMao` | `apply` PLAY_CARDS, IA | Atalho: abertas com baralho e com cartas na mão (`'junto'` ou `'livre'`) | `false` |
 | `adiarCompra` | `playCards`, `refillAtTurnStart` | Atalho: não completa a mão sozinho | `false` |
 | `podePassar` | `apply` PASS_TURN | fora de uma vez extra: a do Eco (toda vez extra já deixa passar: `S.vezExtra`, no motor) | `false` |
 | `aoPassar` | `apply` PASS_TURN | o Revide não gasta o uso quando a vez extra é passada | nada |

@@ -98,7 +98,7 @@ const MELHORIAS = [
   m('ponta_de_faca', '♠', 1, 'Ponta de Faca', ['Quando você queima o monte, o próximo jogador fica 🎯 Marcado', 'Marca o próximo e o anterior', 'Marca todos os bots'], 'A2'),
   m('mao_enxuta', '♠', 2, 'Mão Enxuta', ['1x por partida: com 6 cartas ou mais na mão, jogar 2 iguais ou mais passa o monte para a mão do próximo jogador', '2x', '3x'], 'B1'),
   m('cinzas', '♠', 2, 'Cinzas', ['Quando o monte é queimado, **por qualquer um**, você queima 1 carta sua de valor até 5', 'Até 8', 'Qualquer valor'], 'B1'),
-  m('atalho', '♠', 3, 'Atalho', ['Com a **mão vazia e ainda havendo baralho**, você pode jogar suas cartas abertas da mesa antes de comprar. *Precisa de Mão Enxuta + Nove Ardente ou Trinca Fatal.*'], 'B1'),
+  m('atalho', '♠', 3, 'Atalho', ['Com **1 carta ou menos na mão** e ainda havendo baralho, você só compra quando quiser (botão Comprar) e, de mão vazia, pode jogar suas cartas abertas da mesa. *Precisa de Mão Enxuta + Nove Ardente ou Trinca Fatal.*'], 'B1'),
   // ♥ Copas: aguentar o tranco
   m('coracao_quente', '♥', 1, 'Coração Quente', ['Começa a partida com 1 🛡️', '2 🛡️', '3 🛡️, e gastar um Escudo também tira seus estados'], 'A2'),
   m('seguro_de_monte', '♥', 1, 'Seguro de Monte', ['1x por partida: ao recolher, leva só a metade de cima; a de baixo vai para quem jogou a carta de cima', '2x', '3x'], 'A2'),

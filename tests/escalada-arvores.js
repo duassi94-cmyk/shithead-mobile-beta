@@ -225,7 +225,7 @@ window.EscaladaArvores = (() => {
 
   // ---- Lendários ----------------------------------------------------------------------------
   function casosLendarios() {
-    // ♠ Atalho: com a mão vazia e baralho, joga as abertas antes de comprar
+    // ♠ Atalho: com 1 carta ou menos e baralho, não compra sozinho; de mão vazia, joga as abertas antes de comprar
     {
       const S = mesa(comMods({ atalho: 1 }));
       const eu = P(S, 'eu');
@@ -240,6 +240,29 @@ window.EscaladaArvores = (() => {
       const rc = Core.apply(S, 'eu', { type: 'ATALHO_COMPRAR' });
       ok(rc.ok && eu.hand.length === 3 && S.players[S.turnIdx] === eu, 'Atalho: Comprar completa a mão e a vez continua');
       ok(!Core.apply(S, 'eu', { type: 'ATALHO_COMPRAR' }).ok, 'Atalho: com mão, não compra');
+      // Jogar 2 de 3 deixa 1 carta: a mão não se completa; a aberta ainda não vale (há carta na mão)
+      const S5 = mesa(comMods({ atalho: 1 }));
+      const e5 = P(S5, 'eu');
+      e5.hand = cartas(6, 6, 9); e5.open = cartas(5, 12); S5.discard = cartas(4);
+      jogar(S5, 'eu', e5.hand.slice(0, 2));
+      ok(e5.hand.length === 1 && S5.deck.length > 0, 'Atalho: com 1 carta na mão, não completa sozinho');
+      vez(S5, 'eu');
+      ok(!Core.apply(S5, 'eu', { type: 'PLAY_CARDS', handIds: [], openIds: [e5.open[0].id] }).ok, 'Atalho: com 1 carta na mão, a aberta ainda não vale');
+      const r5 = Core.apply(S5, 'eu', { type: 'ATALHO_COMPRAR' });
+      ok(r5.ok && e5.hand.length === 3, 'Atalho: com 1 carta, Comprar completa até 3');
+      // Pegar o monte com 1 carta: a opção de comprar no lugar (a vez continua, o monte fica)
+      const S7 = mesa(comMods({ atalho: 1 }));
+      const e7 = P(S7, 'eu');
+      e7.hand = cartas(3); e7.open = cartas(5); S7.discard = cartas(13);
+      ok(Mods.opcoesRecolher(S7, e7).some(o => o.acao.atalhoComprar), 'Atalho: Pegar o monte oferece comprar');
+      const r7 = Core.apply(S7, 'eu', { type: 'PICKUP_PILE', atalhoComprar: true, noLugar: true });
+      ok(r7.ok && e7.hand.length === 3 && S7.discard.length === 1 && S7.players[S7.turnIdx] === e7, 'Atalho: comprar no lugar de recolher, e a vez continua');
+      // Sem Atalho: jogar 2 de 3 completa a mão
+      const S6 = mesa();
+      const e6 = P(S6, 'eu');
+      e6.hand = cartas(6, 6, 9); S6.discard = cartas(4);
+      jogar(S6, 'eu', e6.hand.slice(0, 2));
+      ok(e6.hand.length === 3, 'Sem Atalho: a mão se completa');
       // A vez começa com a mão vazia: não completa sozinho
       const S3 = mesa(comMods({ atalho: 1 }));
       P(S3, 'eu').hand = []; P(S3, 'eu').open = cartas(5, 9); vez(S3, 'b2'); P(S3, 'b2').hand = cartas(6, 7, 8); S3.discard = cartas(4);

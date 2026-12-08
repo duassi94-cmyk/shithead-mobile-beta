@@ -356,14 +356,11 @@ const Core = (() => {
       const firstVal = allChosen[0].val;
       if (!allChosen.every(c => c.val === firstVal)) return { ok: false, events: E };
       if (!RulesEngine.isCardPlayable(S, allChosen[0])) return { ok: false, events: E };
-      // Atalho: abertas ainda com baralho e com cartas na mão ('junto': só com as iguais da mão; 'livre')
-      const comMao = openChosen.length > 0 && S.deck.length > 0 && player.hand.length > 0 ? H.abertasComMao(S, player) : false;
-      const junta = comMao === 'livre' || (comMao === 'junto' && handChosen.length > 0);
-      if (handChosen.length > 0 && openChosen.length > 0 && !junta) {
+      if (handChosen.length > 0 && openChosen.length > 0) {
         if (S.deck.length > 0 || handChosen.length !== player.hand.length) return { ok: false, events: E };
       }
-      if (handChosen.length === 0 && player.hand.length > 0 && !junta) return { ok: false, events: E };
-      if (openChosen.length > 0 && S.deck.length > 0 && !junta && !H.mesaCedo(S, player)) return { ok: false, events: E }; // mesa só depois do baralho acabar (Atalho: antes)
+      if (handChosen.length === 0 && player.hand.length > 0) return { ok: false, events: E };
+      if (openChosen.length > 0 && S.deck.length > 0 && !H.mesaCedo(S, player)) return { ok: false, events: E }; // mesa só depois do baralho acabar (Atalho: antes)
       if (action.coroa && !H.usarCoroa(S, player)) return { ok: false, events: E }; // Coroa Gelada: o próximo perde a vez
       const handBefore = player.hand.map(label);
       const openBefore = player.open.map(label);

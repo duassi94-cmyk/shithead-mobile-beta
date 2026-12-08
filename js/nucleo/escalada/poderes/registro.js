@@ -34,7 +34,6 @@ const MOMENTOS = Object.freeze({
   aposJogada: 'todos',       // (state, player, sample, burned, playAgain, E, prox, ctx)
   aoQueimarMonte: 'todos',   // (state, quemQueimou, E): o monte foi queimado (quemQueimou pode ser null), para cada poder de qualquer jogador
   mesaCedo: 'algum',         // (state, player) → true = pode jogar as abertas da mesa com baralho ainda (Atalho)
-  abertasComMao: 'algum',    // (state, player) → 'junto' (abertas iguais junto com a mão) ou 'livre' (abertas sozinhas ou junto), ainda com baralho (Atalho)
   adiarCompra: 'algum',      // (state, player) → true = não completa a mão agora (Atalho: joga a mesa antes de comprar)
   acao: 'algum',             // (state, player, action, E, M) → resultado { ok, events } de uma ação própria do poder, ou null (não é dele)
   perdeAVez: 'algum',        // (state, player) → true = quem recebe a vez a perde (nenhum poder hoje; a Coroa Gelada e a Rasteira usam state.pularVez)

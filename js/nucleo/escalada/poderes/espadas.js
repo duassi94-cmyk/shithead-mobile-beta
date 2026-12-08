@@ -5,7 +5,7 @@
    Cada poder: { id, momentos } (os momentos estão em registro.js). Dados e textos no
    catálogo (../catalogo.js, ../textos.js). Onde mexer: o que um poder de Espadas faz. */
 import { aplicarEstado, tamanhoMao } from '../estados.js';
-import { efeito, nivel, podeUsar, usar, vizinho, queimarDaMao, perguntaDeUso, valorBaixo } from '../jogador.js';
+import { efeito, nivel, podeUsar, usar, vizinho, queimarDaMao, perguntaDeUso } from '../jogador.js';
 import { BOTOES } from '../textos.js';
 
 const NOVE_ARDENTE = {
@@ -85,16 +85,6 @@ const MAO_ENXUTA = {
       usar(player, 'mao_enxuta');
       state.discard.forEach(c => { c.public = true; });
       prox.hand.push(...state.discard);
-      const l4 = expAtalho();
-      if ((l4 === 'L4' || l4 === 'L4b') && nivel(player, 'atalho') && state.deck.length && player.open.length) { // EXPERIMENTO Atalho L4
-        const menor = player.open.reduce((a, c) => (valorBaixo(c) < valorBaixo(a) ? c : a));
-        const iguais = l4 === 'L4' ? player.open.filter(c => !c.isJoker && c.val === sample.val) : [menor];
-        if (iguais.length) {
-          player.open = player.open.filter(c => !iguais.includes(c));
-          iguais.forEach(c => { c.public = true; });
-          prox.hand.push(...iguais);
-        }
-      }
       state.discard = [];
       state.discardPlayGroups = [];
       state.constraint7 = false;
@@ -130,45 +120,22 @@ const CINZAS = {
 };
 
 /* ---- Lendário ---- */
-// EXPERIMENTO Atalho (sai depois da escolha): L1 mão de 1 carta; L2 a queima junta as abertas;
-// L3 abertas iguais junto com a mão; L4 a Mão Enxuta leva as abertas iguais (L4b: a menor aberta).
-// Sem chave: o atual.
-const expAtalho = () => (globalThis.EXPERIMENTO_T || {}).atalho || null;
-const contaAtalho = () => { if (globalThis.EXPERIMENTO_T) globalThis.CONTA_EXP = (globalThis.CONTA_EXP || 0) + 1; };
-// Atalho: com a mão vazia e ainda havendo baralho, as abertas da mesa podem ser jogadas antes de comprar
-const maoVaziaComBaralho = (state, p) => !!nivel(p, 'atalho') && p.hand.length <= (expAtalho() === 'L1' ? 1 : 0) && state.deck.length > 0;
+/* Atalho: com 1 carta ou menos na mão e ainda havendo baralho, a mão não se completa sozinha (o botão
+   Comprar completa quando quiser) e, com a mão vazia, as abertas da mesa podem ser jogadas antes de comprar.
+   Com baralho, a carta da mão que sai volta pela compra e a aberta não: jogar a mesa é avanço de verdade.
+   Antes: só com a mão vazia (somava +1 a +1,6 ao par de pré-requisitos; disparava 0,2–0,3 vez por partida).
+   Redesenho B4 (2026-12-08), variante L1: +4 a +6 no I e +3,5 no III, ~1,4 vez por partida (diário). */
+const maoCurtaComBaralho = (state, p) => !!nivel(p, 'atalho') && p.hand.length <= 1 && state.deck.length > 0;
 const ATALHO = {
   id: 'atalho',
   momentos: {
-    mesaCedo: (state, p) => maoVaziaComBaralho(state, p) && p.open.length > 0,
-    // Abertas ainda com baralho, mesmo com cartas na mão: 'junto' = só junto com cartas iguais da mão
-    // (L3, sempre); 'livre' = sozinhas ou junto (L2, na jogada extra depois da sua queima)
-    abertasComMao: (state, p) => {
-      const e = expAtalho();
-      if (!nivel(p, 'atalho') || !state.deck.length || !p.open.length || state.players[state.turnIdx] !== p) return false;
-      if (e === 'L3') return 'junto';
-      if (e === 'L2' && state.atalhoQueima === p.id) return 'livre';
-      return false;
-    },
-    // EXPERIMENTO: conta os disparos (abertas que saíram da mesa ainda com baralho) e marca a queima (L2)
-    aoDistribuir(state, p) { if (globalThis.EXPERIMENTO_T) (state.atalhoAbertas || (state.atalhoAbertas = {}))[p.id] = p.open.length; },
-    aposJogada(state, player, sample, burned, playAgain) {
-      if (!globalThis.EXPERIMENTO_T || !nivel(player, 'atalho')) return;
-      const ab = state.atalhoAbertas || (state.atalhoAbertas = {});
-      if (state.deck.length && player.open.length < (ab[player.id] ?? player.open.length)) contaAtalho();
-      ab[player.id] = player.open.length;
-      if (expAtalho() !== 'L2') return;
-      if (burned && playAgain) state.atalhoQueima = player.id;
-      else if (state.atalhoQueima === player.id) delete state.atalhoQueima;
-    },
-    aoRecolher(state, player) { if (state.atalhoQueima === player.id) delete state.atalhoQueima; },
-    aoFimDaVez(state, player) { if (state.atalhoQueima === player.id) delete state.atalhoQueima; },
+    mesaCedo: (state, p) => maoCurtaComBaralho(state, p) && p.hand.length === 0 && p.open.length > 0,
     // Não completa a mão sozinho enquanto houver abertas: quem joga decide (jogar a mesa ou comprar)
-    adiarCompra: (state, p) => maoVaziaComBaralho(state, p) && p.open.length > 0,
+    adiarCompra: (state, p) => maoCurtaComBaralho(state, p) && p.open.length > 0,
     // Ação ATALHO_COMPRAR: completa a mão agora; a vez continua
     acao(state, p, action, E) {
       if (action.type !== 'ATALHO_COMPRAR') return null;
-      if (state.phase !== 'PLAY' || state.players[state.turnIdx] !== p || !maoVaziaComBaralho(state, p)) return { ok: false, events: E };
+      if (state.phase !== 'PLAY' || state.players[state.turnIdx] !== p || !maoCurtaComBaralho(state, p)) return { ok: false, events: E };
       const n = Math.min(tamanhoMao(p) - p.hand.length, state.deck.length);
       p.hand.push(...state.deck.splice(0, n));
       E.push({ type: 'turnLog', entry: { player: p.name, persona: p.persona || 'human', action: 'ATALHO_DRAW', count: n, deckCount: state.deck.length } });
@@ -177,10 +144,13 @@ const ATALHO = {
       E.push({ type: 'turnAdvanced', fx: null }); // a vez continua: redesenha e chama o bot de novo
       return { ok: true, events: E };
     },
+    // Tela: "Pegar o monte" oferece comprar no lugar (com 1 carta na mão, o botão não cabe no lugar da mão)
+    opcoesRecolher: (state, p) => (maoCurtaComBaralho(state, p) && state.players[state.turnIdx] === p ? [{ txt: BOTOES.atalhoNoLugar, acao: { atalhoComprar: true, noLugar: true } }] : []),
+    recolherNoLugar: (state, E, p, action) => (action.atalhoComprar ? ATALHO.momentos.acao(state, p, { type: 'ATALHO_COMPRAR' }, E) : null),
     // IA: sem jogada na mesa, compra (em vez de recolher)
-    iaSemJogada: (state, bot) => (maoVaziaComBaralho(state, bot) ? { type: 'ATALHO_COMPRAR' } : null),
-    // Tela: o botão Comprar na sua vez, com a mão vazia
-    botoesNaVez: (state, p) => (state.phase === 'PLAY' && maoVaziaComBaralho(state, p) ? [{ id: 'atalho', txt: BOTOES.atalhoComprar, acao: { type: 'ATALHO_COMPRAR' }, naMao: true }] : [])
+    iaSemJogada: (state, bot) => (maoCurtaComBaralho(state, bot) ? { type: 'ATALHO_COMPRAR' } : null),
+    // Tela: o botão Comprar na sua vez, com 1 carta ou menos na mão
+    botoesNaVez: (state, p) => (state.phase === 'PLAY' && maoCurtaComBaralho(state, p) ? [{ id: 'atalho', txt: BOTOES.atalhoComprar, acao: { type: 'ATALHO_COMPRAR' }, naMao: true }] : [])
   }
 };
 

@@ -205,8 +205,8 @@
     const ops = Mods.opcoesRecolher(G, me);
     const perguntas = Mods.perguntasNoRecolher(G, me); // Troco: usar ou guardar
     if (!ops.length && !perguntas.length) return false;
-    // Escudo de Monte e Reflexo agem no lugar de recolher: aí o Troco não entra e não se pergunta
-    const recolher = (acao) => perguntarUsos(acao.queimarMonte || acao.reflexo ? [] : perguntas,
+    // Escudo de Monte, Reflexo e o comprar do Atalho agem no lugar de recolher (acao.noLugar): aí o Troco não entra e não se pergunta
+    const recolher = (acao) => perguntarUsos(acao.queimarMonte || acao.reflexo || acao.noLugar ? [] : perguntas,
       (guardar) => sendOrExecuteAction({ type: 'PICKUP_PILE', ...acao, ...(guardar.length ? { guardar } : {}) }));
     if (!ops.length) recolher({});
     else abrirEscolha('Pegar o monte', [...ops, { txt: 'Recolher tudo', acao: {} }], recolher);

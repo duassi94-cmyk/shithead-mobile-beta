@@ -54,8 +54,6 @@ const ESCALADA = {
   acaoDoPoder: efeitos.acaoDoPoder,
   // Abertas da mesa jogadas ainda com baralho valem? (Atalho, com a mão vazia); neutro: false
   mesaCedo: efeitos.mesaCedo,
-  // Abertas ainda com baralho e com cartas na mão (Atalho; motor e IA): 'junto' (só com as iguais da mão), 'livre'; neutro: false
-  abertasComMao: efeitos.abertasComMao,
   // Pular a compra automática agora (Atalho: a pessoa escolhe jogar a mesa ou comprar)? neutro: false
   adiarCompra: efeitos.adiarCompra,
   // PASS_TURN vale fora de uma vez extra? (toda vez extra já deixa passar: S.vezExtra, no motor); neutro: false
@@ -194,7 +192,6 @@ const NEUTRO = {
   aposDistribuir: nada,
   acaoDoPoder: () => null,
   mesaCedo: () => false,
-  abertasComMao: () => false,
   adiarCompra: () => false,
   podePassar: () => false,
   aoPassar: nada,

@@ -116,6 +116,7 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `arvores-encosta` | B1 (perfil da Encosta numa run de teste): afinidade dos 4 naipes (a de ♠ ativa), os 6 Duos, itens trancados mostrando do que precisam, tudo dentro da folha |
 | `oferta-lendario` | B1: oferta com um Lendário, um Duo e uma do andar 2; os especiais mostram "Você cumpriu: ..." |
 | `mesa-atalho` | B1: Atalho com a mão vazia e baralho: Comprar no lugar da mão, as abertas valem, e Comprar completa a mão sem passar a vez |
+| `mesa-atalho-1-carta` | Atalho com 1 carta na mão que não serve: Pegar o monte oferece comprar no lugar, e a vez continua |
 | `mesa-ladrao` | B1: Mão do Ladrão no menu ⋯, com os 2 passos (pegar o 10 da mesa de um bot, dar uma carta); a vez continua |
 | `troca-ousada` | B1: Troca Ousada na preparação, pelo menu ⋯: a carta da mão vai para a 2ª fechada (conhecida) |
 | `mesa-vulneravel` | B1: bot Gelado e Desfalcado com o ícone do Vulnerável e as 2 cartas que o Interrogatório mostra, dentro do assento |

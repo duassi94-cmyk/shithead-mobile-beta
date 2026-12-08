@@ -421,6 +421,20 @@ self.Cenas = (() => {
       ['estado', () => Ganchos.de(G).mesaCedo(G, eu()) && G.deck.length > 0, 'as abertas não valem com baralho'],
       ['estado', () => { $('.esc-na-mao').click(); return eu().hand.length === 3 && G.players[G.turnIdx] === eu(); }, 'Comprar não completou a mão, ou passou a vez']]);
 
+  // Atalho (redesenho B4, 2026-12-08): com 1 carta na mão que não serve, "Pegar o monte" oferece comprar no lugar
+  cena('mesa-atalho-1-carta', 'Escalada: Atalho com 1 carta na mão e baralho. Pegar o monte oferece comprar no lugar, e a vez continua',
+    () => {
+      mesaEscalada({ build: { atalho: 1 } }); suaVez();
+      const me = eu(), outro = G.players.find(p => p !== me);
+      me.hand = [carta(3, '3', '♠')]; me.open = [carta(9, '9', '♥'), carta(12, 'Q', '♣')];
+      const c = carta(13, 'K'); G.discard.push(c); G.discardPlayGroups.push({ playerId: outro.id, playerName: outro.name, cards: [c] });
+      renderGame();
+      document.getElementById('btn-pickup-pile').click();
+    },
+    [['estado', () => !!document.getElementById('esc-escolha') && Mods.opcoesRecolher(G, eu()).some(o => o.acao.atalhoComprar), 'a escolha não oferece comprar'],
+      ['toque', '#esc-escolha button'],
+      ['estado', () => { $('#esc-escolha button').click(); return eu().hand.length === 3 && G.discard.length > 0 && G.players[G.turnIdx] === eu(); }, 'comprar não completou a mão, recolheu, ou passou a vez']]);
+
   const clicarEscolha = (i = 0) => { const b = $$('#esc-escolha button')[i]; if (b) b.click(); return !!b; };
   cena('mesa-ladrao', 'Escalada (B1): Mão do Ladrão no menu ⋯, com os 2 passos (pegar e dar)',
     () => {

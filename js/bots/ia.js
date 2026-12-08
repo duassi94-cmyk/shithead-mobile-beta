@@ -155,9 +155,7 @@ const AIEngine = (() => {
     }
 
     const fromHand = bot.hand.length > 0;
-    // Atalho: 'livre' = as abertas entram na escolha junto com a mão; 'junto' = as iguais vão com a mão
-    const comMao = fromHand && state.deck.length > 0 && bot.open.length > 0 ? ganchosDe(state).abertasComMao(state, bot) : false;
-    const pool = comMao === 'livre' ? [...bot.hand, ...bot.open] : fromHand ? bot.hand : bot.open;
+    const pool = fromHand ? bot.hand : bot.open;
     const validCards = pool.filter(c => RulesEngine.isCardPlayable(state, c));
 
     if (validCards.length === 0) {
@@ -212,9 +210,6 @@ const AIEngine = (() => {
         if (deckEmpty && allOfRank.length === totalCards(bot)) score -= 200;
       }
 
-      // Atalho: com baralho, a carta da mão volta pela compra e a aberta não; jogar a mesa é avanço de verdade
-      if (comMao && !isSpecial && (comMao === 'livre' ? cards.some(c => bot.open.includes(c)) : bot.open.some(o => !o.isJoker && o.val === sample.val))) score -= 10;
-
       if (stalled && !isSpecial) {
         // Modo destravar: prioriza grupos grandes e quebra ciclos com aleatoriedade.
         // Especiais (2, 10, Coringa) ficam de fora: são cartas de controle e
@@ -241,13 +236,13 @@ const AIEngine = (() => {
       groupToPlay = groupToPlay.slice(0, k);
     }
 
-    const handIds = fromHand ? groupToPlay.filter(c => bot.hand.includes(c)).map(c => c.id) : [];
-    let openIds = fromHand ? groupToPlay.filter(c => bot.open.includes(c)).map(c => c.id) : groupToPlay.map(c => c.id);
+    const handIds = fromHand ? groupToPlay.map(c => c.id) : [];
+    let openIds = fromHand ? [] : groupToPlay.map(c => c.id);
 
     // Última(s) carta(s) da mão: junta as abertas da mesa de mesmo valor.
     // Especiais (2, 10, Coringa) ficam guardados na mesa — valem mais jogados um a um —
     // exceto quando juntar termina todas as cartas do bot.
-    if (!so1 && fromHand && (deckEmpty ? handIds.length === bot.hand.length : comMao === 'junto' && handIds.length > 0) && !best.sample.isJoker) {
+    if (!so1 && fromHand && deckEmpty && handIds.length === bot.hand.length && !best.sample.isJoker) {
       const sameOpen = bot.open.filter(c => !c.isJoker && c.val === best.sample.val);
       const endsGame = handIds.length + sameOpen.length === totalCards(bot);
       if (!best.isSpecial || endsGame) openIds = sameOpen.map(c => c.id);
@@ -314,7 +309,7 @@ const AIEngine = (() => {
       sizes.forEach(n => {
         const ids = cards.slice(0, n).map(c => c.id);
         let openIds = fromHand ? [] : ids;
-        if (!so1 && fromHand && (state.deck.length === 0 ? n === bot.hand.length : ganchosDe(state).abertasComMao(state, bot) === 'junto') && !cards[0].isJoker) {
+        if (!so1 && fromHand && state.deck.length === 0 && n === bot.hand.length && !cards[0].isJoker) {
           openIds = bot.open.filter(c => !c.isJoker && c.val === cards[0].val).map(c => c.id);
         }
         out.push({ type: 'PLAY_CARDS', handIds: fromHand ? ids : [], openIds });

@@ -104,7 +104,7 @@ const AJUDA = {
     niveis: ['Adversários Gelados, Desfalcados ou Marcados mostram 1 carta da mão para você.', 'Adversários Gelados, Desfalcados ou Marcados mostram 2 cartas da mão para você.', 'Adversários Gelados, Desfalcados ou Marcados mostram a mão inteira para você.']
   },
   // Lendários (sem nível): o efeito vem do catálogo; aqui, para que serve e como usar
-  atalho: { explica: 'Mão pequena vira saída rápida: com a mão vazia, jogue as abertas da mesa. Quando quiser, o botão Comprar completa a mão.' },
+  atalho: { explica: 'Mão pequena vira saída rápida: com 1 carta ou menos, você só compra quando quiser e, de mão vazia, joga as abertas da mesa.' },
   coracao_de_pedra: { explica: 'Recolher deixa de ser um desastre: nenhum monte enche a sua mão.' },
   fortuna: { explica: 'Mão cheia vira velocidade: duas jogadas numa vez só. A segunda é opcional (Passar a vez).' },
   inverno: { explica: 'A mesa inteira presa: os adversários começam só com 1 carta por jogada, e todo 7 fica mais difícil de responder.' },
@@ -227,6 +227,7 @@ const BOTOES = {
   aberta: (c) => `${nomeCarta(c)} da sua mesa`,
   // Na sua vez ou na preparação (ações próprias de um poder: o botão e os passos de escolha)
   atalhoComprar: 'Comprar',
+  atalhoNoLugar: 'Atalho: comprar em vez de recolher',
   maoDoLadrao: 'Mão do Ladrão',
   ladraoPegar: 'Mão do Ladrão: pegar qual carta?',
   ladraoDaMesa: (c, dono) => `${nomeCarta(c)} da mesa de ${dono.name}`,
