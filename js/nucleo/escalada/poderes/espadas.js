@@ -72,8 +72,6 @@ const PONTA_DE_FACA = {
 const MAO_ENXUTA = {
   id: 'mao_enxuta',
   momentos: {
-    // O seu T desce 1
-    tamanhoExtra: (p) => (nivel(p, 'mao_enxuta') ? -1 : 0),
     /* A jogada que esvazia a mão (as cartas saíram da mão) queima o monte (I: 1x, II: 2x por
        partida, III: sempre). O 10 que já queima e o Coringa (que gira as mãos) não contam. */
     queimaAoJogar(state, player, sample, count, E, ctx) {

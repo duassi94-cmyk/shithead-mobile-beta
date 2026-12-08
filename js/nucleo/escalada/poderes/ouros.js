@@ -5,16 +5,23 @@
    Cada poder: { id, momentos } (os momentos estão em registro.js). Onde mexer: o que um
    poder de Ouros faz. */
 import { aplicarEstado } from '../estados.js';
-import { efeito, nivel, podeUsar, usar, usos, vizinho } from '../jogador.js';
+import { efeito, nivel, podeUsar, usar, usos, vizinho, valorBaixo } from '../jogador.js';
 import { BOTOES } from '../textos.js';
 
 const BOLSO_FUNDO = {
   id: 'bolso_fundo',
   momentos: {
-    // I: começa com T+1 cartas na mão (o T não muda)
-    maoInicialExtra: (p) => (nivel(p, 'bolso_fundo') === 1 ? 1 : 0),
-    // II e III: o seu T sobe 1 e 2
-    tamanhoExtra(p) { const b = nivel(p, 'bolso_fundo'); return b >= 2 ? b - 1 : 0; }
+    /* Na distribuição, as suas 1 / 2 / 3 cartas mais baixas da mão (o 2, o 10 e o Coringa por
+       último) voltam para o fim do baralho, e você compra outras do topo, no lugar delas. Redesenho B4 (2026-12-08): com esta IA, o tamanho da mão quase não pesa (docs/escalada-diario.md). */
+    aoDistribuir(state, p) {
+      const n = nivel(p, 'bolso_fundo');
+      if (!n || !state.deck.length) return;
+      const fora = p.hand.slice().sort((a, b) => valorBaixo(a) - valorBaixo(b)).slice(0, Math.min(n, state.deck.length));
+      if (!fora.length) return;
+      p.hand = p.hand.filter(c => !fora.includes(c));
+      p.hand.push(...state.deck.splice(0, fora.length));
+      state.deck.push(...fora);
+    }
   }
 };
 
@@ -125,12 +132,13 @@ const TROCA_OUSADA = {
 const AVALANCHE = {
   id: 'avalanche',
   momentos: {
-    // Jogar 2 iguais ou mais: o próximo fica Sobrecarregado (II: +2; III: todos os adversários, +2)
+    /* Jogar 2 iguais ou mais: o próximo fica ❄️ Gelado na vez dele (II: por 2 vezes; III: todos
+       os adversários, por 2 vezes). Antes deixava Sobrecarregado (mais cartas), o que ajudava o bot. Redesenho B4 (2026-12-08): com esta IA, o tamanho da mão quase não pesa (docs/escalada-diario.md). */
     aposJogada(state, player, sample, burned, playAgain, E, prox, ctx) {
       const n = nivel(player, 'avalanche');
       if (!n || !ctx || ctx.count < 2) return;
       const alvos = (n === 3 ? state.players : [prox]).filter(p => p && p !== player && !p.escaped);
-      const feitos = alvos.filter(a => aplicarEstado(state, a, 'sobrecarregado', { mais: n >= 2 ? 2 : 1, por: player.id }, E));
+      const feitos = alvos.filter(a => aplicarEstado(state, a, 'gelado', { vezes: n >= 2 ? 2 : 1, por: player.id }, E));
       if (feitos.length) efeito(E, player, 'avalanche', { alvos: feitos.map(a => a.id) });
     }
   }

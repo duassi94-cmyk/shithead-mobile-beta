@@ -5,7 +5,7 @@
    Cada poder: { id, momentos } (os momentos estão em registro.js). Onde mexer: o que um
    poder de Paus faz. */
 import { aplicarEstado, temEstado } from '../estados.js';
-import { efeito, nivel, podeUsar, usar, tirarMenorCarta } from '../jogador.js';
+import { efeito, nivel, podeUsar, usar, tirarMenorCarta, vizinho } from '../jogador.js';
 import { BOTOES } from '../textos.js';
 
 // Sete Afiado: o seu 7 exige 4, 3 ou 3 ou menos, e no III o 2 não vale sobre ele (balanço B4, 2026-12-08: com 5/4/3 rendia pouco)
@@ -44,21 +44,15 @@ const GELO_FINO = {
 const RASTEIRA = {
   id: 'rasteira',
   momentos: {
-    // Guarda quem é o próximo: se ele recolher logo em seguida, fica Desfalcado
-    aposJogada(state, player, sample, burned, playAgain, E, prox) {
-      if (!playAgain && prox && prox !== player && nivel(player, 'rasteira')) state.rasteira = { de: player.id, alvo: prox.id };
-    },
-    /* Quem recolheu logo depois da sua jogada fica Desfalcado (I: 3 vezes; II e III: até o
-       baralho acabar; III: e Gelado). A vez de quem recolhe acaba agora e já desconta 1: +1. */
-    aoRecolher(state, player, count, E, marcas) {
-      const r = marcas.rasteira;
-      if (!r || r.alvo !== player.id) return;
-      const de = state.players.find(p => p.id === r.de);
-      const n = nivel(de, 'rasteira');
+    /* Na distribuição, o próximo jogador começa ✂️ Desfalcado (T −1): I por 4 vezes dele; II até
+       o baralho acabar; III todos os adversários, até o baralho acabar. Antes valia só se o
+       próximo recolhesse logo depois da sua jogada (raro, quase sem efeito). Redesenho B4 (2026-12-08): com esta IA, o tamanho da mão quase não pesa (docs/escalada-diario.md). */
+    aoDistribuir(state, p) {
+      const n = nivel(p, 'rasteira');
       if (!n) return;
-      aplicarEstado(state, player, 'desfalcado', n >= 2 ? { vezes: 999, ateBaralho: true, por: de.id } : { vezes: 3 + 1, por: de.id }, E);
-      if (n === 3) aplicarEstado(state, player, 'gelado', { vezes: 1 + 1, por: de.id }, E);
-      efeito(E, de, 'rasteira', { alvos: [player.id] });
+      const i = state.players.indexOf(p);
+      const alvos = n === 3 ? state.players.filter(x => x !== p) : [state.players[vizinho(state, i, 1)]];
+      alvos.forEach(a => a && a !== p && aplicarEstado(state, a, 'desfalcado', n >= 2 ? { vezes: 999, ateBaralho: true, por: p.id } : { vezes: 4, por: p.id }));
     }
   }
 };

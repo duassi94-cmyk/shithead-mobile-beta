@@ -10,7 +10,7 @@ import { BOTOES } from './textos.js';
 
 /* Plano de quem recolhe, a partir da ação { seguro, escudo, herancaIds, guardar }:
    - Seguro de Monte: leva só a metade de cima (arredondada para cima; o monte precisa ter
-     2 cartas ou mais);
+     2 cartas ou mais), e a metade de baixo queima;
    - Escudo: gasta 1 para queimar TODAS as cartas dos 2 menores valores entre as que vai
      levar (Coringa fora). Ex.: três 3, dois 4 e dois 5 → queima os 3 e os 4;
    - Herança: até 3 cartas à escolha entre as que vai levar (fora as do Escudo);
@@ -104,8 +104,11 @@ function executarRecolher(state, player, plano, E = null, aoUsarEscudo = () => {
     efeito(E, player, id === 'pedra' ? 'coracao_de_pedra' : 'cofre', { cards: cartas.slice(), queima: 'monte' });
   }
   if (plano.seguro) {
+    // a metade de baixo queima, em vez de ficar na mesa (redesenho B4, 2026-12-08: ficando, você recolhia de novo)
     usar(player, 'seguro_de_monte');
-    efeito(E, player, 'seguro_de_monte', { ficaram: plano.ficar.length });
+    state.burnedCount = (state.burnedCount || 0) + plano.ficar.length;
+    efeito(E, player, 'seguro_de_monte', { cards: plano.ficar.slice(), queima: 'monte' });
+    plano = { ...plano, ficar: [] };
   }
   if (!plano.ficar.length) {
     state.discard = [];
