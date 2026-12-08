@@ -3,8 +3,9 @@
 /* O SIMULADOR DO MODO ESCALADA (um só, para o navegador e o Node)
    Partidas e runs inteiras jogadas só por bots, com as peças de verdade do jogo (motor, IA,
    run). Serve para balancear (curva, ofertas, poderes) e para achar partida que trava.
-   Os bots sorteiam com Math.random: o resultado varia um pouco entre rodadas (use muitas
-   runs). Para provar que uma reorganização não mudou nada, use tests/node/digitais.mjs.
+   O sorteio dos bots (Math.random) recomeça com a semente de cada run: a mesma run, com o
+   mesmo código, joga igual. Para provar que uma reorganização não mudou nada, use
+   tests/node/digitais.mjs. A coleta de dados (um registro por partida): docs/simulacao/README.md.
      Node:       node tests/node/simular.mjs [runs] [limite]   (reparte as runs em processos)
      Navegador:  const Sim = await import('/tests/simulador.js');
                  Sim.resumir(Sim.simularRuns({ runs: 20 }))      // e Sim.balanco({ n: 200 })
@@ -21,8 +22,10 @@ const CASA = Object.freeze({ decks: 1, jokers: 1, p2: true, draw2: 1, p7: true, 
 /* Uma partida só de bots, do jeito que o jogo faz: distribuir, trocas da IA, começar, empate
    de velocidade e jogadas até o fim (ou o limite). Uma jogada recusada conta e a partida segue;
    sem jogada nenhuma, para. */
-function jogarSoBots(config, limite = 4000, antesDaVez = null) {
+function jogarSoBots(config, limite = 4000, antesDaVez = null, coletar = false) {
   const S = Core.deal(config).state;
+  const cartas = coletar ? cartasDaMesa(S) : null; // o cenário: as cartas como foram distribuídas
+  const din = coletar ? { recolheu: {}, cartasRecolhidas: {} } : null;
   S.players.forEach((p, i) => AIEngine.performInitialSwap(S, i));
   Core.startIfReady(S);
   let g = 0; while (S.phase === 'SPEED_TIE' && g++ < 10) Core.speedWin(S, S.tieContext.candidates[0]);
@@ -31,11 +34,76 @@ function jogarSoBots(config, limite = 4000, antesDaVez = null) {
     if (antesDaVez) antesDaVez(S); // o bot construtor usa os truques dele (não gasta a vez)
     const ac = AIEngine.decideTurnAction(S, S.turnIdx);
     if (!ac) break;
-    if (!Core.apply(S, S.players[S.turnIdx].id, ac).ok) recusas++;
+    const quem = S.players[S.turnIdx].id, monte = S.discard.length;
+    const ok = Core.apply(S, quem, ac).ok;
+    if (!ok) recusas++;
+    else if (din && ac.type === 'PICKUP_PILE') { din.recolheu[quem] = (din.recolheu[quem] || 0) + 1; din.cartasRecolhidas[quem] = (din.cartasRecolhidas[quem] || 0) + monte; }
     acoes++;
   }
-  return { S, acoes, recusas, fim: S.phase === 'GAMEOVER' };
+  const out = { S, acoes, recusas, fim: S.phase === 'GAMEOVER' };
+  if (coletar) out.coleta = { cartas, dinamica: { ...din, queimadas: S.burnedCount || 0, maiorTrava: S.stall ? S.stall.maxStreak : 0,
+    truquesUsados: Object.fromEntries(S.players.filter(x => x.truquesUsados && x.truquesUsados.length).map(x => [x.id, x.truquesUsados.slice()])) } };
+  return out;
 }
+
+/* ---- A coleta de dados (docs/simulacao/README.md) -------------------------------------
+   Cada partida vira um registro que se explica sozinho: as regras, a mesa e os poderes com os
+   valores explícitos, e as cartas como foram distribuídas. Assim o cenário se monta de novo em
+   qualquer versão futura do jogo ou da IA. */
+const FORMATO_COLETA = 1;
+const nomeDaCarta = (c) => (c.isJoker ? 'JK' : c.label + c.suit);
+function cartasDaMesa(S) {
+  const jog = {};
+  S.players.forEach(p => { jog[p.id] = { mao: p.hand.map(nomeDaCarta), abertas: p.open.map(nomeDaCarta), fechadas: p.closed.map(nomeDaCarta) }; });
+  return { jogadores: jog, baralho: S.deck.map(nomeDaCarta) };
+}
+// Um resumo curto (FNV-1a) de um texto: a "assinatura"
+function assinatura(txt) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < txt.length; i++) h = Math.imul(h ^ txt.charCodeAt(i), 16777619) >>> 0;
+  return h.toString(16).padStart(8, '0');
+}
+// A assinatura de um poder: os números, os textos e o código dos efeitos dele no registro
+const _assinaturas = new Map();
+function assinaturaDoPoder(id) {
+  if (!_assinaturas.has(id)) {
+    const x = Mods.porId(id);
+    _assinaturas.set(id, x ? assinatura(JSON.stringify(x, (k, v) => (typeof v === 'function' ? v.toString() : v))) : null);
+  }
+  return _assinaturas.get(id);
+}
+// Os ids de poderes de uma partida (melhorias, relíquias, traços, truques, boss e elite)
+function poderesDaPartida(m) {
+  const ids = new Set();
+  Object.values(m.escalada.jogadores).forEach(j => { Object.keys(j.mods || {}).forEach(id => ids.add(id)); (j.truques || []).forEach(id => ids.add(id)); (j.tracos || []).forEach(t => ids.add(typeof t === 'string' ? t : t.id)); });
+  if (m.boss) ids.add(m.boss.id);
+  if (m.elite) ids.add(m.elite.id);
+  return Object.fromEntries([...ids].filter(id => Mods.porId(id)).sort().map(id => [id, assinaturaDoPoder(id)]));
+}
+function registroDaPartida({ origem, m, r, p }) {
+  const ordem = p.S.escapeOrder || [];
+  return {
+    formato: FORMATO_COLETA,
+    origem: { ...origem, partida: m.partida },
+    regras: m.rules,
+    mesa: {
+      jogadores: m.slots.map(s => ({ id: s.id, papel: s.id === 'eu' ? 'voce' : (m.boss && m.boss.bossId === s.id ? 'boss' : (m.elite && m.elite.eliteId === s.id ? 'elite' : 'bot')), persona: s.persona || null, ...m.escalada.jogadores[s.id] })),
+      boss: m.boss ? m.boss.id : null, elite: m.elite ? m.elite.id : null,
+      intencao: !!m.escalada.intencao, vulneravel: !!m.escalada.vulneravel
+    },
+    run: { apostador: r.apostador || null, vidas: r.vidas, vidasMax: r.vidasMax, porta: r.porta || null, truques: r.truques || [] },
+    poderes: poderesDaPartida(m),
+    cartas: p.coleta.cartas,
+    resultado: { fim: p.fim, recusas: p.recusas, acoes: p.acoes, ordem, ultimo: p.S.loserId || null, venceu: p.fim ? p.S.loserId !== 'eu' : null, limpa: !!(p.S.vitoriaLimpa && p.S.vitoriaLimpa.eu) },
+    dinamica: p.coleta.dinamica
+  };
+}
+// O sorteio dos bots com semente: a mesma run joga igual, em qualquer processo e ordem
+function sorteioComSemente(semente) {
+  let x = semente >>> 0;
+  return () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
+}
+const sementeDoSorteio = (k) => (Math.imul(k + 1001, 2654435761) ^ 0x5eed) >>> 0;
 
 /* ---- Como "você" escolhe (o bot construtor) ------------------------------------------ */
 // Pontos de vitória a mais que a base, por melhoria e nível (medidos no diário, A5 e C1)
@@ -100,21 +168,29 @@ const sementeDaRun = (k) => { let h = (k * 2654435761) >>> 0; return Array.from(
 
 /* Runs inteiras. quais(k): quais das runs 0..runs-1 jogar (o Node reparte entre processos).
    modo: o perfil da run (um modo ainda em construção também serve aqui, para testar o que já existe).
-   construtor: 'regra' (portas e truques pela regra acima) ou 'simples' (sempre a 1ª mesa, sem truques).
+   construtor: 'regra' (portas e truques pela regra acima), 'simples' (sempre a 1ª mesa, sem truques),
+   'portas' (só as portas pela regra) ou 'truques' (só os truques pela regra).
+   semear: o sorteio dos bots (Math.random) recomeça com a semente de cada run (padrão: sim).
+   coletar: guarda um registro por partida em res.registros (origem: campos a mais do registro,
+   por exemplo a etiqueta e o commit).
    Devolve os números crus (juntar() soma partes; resumir() faz as porcentagens). */
-function simularRuns({ runs = 64, limite = 30, persona = 'medium', escolha = 'valor', regras = CASA, quais = () => true, maxAcoes = 4000, modo = 'trilha', construtor = 'regra' } = {}) {
+function simularRuns({ runs = 64, limite = 30, persona = 'medium', escolha = 'valor', regras = CASA, quais = () => true, maxAcoes = 4000, modo = 'trilha', construtor = 'regra', semear = true, coletar = false, origem = {} } = {}) {
   const escolher = ESCOLHAS[escolha];
-  const comRegra = construtor === 'regra';
-  const res = { runs: 0, alcancada: [], porBoss: {}, porPartida: {}, erros: 0 };
+  const portasPelaRegra = construtor === 'regra' || construtor === 'portas';
+  const truquesPelaRegra = construtor === 'regra' || construtor === 'truques';
+  const res = { runs: 0, alcancada: [], porBoss: {}, porPartida: {}, erros: 0, ...(coletar ? { registros: [] } : {}) };
+  const random = Math.random;
   for (let k = 0; k < runs; k++) {
     if (!quais(k)) continue;
+    if (semear) Math.random = sorteioComSemente(sementeDoSorteio(k));
     // modo pronto: a run de verdade (com o Apostador sorteado pela semente); em construção: o perfil por cima da Trilha
     let r = Escalada.MODOS[modo].implementado
       ? Escalada.novaRun({ modo, estilo: 'casa', regras, semente: sementeDaRun(k + 1001) })
       : { ...Escalada.novaRun({ estilo: 'casa', regras, semente: sementeDaRun(k + 1001) }), modo };
     while (!r.fim && r.partida <= limite) {
       const m = Escalada.montarPartida(r, { euComoBot: true, personaEu: persona });
-      const p = jogarSoBots(m, maxAcoes, comRegra ? usarTruquesBot('eu') : null);
+      const p = jogarSoBots(m, maxAcoes, truquesPelaRegra ? usarTruquesBot('eu') : null, coletar);
+      if (coletar) res.registros.push(registroDaPartida({ origem: { ...origem, modo, construtor, persona, run: k, sementeRun: r.semente, sementeSorteio: semear ? sementeDoSorteio(k) : null }, m, r, p }));
       if (!p.fim || p.recusas) { res.erros++; break; }
       const N = r.partida;
       r = Escalada.resultado(r, { escapeOrder: p.S.escapeOrder, loserId: p.S.loserId, limpa: !!(p.S.vitoriaLimpa && p.S.vitoriaLimpa.eu), truquesUsados: (p.S.players.find(x => x.id === 'eu').truquesUsados || []).slice() });
@@ -123,17 +199,19 @@ function simularRuns({ runs = 64, limite = 30, persona = 'medium', escolha = 'va
       if (m.boss) { (res.porBoss[m.boss.id] = res.porBoss[m.boss.id] || [0, 0])[0]++; if (v) res.porBoss[m.boss.id][1]++; }
       if (r.oferta) r = Escalada.escolherMelhoria(r, escolher(r.oferta.opcoes));
       if (r.ofertaReliquias) r = Escalada.escolherReliquia(r, r.ofertaReliquias.opcoes.length ? 0 : null);
-      if (r.portas) r = Escalada.escolherPorta(r, comRegra ? escolherPortaBot(r) : 0);
+      if (r.portas) r = Escalada.escolherPorta(r, portasPelaRegra ? escolherPortaBot(r) : 0);
     }
     res.runs++;
     res.alcancada.push(r.fim ? r.partida : limite + 1);
   }
+  Math.random = random;
   return res;
 }
 // Junta os resultados de várias partes (processos)
 function juntar(partes) {
   const soma = (campo) => { const o = {}; partes.forEach(p => Object.entries(p[campo]).forEach(([k, [t, v]]) => { o[k] = o[k] || [0, 0]; o[k][0] += t; o[k][1] += v; })); return o; };
-  return { runs: partes.reduce((s, p) => s + p.runs, 0), alcancada: partes.flatMap(p => p.alcancada), porBoss: soma('porBoss'), porPartida: soma('porPartida'), erros: partes.reduce((s, p) => s + p.erros, 0) };
+  const registros = partes.some(p => p.registros) ? { registros: partes.flatMap(p => p.registros || []).sort((a, b) => a.origem.run - b.origem.run || a.origem.partida - b.origem.partida) } : {};
+  return { runs: partes.reduce((s, p) => s + p.runs, 0), alcancada: partes.flatMap(p => p.alcancada), porBoss: soma('porBoss'), porPartida: soma('porPartida'), erros: partes.reduce((s, p) => s + p.erros, 0), ...registros };
 }
 // % de runs que chegam ao limite, vitórias por faixa de partidas e por boss, onde as runs morrem
 function resumir(res, limite = 30) {
@@ -178,4 +256,4 @@ function balanco({ partida = 7, persona = 'medium', n = 200, familia = 'melhoria
   return linhas;
 }
 
-export { CASA, V, ESCOLHAS, jogarSoBots, sementeDaRun, simularRuns, juntar, resumir, balanco };
+export { CASA, V, ESCOLHAS, jogarSoBots, sementeDaRun, simularRuns, juntar, resumir, balanco, assinatura, FORMATO_COLETA };
