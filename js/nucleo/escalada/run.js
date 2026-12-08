@@ -27,7 +27,7 @@ import { Mods } from '../modificadores.js';
 import { MODOS, ORDEM_MODOS, SISTEMAS, faltando, perfilJogavel } from './run/modos.js';
 import { VERSAO, VIDAS, subSemente, rngDe, ehBoss, ciclo, PODER_LIVRE, poder, pressao, clonar } from './run/base.js';
 import { BOSS_ORDEM, COPIA_DESDE, bossesCompativeis, primeirosBosses, bossDaPartida, curva, montarInimigos } from './run/inimigos.js';
-import { TABELA_RARIDADE, elegiveis, sortearOferta, ofertaCalice, juntoDoCalice, escolherMelhoria } from './run/ofertas.js';
+import { TABELA_RARIDADE, elegiveis, sortearOferta, ofertaCalice, juntoDoCalice, escolherMelhoria, selosDaOferta } from './run/ofertas.js';
 import { sortearPortas, situacaoDaPorta, escolherPorta } from './run/portas.js';
 import { ganharTruque, gastarTruques } from './run/truques.js';
 import { melhoriasIniciais, apostadoresLiberados, aplicarApostador } from './run/apostadores.js';
@@ -173,7 +173,7 @@ function resultado(run, { escapeOrder = [], loserId = null, limpa = false, truqu
 const Escalada = {
   VERSAO, VIDAS, MODOS, ORDEM_MODOS, SISTEMAS, faltando, BOSS_ORDEM, TABELA_RARIDADE, COPIA_DESDE, PODER_LIVRE, poder, pressao,
   subSemente, ehBoss, ciclo, curva, bossDaPartida, bossesCompativeis, primeirosBosses,
-  novaRun, montarPartida, modsDaPartida, regrasDaPartida, resultado, sortearOferta, ofertaCalice, juntoDoCalice, escolherMelhoria, sortearReliquias, escolherReliquia,
+  novaRun, montarPartida, modsDaPartida, regrasDaPartida, resultado, sortearOferta, ofertaCalice, juntoDoCalice, selosDaOferta, escolherMelhoria, sortearReliquias, escolherReliquia,
   sortearPortas, situacaoDaPorta, escolherPorta, melhoriasIniciais, apostadoresLiberados, aplicarApostador,
   elegiveis, metaVazia, registrarFim, modosLiberados, chaveRun, CHAVE_META, validarRun
 };

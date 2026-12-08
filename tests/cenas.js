@@ -386,6 +386,31 @@ self.Cenas = (() => {
       ['estado', () => $$('.esc-oferta-req').length > 0 && $$('.esc-oferta-req').length === $$('.esc-oferta.rar-lendario').length + $$('.esc-oferta.rar-duo').length, 'os especiais não mostram os pré-requisitos'],
       ['estado', () => /Duos/.test($('.esc-build') ? $('.esc-build').textContent : '') === false, 'mostrou linha de Duos sem Duo na build']]);
 
+  // Cartão em 3 camadas (pesquisa de 2026-12-08, propostas 1 a 3): naipe, nome e pontos de nível;
+  // selos (Nova, Sobe, Abre, Afinidade); o que muda em dourado; detalhes atrás de "Como funcionam"
+  const OFERTA_CAMADAS = { partida: 5, opcoes: [
+    { id: 'nove_ardente', naipe: '♠', nivel: 2, evoluir: 1, raridade: 'incomum' },
+    { id: 'mao_enxuta', naipe: '♠', nivel: 1, evoluir: 0, raridade: 'comum' },
+    { id: 'bolso_fundo', naipe: '♦', nivel: 2, evoluir: 1, raridade: 'incomum' }] };
+  cena('oferta-camadas', 'Escalada: cartão da oferta em camadas, com pontos de nível, selos da build, o novo em dourado e "Como funcionam"',
+    () => {
+      limpar();
+      try { localStorage.removeItem('esc_oferta_detalhes'); } catch (e) { /* sem armazenamento */ }
+      gravarRun({ modo: 'encosta', build: { nove_ardente: 1, bolso_fundo: 1, avalanche: 1 }, oferta: OFERTA_CAMADAS });
+      showView('run'); EscaladaTela.render('run');
+    },
+    [['visivel', '.esc-oferta-topo'],
+      ['estado', () => $$('.esc-niveis').length > 0 && $$('.esc-oferta .esc-niveis').length === $$('.esc-oferta').length && $$('.esc-niveis .esc-novo').length === $$('.esc-niveis').length, 'os pontos de nível não marcam o que a escolha acrescenta'],
+      ['estado', () => $$('.esc-selo').some(s => /^Sobe I → II$/.test(textoDe(s))) && $$('.esc-selo').some(s => /^Nova$/.test(textoDe(s))), 'faltou o selo Nova ou Sobe'],
+      ['estado', () => $$('.esc-selo').some(s => /^Abre Atalho$/.test(textoDe(s))) && $$('.esc-selo').some(s => /^Abre Fortuna$/.test(textoDe(s))), 'faltou o selo que abre o Lendário'],
+      ['estado', () => $$('.esc-oferta-txt em.esc-novo').some(e => /^2 vezes$/.test(textoDe(e))), 'o número novo não ficou em destaque'],
+      ['estado', () => $$('.esc-mais').length > 0 && !$('.esc-ofertas').classList.contains('esc-abertas') && $$('.esc-mais').every(e => [undefined, 'none'].includes(getComputedStyle(e).display)), 'a explicação longa já vem aberta'],
+      ['toque', '.esc-ver-mais'],
+      ['estado', () => { $('.esc-ver-mais').click(); return $('.esc-ofertas').classList.contains('esc-abertas') && $$('.esc-mais').every(e => getComputedStyle(e).display !== 'none') && $('.esc-ver-mais').getAttribute('aria-expanded') === 'true'; }, '"Como funcionam" não abriu os detalhes'],
+      ['toque', '.esc-oferta'],
+      ['estado', () => { $('.esc-oferta').click(); return true; }],
+      ['estado', () => $$('.esc-item.esc-acende').length === 1 && $('.esc-item.esc-acende').getAttribute('data-id') === 'nove_ardente', 'a pílula da opção marcada não acendeu']]);
+
   cena('arvores-encosta', 'Escalada (B1): árvores no perfil da Encosta, com afinidade, Duos, Lendário na build e itens trancados',
     () => {
       limpar();

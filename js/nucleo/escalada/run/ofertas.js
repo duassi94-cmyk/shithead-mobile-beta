@@ -15,7 +15,7 @@
    em cada opção) e a do Cálice (ofertaCalice: +1 nível numa melhoria que você já tem).
    Onde mexer: TABELA_RARIDADE, CHANCE_ESPECIAL, AZAR_MAX, o peso de uma melhoria (catalogo.js). */
 import { Mods } from '../../modificadores.js';
-import { requisitosCumpridos, modsDeAfinidade } from '../arvores.js';
+import { NAIPES, requisitosCumpridos, modsDeAfinidade, contarNaipes, nivelAfinidade } from '../arvores.js';
 import { MODOS } from './modos.js';
 import { rngDe, ciclo, pressao, clonar } from './base.js';
 import { aplicarBonusDeVida } from './build.js';
@@ -206,4 +206,45 @@ function escolherMelhoria(run, idx) {
   return aplicarBonusDeVida(r);
 }
 
-export { TABELA_RARIDADE, CHANCE_ESPECIAL, AZAR_MAX, elegiveis, especiaisDisponiveis, sortearOferta, abaixoDoIII, ofertaCalice, juntoDoCalice, escolherMelhoria };
+/* ---- Selos da oferta: o que a opção faz pela sua build (pesquisa de 2026-12-08, proposta 3) ----
+   Puro, só para a tela. Devolve, em ordem de importância:
+   { tipo: 'novo' } ou { tipo: 'sobe', de, para };
+   { tipo: 'afinidade', naipe, qtd, nivel } quando a opção leva o naipe a 2 ou a 4 (modo com afinidade);
+   { tipo: 'abre', id } para cada Lendário ou Duo que ela libera, e { tipo: 'andar2', naipe } quando
+   abre o andar 2 do naipe (só nos modos que têm esses itens);
+   { tipo: 'rumo', id, faltam } (no máximo 1): ela cumpre um grupo de um especial que ainda falta. */
+function selosDaOferta(run, o) {
+  if (!o || !run) return [];
+  const perfil = MODOS[run.modo];
+  const antes = run.build || {};
+  const depois = { ...antes, [o.id]: Math.max(antes[o.id] || 0, o.nivel || 1) };
+  const selos = [antes[o.id] ? { tipo: 'sobe', de: antes[o.id], para: depois[o.id] } : { tipo: 'novo' }];
+  if (!antes[o.id] && perfil.afinidade) {
+    const n0 = contarNaipes(antes, run.reliquias || []), n1 = contarNaipes(depois, run.reliquias || []);
+    for (const s of NAIPES) {
+      if (nivelAfinidade(n1[s]) > nivelAfinidade(n0[s])) selos.push({ tipo: 'afinidade', naipe: s, qtd: n1[s], nivel: nivelAfinidade(n1[s]) });
+    }
+  }
+  // Subir de nível também pode abrir (ex.: Fortuna pede Bolso Fundo II)
+  const regras = run.regras;
+  const especiais = Mods.REGISTRO.filter(x => ((x.familia === 'lendario' && perfil.lendarios) || (x.familia === 'duo' && perfil.duos))
+    && x.id !== o.id && !antes[x.id] && Mods.compativel(x, regras));
+  let rumo = null;
+  for (const x of especiais) {
+    if (requisitosCumpridos(x, antes, regras)) continue;
+    if (requisitosCumpridos(x, depois, regras)) { selos.push({ tipo: 'abre', id: x.id }); continue; }
+    const grupos = x.requisitos || [];
+    const cumpre = (b) => grupos.map(g => requisitosCumpridos({ requisitos: [g] }, b, regras));
+    const g0 = cumpre(antes), g1 = cumpre(depois);
+    if (!rumo && g1.some((ok, i) => ok && !g0[i])) rumo = { tipo: 'rumo', id: x.id, faltam: g1.filter(ok => !ok).length };
+  }
+  const x = Mods.porId(o.id);
+  if (!antes[o.id] && perfil.andares.includes(2) && x && x.familia === 'melhoria' && x.andar === 1
+    && !Object.keys(antes).some(id => { const y = Mods.porId(id); return y && y.familia === 'melhoria' && y.andar === 1 && y.naipe === x.naipe && antes[id]; })) {
+    selos.push({ tipo: 'andar2', naipe: x.naipe });
+  }
+  if (rumo) selos.push(rumo);
+  return selos;
+}
+
+export { TABELA_RARIDADE, CHANCE_ESPECIAL, AZAR_MAX, elegiveis, especiaisDisponiveis, sortearOferta, abaixoDoIII, ofertaCalice, juntoDoCalice, escolherMelhoria, selosDaOferta };

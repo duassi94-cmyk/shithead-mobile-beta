@@ -116,6 +116,7 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `arvores` | Escalada: as árvores de poderes abertas pelo convite, com 2 melhorias: 4 árvores e os Duos (trancados na Trilha), as suas marcadas, tudo dentro da folha, e o Fechar recebe o toque |
 | `arvores-encosta` | B1 (perfil da Encosta numa run de teste): afinidade dos 4 naipes (a de ♠ ativa), os 6 Duos, itens trancados mostrando do que precisam, tudo dentro da folha |
 | `oferta-lendario` | B1: oferta com um Lendário, um Duo e uma do andar 2; os especiais mostram "Você cumpriu: ..." |
+| `oferta-camadas` | Cartão da oferta em 3 camadas: naipe, nome e pontos de nível; selos Nova/Sobe/Abre; o novo em dourado; "Como funcionam" abre os detalhes; a pílula da opção marcada acende |
 | `mesa-atalho` | B1: Atalho com a mão vazia e baralho: Comprar no lugar da mão, as abertas valem, e Comprar completa a mão sem passar a vez |
 | `mesa-atalho-1-carta` | Atalho com 1 carta na mão que não serve: Pegar o monte oferece comprar no lugar, e a vez continua |
 | `mesa-ladrao` | B1: Mão do Ladrão no menu ⋯, com os 2 passos (pegar o 10 da mesa de um bot, dar uma carta); a vez continua |

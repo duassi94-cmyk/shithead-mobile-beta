@@ -242,9 +242,30 @@ window.EscaladaPortas = (() => {
     }
   }
 
+  // ---- Selos da oferta (o que a opção faz pela build) ----------------------------------------
+  function casosSelos() {
+    const tipos = (sel) => sel.map(s => s.tipo + (s.id ? ':' + s.id : s.naipe ? ':' + s.naipe : ''));
+    const s1 = Escalada.selosDaOferta(runEncosta({ build: {} }), { id: 'nove_ardente', nivel: 1 });
+    ok(tipos(s1).join() === 'novo,andar2:♠,rumo:atalho', 'Selos: a 1ª de um naipe é Nova, abre o andar 2 e vai rumo ao Atalho', s1);
+    const s2 = Escalada.selosDaOferta(runEncosta({ build: { nove_ardente: 1 } }), { id: 'nove_ardente', nivel: 2 });
+    ok(s2[0].tipo === 'sobe' && s2[0].de === 1 && s2[0].para === 2 && s2.length === 1, 'Selos: a que você tem Sobe (I → II)', s2);
+    const s3 = Escalada.selosDaOferta(runEncosta({ build: { nove_ardente: 1 } }), { id: 'trinca_fatal', nivel: 1 });
+    ok(s3.some(s => s.tipo === 'afinidade' && s.naipe === '♠' && s.qtd === 2 && s.nivel === 1), 'Selos: a 2ª do naipe abre a Afinidade ♠', s3);
+    const s4 = Escalada.selosDaOferta(runEncosta({ build: { nove_ardente: 1 } }), { id: 'mao_enxuta', nivel: 1 });
+    ok(tipos(s4).includes('abre:atalho'), 'Selos: Mão Enxuta com Nove Ardente abre o Atalho', s4);
+    const s5 = Escalada.selosDaOferta(runEncosta({ build: { coracao_quente: 1 } }), { id: 'mao_enxuta', nivel: 1 });
+    ok(s5.some(s => s.tipo === 'rumo' && s.id === 'atalho' && s.faltam === 1), 'Selos: Mão Enxuta sem ♠ do andar 1 fica rumo ao Atalho (falta 1)', s5);
+    const s6 = Escalada.selosDaOferta(runEncosta({ build: { bolso_fundo: 1, avalanche: 1 } }), { id: 'bolso_fundo', nivel: 2 });
+    ok(tipos(s6).includes('abre:fortuna'), 'Selos: subir Bolso Fundo para II abre a Fortuna', s6);
+    const trilha = { ...Escalada.novaRun({ estilo: 'casa', regras: CASA, semente: SEM(9) }), build: { nove_ardente: 1 } };
+    const s7 = Escalada.selosDaOferta(trilha, { id: 'trinca_fatal', nivel: 1 });
+    ok(tipos(s7).join() === 'novo', 'Selos: a Trilha não tem afinidade, andar 2 nem especiais', s7);
+    ok(Escalada.selosDaOferta(trilha, null).length === 0, 'Selos: sem opção, nada');
+  }
+
   function run() {
     falhas = []; passou = 0;
-    [casosSorteio, casosFluxo, casosMontagem, casosElites].forEach(f => {
+    [casosSorteio, casosFluxo, casosMontagem, casosElites, casosSelos].forEach(f => {
       try { f(); } catch (e) { falhas.push(`${f.name} quebrou: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`); }
     });
     return { ok: falhas.length === 0, passou, falhas };

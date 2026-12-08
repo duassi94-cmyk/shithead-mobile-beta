@@ -252,7 +252,36 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
 .esc-oferta-muda .ico { width: 16px; height: 16px; flex: 0 0 auto; margin-top: 1px; color: var(--esc-ouro); }
 .esc-oferta-antes { font-size: 12px; line-height: 1.35; color: var(--esc-fraco); text-decoration: none; }
 .esc-oferta-antes em, .esc-evolui .esc-oferta-txt em { font-style: normal; font-weight: 800; }
-.esc-evolui .esc-oferta-txt em { color: var(--esc-ouro); }
+.esc-evolui .esc-oferta-txt em { color: var(--esc-fraco); }
+/* Cartão em 3 camadas (pesquisa de 2026-12-08): topo com naipe, nome e nível; selos; efeito */
+.esc-oferta-topo { display: flex; align-items: center; gap: 10px; }
+.esc-oferta-naipe { flex: 0 0 auto; width: 32px; text-align: center; font-size: 30px; line-height: 1; color: var(--esc-texto); }
+.esc-oferta-naipe.vermelho { color: #ec7a6c; }
+.esc-oferta-naipe.duo { width: auto; font-size: 15px; font-weight: 800; color: var(--esc-duo); }
+.esc-oferta-nome { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.esc-niveis { display: flex; gap: 4px; flex: 0 0 auto; align-self: flex-start; margin-top: 4px; }
+.esc-niveis i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--rar, var(--esc-fraco)); }
+.esc-niveis i.cheio { background: var(--rar, var(--esc-fraco)); }
+.esc-niveis i.esc-novo { background: var(--esc-ouro); border-color: var(--esc-ouro); box-shadow: 0 0 6px rgba(224, 176, 96, 0.7); }
+.esc-oferta-txt em.esc-novo, .esc-evolui .esc-oferta-txt em.esc-novo { color: var(--esc-ouro); font-weight: 800; }
+.esc-selos { display: flex; flex-wrap: wrap; gap: 4px; }
+.esc-selo {
+  font-size: 11px; font-weight: 700; line-height: 1.2; padding: 2px 7px; border-radius: 999px;
+  border: 1px solid var(--esc-borda); color: var(--esc-fraco); background: rgba(0, 0, 0, 0.18);
+}
+.esc-selo-novo { color: var(--esc-incomum); border-color: rgba(111, 191, 142, 0.55); }
+.esc-selo-sobe { color: var(--esc-ouro); border-color: rgba(224, 176, 96, 0.55); }
+.esc-selo-afinidade { color: var(--esc-raro); border-color: rgba(127, 178, 229, 0.55); }
+.esc-selo-abre, .esc-selo-andar { color: var(--esc-lendario); border-color: rgba(240, 180, 76, 0.7); background: rgba(240, 180, 76, 0.12); }
+/* A explicação longa e o "Agora" só com "Como funcionam" aberto */
+.esc-ofertas:not(.esc-abertas) .esc-mais { display: none; }
+.esc-ver-mais {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px;
+  background: none; border: 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--esc-ouro); cursor: pointer;
+}
+.esc-ver-mais .ico { width: 16px; height: 16px; }
+/* A pílula da build da opção marcada acende */
+.esc-item.esc-acende { border-color: var(--esc-ouro); box-shadow: 0 0 0 2px rgba(224, 176, 96, 0.5); color: var(--esc-ouro); }
 .esc-detalhes { border-radius: 12px; background: var(--esc-fundo); border: 1px solid var(--esc-borda); }
 .esc-detalhes > summary { min-height: 44px; display: flex; align-items: center; padding: 0 12px; cursor: pointer; font-weight: 700; font-size: 14px; }
 .esc-detalhes[open] > summary { border-bottom: 1px solid var(--esc-borda); }

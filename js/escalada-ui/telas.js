@@ -202,7 +202,7 @@
       return box;
     }
     // Melhorias e Lendários na linha do naipe; os Duos (dois naipes) numa linha própria
-    const pilula = (id) => { const it = itemDaBuild(id, run.build[id]); return el('span', { class: 'esc-item rar-' + it.rar, title: it.texto }, it.rotulo); };
+    const pilula = (id) => { const it = itemDaBuild(id, run.build[id]); return el('span', { class: 'esc-item rar-' + it.rar, title: it.texto, 'data-id': id }, it.rotulo); };
     ['♠', '♥', '♦', '♣'].forEach(naipe => {
       const doNaipe = ids.filter(id => Mods.porId(id).naipe === naipe);
       if (!doNaipe.length) return;
@@ -232,6 +232,44 @@
   }
 
   // Uma opção da oferta. Tocar só escolhe (marca); quem confirma é o botão embaixo (blocoOferta)
+  /* O texto novo com as palavras que mudaram em dourado (proposta 2 da pesquisa de 2026-12-08:
+     "2 → 3 vezes", só o que é novo se destaca). Diferença por palavras (maior subsequência comum).
+     Se menos da metade das palavras continua igual, devolve o texto sem destaque. */
+  function textoComNovidade(antes, depois) {
+    const a = antes.split(/\s+/), b = depois.split(/\s+/);
+    const L = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+    for (let x = a.length - 1; x >= 0; x--) for (let y = b.length - 1; y >= 0; y--) L[x][y] = a[x] === b[y] ? L[x + 1][y + 1] + 1 : Math.max(L[x + 1][y], L[x][y + 1]);
+    const partes = [];
+    let x = 0, y = 0, novo = [];
+    const fecha = () => { if (novo.length) { partes.push(el('em', { class: 'esc-novo' }, novo.join(' ')), ' '); novo = []; } };
+    while (y < b.length) {
+      if (x < a.length && a[x] === b[y]) { fecha(); partes.push(b[y] + ' '); x++; y++; }
+      else if (x < a.length && L[x + 1][y] >= L[x][y + 1]) x++;
+      else { novo.push(b[y]); y++; }
+    }
+    fecha();
+    // Mudou quase tudo (ex.: Bolso Fundo I → II): o destaque não ajuda; a faixa "+" já resume
+    return L[0][0] * 2 < b.length ? [depois] : partes;
+  }
+  // Os selos de ligação com a build (proposta 3): Nova/Sobe, Afinidade, Abre, Rumo a
+  function selosDoCartao(o) {
+    const nome = (id) => Mods.porId(id).nome;
+    return Escalada.selosDaOferta(run, o).map(s => {
+      if (s.tipo === 'novo') return el('span', { class: 'esc-selo esc-selo-novo' }, 'Nova');
+      if (s.tipo === 'sobe') return el('span', { class: 'esc-selo esc-selo-sobe' }, `Sobe ${ROMANO[s.de]} → ${ROMANO[s.para]}`);
+      if (s.tipo === 'afinidade') return el('span', { class: 'esc-selo esc-selo-afinidade', title: `Com ${s.qtd} melhorias de ${NOME_NAIPE[s.naipe]}, a afinidade do naipe ${s.nivel === 2 ? 'sobe' : 'acende'}` }, `Afinidade ${s.naipe} ${s.qtd}/${s.nivel === 2 ? 4 : 2}`);
+      if (s.tipo === 'abre') return el('span', { class: 'esc-selo esc-selo-abre' }, `Abre ${nome(s.id)}`);
+      if (s.tipo === 'andar2') return el('span', { class: 'esc-selo esc-selo-andar' }, `Abre o andar 2 de ${s.naipe}`);
+      return el('span', { class: 'esc-selo' }, `Rumo a ${nome(s.id)} · falta ${s.faltam}`);
+    });
+  }
+  // Os pontos de nível (●●○): cheios até o nível oferecido; os que esta escolha acrescenta, em dourado
+  const pontosNivel = (o) => el('span', { class: 'esc-niveis', 'aria-hidden': 'true' },
+    ...[1, 2, 3].map(n => el('i', { class: n <= (o.evoluir || 0) ? 'cheio' : n <= o.nivel ? 'cheio esc-novo' : '' })));
+
+  /* O cartão em 3 camadas (proposta 1): no topo, naipe grande, nome e nível; depois os selos e a
+     linha do efeito; a explicação longa e o "Agora" da evolução ficam no "Como funcionam"
+     (.esc-ver-mais, um botão só para a tela toda: botão dentro de botão não vale). */
   function cartaOferta(o, i, tipo, aoTocar) {
     const d = Mods.porId(o.id);
     const it = tipo === 'melhoria' ? itemDaBuild(o.id, o.nivel) : null;
@@ -240,25 +278,37 @@
     const exp = tipo === 'melhoria' ? Mods.explicacao(o.id) : '';
     // Lendário e Duo (Modo II em diante): sem nível; mostram os pré-requisitos que você cumpriu
     const especial = it && (it.familia === 'lendario' || it.familia === 'duo');
+    const melhoria = tipo === 'melhoria' && !especial;
+    const bonus = [o.bonusLimpa ? 'bônus de vitória limpa' : o.bonusPrimeiro ? 'bônus de 1º lugar' : '', o.bonusElite ? 'bônus da elite' : o.bonusSangue ? 'Pacto de Sangue' : ''].filter(Boolean);
     const sub = especial ? (it.familia === 'duo' ? `Junta ${d.naipesLista.join(' e ')}` : `Topo da árvore de ${NOME_NAIPE[d.naipe]}`)
-      : tipo === 'melhoria'
-        ? (o.evoluir ? `Evoluir ${ROMANO[o.evoluir]} → ${ROMANO[o.nivel]}` : `Nova · nível ${ROMANO[o.nivel]}`)
-        : pacto ? 'Vale até o fim da run, com o preço' : (d.boss ? `Do ${Mods.porId(d.boss).nome}` : 'Geral');
+      : melhoria ? '' : pacto ? 'Vale até o fim da run, com o preço' : (d.boss ? `Do ${Mods.porId(d.boss).nome}` : 'Geral');
+    const linhaSub = [sub, ...bonus].filter(Boolean).join(' · ');
     // Evolução: o que muda em destaque, e o antes/depois (pedido do Eduardo: deixar claro o que é adicionado)
     const evolui = tipo === 'melhoria' && o.evoluir > 0;
     const muda = evolui ? Mods.textoMuda(o.id, o.evoluir, o.nivel) : '';
+    const antes = evolui ? limpo(Mods.textoNivel(o.id, o.evoluir)) : '';
     const corpo = evolui
       ? [muda ? el('span', { class: 'esc-oferta-muda' }, icone('i-plus'), el('span', {}, muda)) : null,
-        el('span', { class: 'esc-oferta-antes' }, el('em', {}, `Agora (${ROMANO[o.evoluir]}): `), limpo(Mods.textoNivel(o.id, o.evoluir))),
-        el('span', { class: 'esc-oferta-txt' }, el('em', {}, `Com ${ROMANO[o.nivel]}: `), texto)]
-      : [el('span', { class: 'esc-oferta-txt' }, texto), exp ? el('span', { class: 'esc-oferta-exp' }, exp) : null,
+        el('span', { class: 'esc-oferta-txt' }, el('em', {}, `Com ${ROMANO[o.nivel]}: `), ...textoComNovidade(antes, texto)),
+        el('span', { class: 'esc-oferta-antes esc-mais' }, el('em', {}, `Agora (${ROMANO[o.evoluir]}): `), antes),
+        exp ? el('span', { class: 'esc-oferta-exp esc-mais' }, exp) : null]
+      : [el('span', { class: 'esc-oferta-txt' }, texto), exp ? el('span', { class: 'esc-oferta-exp esc-mais' }, exp) : null,
         pacto ? el('span', { class: 'esc-oferta-preco' }, el('em', {}, 'Preço: '), maiuscula(limpo(d.preco))) : null,
         especial && it.requisitos ? el('span', { class: 'esc-oferta-req' }, icone('i-check'), el('span', {}, it.requisitos.replace(/^Precisa de/, 'Você cumpriu:'))) : null];
-    return el('button', { type: 'button', class: 'esc-oferta rar-' + o.raridade + (evolui ? ' esc-evolui' : ''), style: { '--i': i }, 'aria-pressed': 'false', on: { click: () => aoTocar(i) },
-      'aria-label': evolui ? `${d.nome}, evoluir do nível ${ROMANO[o.evoluir]} para ${ROMANO[o.nivel]}. ${muda}. Com ${ROMANO[o.nivel]}: ${texto}` : null },
-      el('span', { class: 'esc-rar' }, NOME_RARIDADE[o.raridade] || ''),
-      el('b', {}, it ? `${it.naipe} ${d.nome}` : d.nome),
-      el('small', {}, sub + (o.bonusLimpa ? ' · bônus de vitória limpa' : o.bonusPrimeiro ? ' · bônus de 1º lugar' : '') + (o.bonusElite ? ' · bônus da elite' : o.bonusSangue ? ' · Pacto de Sangue' : '')),
+    const selos = tipo === 'melhoria' ? selosDoCartao(o) : [];
+    const naipe = it ? it.naipe : d.naipe || '';
+    const vermelho = naipe === '♥' || naipe === '♦';
+    return el('button', { type: 'button', class: 'esc-oferta rar-' + o.raridade + (evolui ? ' esc-evolui' : ''), style: { '--i': i }, 'aria-pressed': 'false', 'data-id': o.id, on: { click: () => aoTocar(i) },
+      'aria-label': evolui ? `${d.nome}, evoluir do nível ${ROMANO[o.evoluir]} para ${ROMANO[o.nivel]}. ${muda}. Com ${ROMANO[o.nivel]}: ${texto}`
+        : melhoria ? `${d.nome}, ${o.evoluir ? '' : 'nova, '}nível ${ROMANO[o.nivel]}. ${texto}` : null },
+      el('span', { class: 'esc-oferta-topo' },
+        naipe ? el('span', { class: 'esc-oferta-naipe' + (vermelho ? ' vermelho' : '') + (naipe.length > 2 ? ' duo' : ''), 'aria-hidden': 'true' }, naipe) : null,
+        el('span', { class: 'esc-oferta-nome' },
+          el('span', { class: 'esc-rar' }, NOME_RARIDADE[o.raridade] || ''),
+          el('b', {}, d.nome)),
+        melhoria ? pontosNivel(o) : null),
+      linhaSub ? el('small', {}, linhaSub) : null,
+      selos.length ? el('span', { class: 'esc-selos' }, ...selos) : null,
       ...corpo);
   }
 
@@ -268,6 +318,7 @@
      Eduardo, 2026-12-02: antes o toque já escolhia, sem chance de rever). */
   /* Cálice (pedido do Eduardo): ao marcar uma opção, a linha embaixo diz qual sobe junto, e o
      cartão dela ganha o selo "Sobe junto"; depois de confirmar, um aviso curto diz o que subiu. */
+  const CHAVE_DETALHES = 'esc_oferta_detalhes';
   const nomeNivel = (id, n) => `${Mods.porId(id).nome} ${ROMANO[Math.min(3, n)]}`;
   function blocoOferta(box, titulo, intro, opcoes, tipo, oferta = null) {
     let marcada = null;
@@ -292,6 +343,8 @@
       const d = Mods.porId(opcoes[i].id);
       confirmar.disabled = false;
       confirmar.lastChild.textContent = `Confirmar: ${d.nome}`;
+      // a pílula dela na sua build acende (proposta 2): mostra o que sobe
+      pilulas.forEach(p => p.classList.toggle('esc-acende', p.getAttribute('data-id') === opcoes[i].id));
       if (linhaJunto) {
         const j = Escalada.juntoDoCalice(oferta, opcoes[i]);
         [...lista.children].forEach((c, k) => c.classList.toggle('esc-sobe-junto', !!j && opcoes[k] === j));
@@ -301,9 +354,30 @@
     };
     opcoes.forEach((x, i) => anexar(lista, cartaOferta(x, i, tipo, marcar)));
     const temBuild = Object.keys(run.build).length || run.reliquias.length;
-    anexar(box, el('h2', { class: 'esc-titulo' }, titulo), el('p', { class: 'esc-intro' }, intro), lista, linhaJunto,
+    const buildBox = temBuild ? listaBuild({ nota: false }) : null;
+    // as pílulas da build (percorre os filhos: vale também na bancada de testes, sem querySelectorAll)
+    const pilulas = [];
+    const juntar = (e) => [...(e.children || [])].forEach(f => { if (f && f.nodeType === 1) { if (f.getAttribute('data-id')) pilulas.push(f); juntar(f); } });
+    if (buildBox) juntar(buildBox);
+    // "Como funcionam": mostra ou esconde a explicação longa de todos os cartões (fica lembrado)
+    const temMais = !!lista.querySelector('.esc-mais');
+    const verMais = temMais ? botao('Como funcionam', () => {
+      const aberto = !lista.classList.contains('esc-abertas');
+      lista.classList.toggle('esc-abertas', aberto);
+      verMais.setAttribute('aria-expanded', String(aberto));
+      verMais.lastChild.textContent = aberto ? 'Esconder detalhes' : 'Como funcionam';
+      try { localStorage.setItem(CHAVE_DETALHES, aberto ? '1' : '0'); } catch (e) { /* só conveniência */ }
+    }, 'esc-ver-mais', 'i-book') : null;
+    if (verMais) {
+      let aberto = false;
+      try { aberto = localStorage.getItem(CHAVE_DETALHES) === '1'; } catch (e) { /* só conveniência */ }
+      lista.classList.toggle('esc-abertas', aberto);
+      verMais.setAttribute('aria-expanded', String(aberto));
+      verMais.lastChild.textContent = aberto ? 'Esconder detalhes' : 'Como funcionam';
+    }
+    anexar(box, el('h2', { class: 'esc-titulo' }, titulo), el('p', { class: 'esc-intro' }, intro), verMais, lista, linhaJunto,
       temBuild ? el('h3', { class: 'esc-sub' }, 'Suas melhorias ativas') : null,
-      temBuild ? listaBuild({ nota: false }) : null,
+      buildBox,
       el('div', { class: 'esc-oferta-rodape' },
         opcoes.length ? confirmar : null,
         botao('Pular', () => aplicar(null), 'btn btn-secondary w-full')));
