@@ -793,15 +793,16 @@ window.EscaladaMotor = (() => {
       return { S, eu, r, queimadas: (S.burnedCount || 0) - antes };
     };
     {
-      const a = xeque(1, [4, 4, 5, 6]); // monte de 5 com o K
-      ok(a.queimadas === 1 && !a.eu.hand.some(c => c.val === 5), 'Xeque I: monte de 5 → queima a menor carta (o 5)', a.eu.hand.map(c => c.val));
+      const a = xeque(1, [4, 4, 5, 6, 6]); // monte de 6 com o K
+      ok(a.queimadas === 1 && !a.eu.hand.some(c => c.val === 5), 'Xeque I: monte de 6 → queima a menor carta (o 5)', a.eu.hand.map(c => c.val));
       ok(a.r.events.some(e => e.type === 'efeito' && e.id === 'xeque'), 'Xeque: evento do efeito');
       ok(/Xeque: Eu queimou a menor carta/.test(a.S.bannerText), 'Xeque: aviso na mesa', a.S.bannerText);
-      ok(xeque(1, [4]).queimadas === 0, 'Xeque I: monte de 2 não dispara');
-      ok(xeque(2, [4]).queimadas === 1, 'Xeque II: qualquer monte → queima 1');
+      ok(xeque(1, [4, 4, 5, 6]).queimadas === 0, 'Xeque I: monte de 5 não dispara');
+      ok(xeque(2, [4]).queimadas === 0, 'Xeque II: monte de 2 não dispara');
+      ok(xeque(2, [4, 4]).queimadas === 1, 'Xeque II: monte de 3 → queima 1');
       ok(xeque(3, [4]).queimadas === 1, 'Xeque III: monte pequeno → queima 1');
       ok(xeque(3, [3, 3, 4, 4, 5, 5, 6]).queimadas === 2, 'Xeque III: monte de 8 → queima 2');
-      const b = xeque(2, [4], [13, 15, 15]); // depois do K compra 1; o Xeque queima essa, não um 2
+      const b = xeque(2, [4, 4], [13, 15, 15]); // depois do K compra 1; o Xeque queima essa, não um 2
       ok(b.eu.hand.length === 2 && b.eu.hand.every(c => c.val === 15), 'Xeque: guarda o 2 e queima a menor', b.eu.hand.map(c => c.val));
     }
     {
@@ -823,7 +824,7 @@ window.EscaladaMotor = (() => {
       ok(eu.closed.length === 1 && !eu.escaped, 'Xeque: não queima a última carta (escapar fica para uma jogada)');
       const S3 = mesa(comMods({ xeque: 2 }));
       const e3 = P(S3, 'eu');
-      S3.deck = []; e3.hand = cartas(13); e3.open = []; e3.closed = cartas(12, 3, 8); S3.discard = cartas(4);
+      S3.deck = []; e3.hand = cartas(13); e3.open = []; e3.closed = cartas(12, 3, 8); S3.discard = cartas(4, 4); // monte de 3 com o K (Xeque II)
       jogar(S3, 'eu', [e3.hand[0]]);
       P(S3, 'b1').hand = cartas(4);
       Core.apply(S3, 'b1', { type: 'PICKUP_PILE' });

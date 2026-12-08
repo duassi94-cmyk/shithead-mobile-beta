@@ -183,6 +183,7 @@ esta tabela, os comentários e que não sobrou `Mods.`/`.escalada` no motor, nas
 | `iaOpcoesRecolher` | IA | Escudo de Monte, Reflexo, Seguro, Escudo, Herança | `{}` |
 | `iaOpcoesJogada` | IA | Coroa Gelada | `{}` |
 | `iaEco` | IA | prefere cobrir o topo com o mesmo valor | `false` |
+| `iaCartasVistas` | IA | quantas cartas da mão de um adversário o bot vê por um poder (Interrogatório) | `0` |
 | `iaLimite7` | IA | Sete Afiado | `null` |
 
 Escolha do objeto: `ganchosDe(S)` pela mesa; `ganchosDaConfig(cfg)` na distribuição; `ganchosDoJogador(p)`

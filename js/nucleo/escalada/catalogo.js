@@ -119,7 +119,7 @@ const MELHORIAS = [
   m('sete_afiado', '♣', 1, 'Sete Afiado', ['Seu 7 exige 4 ou menos', '3 ou menos', '3 ou menos, e o 2 não vale sobre ele'], 'A2', { p7: true }),
   m('gelo_fino', '♣', 1, 'Gelo Fino', ['Seu 7 deixa o próximo ❄️ Gelado', 'Seus 7 e 8 gelam', 'Qualquer especial seu (2, 7, 10, Coringa) gela'], 'A2'),
   m('rasteira', '♣', 1, 'Rasteira', ['Se o próximo jogador recolhe o monte logo depois da sua jogada, perde a próxima vez', 'E fica 🎯 Marcado se o monte tinha 6 cartas ou mais', 'E fica 🎯 Marcado sempre'], 'A2'),
-  m('xeque', '♣', 1, 'Xeque', ['Se o próximo jogador recolhe um monte de 5 cartas ou mais logo depois da sua jogada, você queima sua menor carta', 'Qualquer monte', 'Qualquer monte, e queima 2 se o monte tinha 8 cartas ou mais'], 'C1'),
+  m('xeque', '♣', 1, 'Xeque', ['Se o próximo jogador recolhe um monte de 6 cartas ou mais logo depois da sua jogada, você queima sua menor carta', 'Monte de 3 cartas ou mais', 'Qualquer monte, e queima 2 se o monte tinha 8 cartas ou mais'], 'C1'),
   m('mao_do_ladrao', '♣', 2, 'Mão do Ladrão', ['1x por partida: troca uma carta da sua mão por uma carta aberta de um bot', '2x', '2x, ou troca às cegas com uma carta da mão do bot'], 'B1'),
   m('interrogatorio', '♣', 2, 'Interrogatório', ['Bots ❄️, ✂️ ou 🎯 mostram 1 carta da mão para você', '2 cartas', 'A mão inteira'], 'B1'),
   m('inverno', '♣', 3, 'Inverno', ['Todos os bots começam a partida ❄️ Gelados, e o 7 **de qualquer um** obedece ao seu Sete Afiado. *Precisa de Sete Afiado + Gelo Fino.*'], 'B1')

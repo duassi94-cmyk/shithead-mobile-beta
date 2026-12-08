@@ -65,6 +65,9 @@ const RASTEIRA = {
   }
 };
 
+// Monte mínimo para o Xeque disparar (I: 6, II: 3, III: qualquer). Pesquisa de balanceamento
+// (2026-12-08): com 5 / qualquer, o I e o II passavam da meta (+6,3 / +8,0); assim, +5,5 / +7,0.
+const MONTE_DO_XEQUE = [0, 6, 3, 0];
 const XEQUE = {
   id: 'xeque',
   momentos: {
@@ -72,7 +75,7 @@ const XEQUE = {
       if (!playAgain && prox && prox !== player && nivel(player, 'xeque')) state.xeque = { de: player.id, alvo: prox.id };
     },
     /* Quem recolheu logo depois da sua jogada → você queima a(s) menor(es) carta(s) (da mão;
-       sem mão, das abertas). I: só com 5 cartas ou mais no monte; III: 2 cartas com 8 ou mais.
+       sem mão, das abertas). I: só com 6 cartas ou mais no monte; II: 3 ou mais; III: qualquer, e 2 cartas com 8 ou mais.
        Nunca a última carta: escapar fica para uma jogada. */
     aoRecolher(state, player, count, E, marcas) {
       const r = marcas.xeque;
@@ -80,7 +83,7 @@ const XEQUE = {
       const de = state.players.find(p => p.id === r.de);
       const n = nivel(de, 'xeque');
       if (!n || de.escaped) return;
-      if (n === 1 && count < 5) return;
+      if (count < MONTE_DO_XEQUE[n]) return;
       const qtd = n === 3 && count >= 8 ? 2 : 1;
       const queimadas = [];
       for (let i = 0; i < qtd; i++) {

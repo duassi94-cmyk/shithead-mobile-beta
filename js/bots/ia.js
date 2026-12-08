@@ -74,9 +74,10 @@ const AIEngine = (() => {
 
   // Cartas do próximo jogador que a IA conhece legitimamente:
   // cartas abertas na mesa + cartas que ele recolheu do monte (marcadas como públicas).
-  function knownResponderCards(state, player) {
+  function knownResponderCards(state, player, bot = null) {
     if (player.hand.length > 0) {
-      const known = player.hand.filter(c => c.public);
+      const vistas = bot ? ganchosDe(state).iaCartasVistas(state, bot, player) : 0; // Interrogatório (modo Escalada)
+      const known = player.hand.filter((c, i) => c.public || i < vistas);
       return { cards: known, fullyKnown: known.length === player.hand.length };
     }
     if (player.open.length > 0) return { cards: player.open, fullyKnown: true };
@@ -97,7 +98,7 @@ const AIEngine = (() => {
     };
     const limite7 = ganchosDe(state).iaLimite7(bot, card); // Sete Afiado (modo Escalada)
     if (limite7 != null) fake.limite7 = limite7;
-    const { cards, fullyKnown } = knownResponderCards(state, next);
+    const { cards, fullyKnown } = knownResponderCards(state, next, bot);
     if (cards.some(c => RulesEngine.isCardPlayable(fake, c, next))) return true;
     return fullyKnown ? false : null;
   }
@@ -193,10 +194,10 @@ const AIEngine = (() => {
         if (deckEmpty) score -= (allOfRank.length - 1) * 2; // livrar-se de várias de uma vez
 
         const answer = canNextAnswer(state, sample, next, bot);
-        if (level === 3 || stalled) {
-          if (answer === false) score -= 30; // ele não tem resposta conhecida: obriga a recolher
-          if (sample.val === 7 && r.p7 && nextTotal <= 4) score -= 8;
-        }
+        // Quem vê a mão do próximo por um poder (Interrogatório) também usa a falta de resposta
+        const viu = level === 2 && ganchosDe(state).iaCartasVistas(state, bot, next) > 0;
+        if ((level === 3 || stalled || viu) && answer === false) score -= 30; // ele não tem resposta conhecida: obriga a recolher
+        if ((level === 3 || stalled) && sample.val === 7 && r.p7 && nextTotal <= 4) score -= 8;
 
         if (sample.isJoker && r.pjoker) {
           score = level >= 2 || stalled ? jokerScore(state, bot, botIdx, 1, fromHand) : 100;

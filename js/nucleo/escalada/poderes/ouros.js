@@ -77,7 +77,7 @@ const OLHO_MAGICO = {
 };
 
 /* ---- Andar 2 (Modo II em diante) ---- */
-// Carta que vale a pena guardar nas fechadas (a IA da Troca Ousada): 2, 10 e Coringa
+// Carta especial (a IA da Troca Ousada guarda primeiro nas fechadas): 2, 10 e Coringa
 const especial = (c, r) => (c.isJoker && r.pjoker) || (c.val === 15 && r.p2) || (c.val === 10 && r.p10);
 // A troca em si: a carta da mão vai para as fechadas (você sabe qual é: fica espiada) e a fechada vem para a mão
 function trocarFechada(p, h, f, E) {
@@ -110,12 +110,15 @@ const TROCA_OUSADA = {
         { titulo: BOTOES.trocaOusadaMao, opcoes: p.hand.slice().sort((a, b) => a.val - b.val).map(c => ({ txt: BOTOES.cartaDaMao(c), campos: { handId: c.id } })) },
         { titulo: BOTOES.trocaOusadaFechada, opcoes: p.closed.map((c, i) => ({ txt: BOTOES.fechadaN(c, i), campos: { closedId: c.id } })) }] }];
     },
-    // IA (o bot já nasce pronto): guarda nas fechadas os especiais que sobraram na mão (2, 10, Coringa)
+    /* IA (o bot já nasce pronto): guarda nas fechadas a melhor carta da mão (2, 10, Coringa,
+       ou Dama para cima). Antes só guardava os especiais, que a troca do bot já pôs nas abertas, e
+       a Troca Ousada media 0; assim mede +0 a +0,5 (pesquisa de balanceamento, 2026-12-08). */
     iaPreparacao(state, bot) {
+      const forca = (c) => (especial(c, state.rules) ? 100 : c.isJoker ? 0 : c.val);
       while (podeUsar(bot, 'troca_ousada')) {
-        const h = bot.hand.findIndex(x => especial(x, state.rules));
+        const h = bot.hand.reduce((m, c, i) => (m === -1 || forca(c) > forca(bot.hand[m]) ? i : m), -1);
         const f = bot.closed.findIndex(x => !x.espiada);
-        if (h === -1 || f === -1) break;
+        if (h === -1 || f === -1 || forca(bot.hand[h]) < 12) break;
         trocarFechada(bot, h, f, null);
       }
     }

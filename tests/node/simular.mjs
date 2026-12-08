@@ -10,6 +10,7 @@
 //   SIM_ETIQUETA="construtor=portas"  o que esta simulação testa (sem etiqueta: "base")
 //   SIM_COLETAR=0                     não grava nada (só o resumo)
 //   SIM_DADOS=<pasta>                 outra pasta no lugar de docs/simulacao
+//   SIM_BUILD=folego_longo:2,eco:1    a run já começa com essas melhorias (medir pela run)
 import { fork } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -24,9 +25,10 @@ const Sim = await import(resolve(RAIZ, 'tests/simulador.js'));
 
 const MODO = process.env.SIM_MODO || 'trilha', CONSTRUTOR = process.env.SIM_CONSTRUTOR || 'regra';
 const COLETAR = process.env.SIM_COLETAR !== '0';
+const BUILD = process.env.SIM_BUILD ? Object.fromEntries(process.env.SIM_BUILD.split(',').map(x => { const [id, n] = x.split(':'); return [id, Number(n || 1)]; })) : null;
 if (process.env.SIM_TRABALHO) { // processo filho: joga as runs k ≡ w (mod NP)
   const w = Number(process.env.SIM_TRABALHO);
-  process.send(Sim.simularRuns({ runs: NR, limite: CAP, quais: (k) => k % NP === w, modo: MODO, construtor: CONSTRUTOR, coletar: COLETAR }));
+  process.send(Sim.simularRuns({ runs: NR, limite: CAP, quais: (k) => k % NP === w, modo: MODO, construtor: CONSTRUTOR, coletar: COLETAR, buildInicial: BUILD }));
 } else { // processo principal: reparte e junta
   const eu = fileURLToPath(import.meta.url);
   const partes = await Promise.all(Array.from({ length: NP }, (_, w) => new Promise((ok, erro) => {

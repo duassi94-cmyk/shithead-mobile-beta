@@ -180,6 +180,8 @@ const ESCALADA = {
   iaOpcoesJogada: efeitos.iaOpcoesJogada,
   // A jogada cobre o topo com o mesmo valor e dá a vez extra do Eco? (a IA prefere); neutro: false
   iaEco: efeitos.iaEco,
+  // Quantas cartas da mão de alvo o bot enxerga por um poder (Interrogatório; as primeiras da mão); neutro: 0
+  iaCartasVistas: efeitos.cartasMostradas,
   // Limite do 7 que este bot imporia (Sete Afiado), ou null; neutro: null
   iaLimite7: efeitos.iaLimite7
 };
@@ -228,6 +230,7 @@ const NEUTRO = {
   iaOpcoesRecolher: () => ({}),
   iaOpcoesJogada: () => ({}),
   iaEco: () => false,
+  iaCartasVistas: () => 0,
   iaLimite7: () => null
 };
 

@@ -14,6 +14,7 @@ import { Core } from '../js/nucleo/motor.js';
 import { AIEngine } from '../js/bots/ia.js';
 import { Mods } from '../js/nucleo/modificadores.js';
 import { Escalada } from '../js/nucleo/escalada/run.js';
+import { aplicarBonusDeVida } from '../js/nucleo/escalada/run/build.js';
 
 // Regras "Da casa" (as mesmas dos testes clássicos e do estilo pronto do jogo)
 const CASA = Object.freeze({ decks: 1, jokers: 1, p2: true, draw2: 1, p7: true, p10: true, after10: 'next', pjoker: true,
@@ -180,7 +181,7 @@ const sementeDaRun = (k) => { let h = (k * 2654435761) >>> 0; return Array.from(
    coletar: guarda um registro por partida em res.registros (origem: campos a mais do registro,
    por exemplo a etiqueta e o commit).
    Devolve os números crus (juntar() soma partes; resumir() faz as porcentagens). */
-function simularRuns({ runs = 64, limite = 30, persona = 'medium', escolha = 'valor', regras = CASA, quais = () => true, maxAcoes = 4000, modo = 'trilha', construtor = 'regra', semear = true, coletar = false, origem = {} } = {}) {
+function simularRuns({ runs = 64, limite = 30, persona = 'medium', escolha = 'valor', regras = CASA, quais = () => true, maxAcoes = 4000, modo = 'trilha', construtor = 'regra', semear = true, coletar = false, origem = {}, buildInicial = null } = {}) {
   const escolher = ESCOLHAS[escolha];
   const portasPelaRegra = construtor === 'regra' || construtor === 'portas';
   const truquesPelaRegra = construtor === 'regra' || construtor === 'truques';
@@ -193,6 +194,9 @@ function simularRuns({ runs = 64, limite = 30, persona = 'medium', escolha = 'va
     let r = Escalada.MODOS[modo].implementado
       ? Escalada.novaRun({ modo, estilo: 'casa', regras, semente: sementeDaRun(k + 1001) })
       : { ...Escalada.novaRun({ estilo: 'casa', regras, semente: sementeDaRun(k + 1001) }), modo };
+    // buildInicial { id: nível }: a run já começa com essas melhorias (medir pela run o que age
+    // fora da partida, como o Fôlego Longo; as mesmas sementes, então compare com a run sem ela)
+    if (buildInicial) r = aplicarBonusDeVida({ ...r, build: { ...r.build, ...buildInicial } });
     while (!r.fim && r.partida <= limite) {
       const m = Escalada.montarPartida(r, { euComoBot: true, personaEu: persona });
       const p = jogarSoBots(m, maxAcoes, truquesPelaRegra ? usarTruquesBot('eu') : null, coletar);

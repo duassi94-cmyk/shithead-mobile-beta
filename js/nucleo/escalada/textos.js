@@ -64,7 +64,7 @@ const AJUDA = {
   },
   xeque: {
     explica: 'Premia a carta que o próximo não consegue responder: quando ele recolhe, você se livra de uma carta. O 2, o 10 e o Coringa são guardados, e a sua última carta nunca é queimada.',
-    niveis: ['Se o próximo jogador recolher um monte de 5 cartas ou mais logo depois da sua jogada, você queima a sua menor carta.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, você queima a sua menor carta.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, você queima a sua menor carta, ou as 2 menores se o monte tinha 8 cartas ou mais.']
+    niveis: ['Se o próximo jogador recolher um monte de 6 cartas ou mais logo depois da sua jogada, você queima a sua menor carta.', 'Se o próximo jogador recolher um monte de 3 cartas ou mais logo depois da sua jogada, você queima a sua menor carta.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, você queima a sua menor carta, ou as 2 menores se o monte tinha 8 cartas ou mais.']
   },
   revide: {
     explica: 'Depois de recolher, você não espera a volta: joga logo em seguida, com o monte vazio, e pode se livrar do que acabou de pegar.',
@@ -147,7 +147,7 @@ const MUDA = {
   sete_afiado: { 12: 'O próximo só pode jogar 3 ou menos (antes, 4)', 23: 'E o 2 não vale sobre o seu 7', 13: 'O próximo só pode jogar 3 ou menos (antes, 4), e o 2 não vale sobre o seu 7' },
   gelo_fino: { 12: 'Seu 8 também gela', 23: 'Também gelam o 2, o 10 e o Coringa', 13: 'Também gelam o 8, o 2, o 10 e o Coringa' },
   rasteira: { 12: 'E fica Marcado se o monte tinha 6 cartas ou mais', 23: 'Fica Marcado sempre', 13: 'E fica Marcado sempre' },
-  xeque: { 12: 'Vale com qualquer monte (antes, só com 5 ou mais)', 23: 'Queima 2 cartas se o monte tinha 8 ou mais', 13: 'Vale com qualquer monte, e queima 2 se tinha 8 ou mais' },
+  xeque: { 12: 'Vale com monte de 3 ou mais (antes, só com 6 ou mais)', 23: 'Vale com qualquer monte, e queima 2 cartas se o monte tinha 8 ou mais', 13: 'Vale com qualquer monte, e queima 2 se tinha 8 ou mais' },
   mao_enxuta: { 12: '+1 uso: 2 vezes por partida', 23: '+1 uso: 3 vezes por partida', 13: '+2 usos: 3 vezes por partida' },
   cinzas: { 12: 'Queima carta de valor até 8 (antes, 5)', 23: 'Queima a mais baixa, de qualquer valor', 13: 'Queima a mais baixa, de qualquer valor' },
   troco: { 12: '+1 uso: 2 vezes por partida', 23: '+1 uso (3 por partida), e entrega 2 cartas', 13: '+2 usos (3 por partida), e entrega 2 cartas' },
