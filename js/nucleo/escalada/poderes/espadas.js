@@ -5,7 +5,7 @@
    Cada poder: { id, momentos } (os momentos estão em registro.js). Dados e textos no
    catálogo (../catalogo.js, ../textos.js). Onde mexer: o que um poder de Espadas faz. */
 import { aplicarEstado, tamanhoMao } from '../estados.js';
-import { efeito, nivel, podeUsar, usar, vizinho, queimarDaMao, perguntaDeUso } from '../jogador.js';
+import { efeito, nivel, podeUsar, usar, vizinho, queimarDaMao, perguntaDeUso, variante, usoExp } from '../jogador.js';
 import { BOTOES } from '../textos.js';
 
 const NOVE_ARDENTE = {
@@ -69,6 +69,13 @@ const PONTA_DE_FACA = {
 };
 
 /* ---- Andar 2 (Modo II em diante) ---- */
+// EXPERIMENTO (Mão Enxuta M4/M6): a exigência acaba na vez do alvo
+function tirarAlvo(state, player) {
+  const x = state.exigencia;
+  if (!x) return;
+  x.alvos = x.alvos.filter(id => id !== player.id);
+  if (!x.alvos.length) delete state.exigencia;
+}
 const MAO_ENXUTA = {
   id: 'mao_enxuta',
   momentos: {
@@ -80,12 +87,61 @@ const MAO_ENXUTA = {
       if (sample.val === 10 && state.rules.p10) return null;
       if (!podeUsar(player, 'mao_enxuta')) return null;
       if (ctx.guardar && ctx.guardar.includes('mao_enxuta')) return null; // a pessoa guardou o uso
+      if (variante('mao_enxuta')) { state.maoEsvaziou = player.id; return null; } // EXPERIMENTO: age em aposJogada
       const prox = state.players[vizinho(state, state.players.indexOf(player), 1)];
       if (!prox || prox === player || !aplicarEstado(state, prox, 'gelado', { vezes: 1, por: player.id }, E)) return null;
       if (nivel(player, 'mao_enxuta') < 3) usar(player, 'mao_enxuta');
       efeito(E, player, 'mao_enxuta', { alvos: [prox.id] });
       return null;
     },
+    /* EXPERIMENTO (3ª rodada, sem Gelado; variante()): a jogada que esvaziou a mão
+       M2: o monte vai para a mão do próximo (I 1x, II 2x, III 3x por partida);
+       M4: o próximo precisa jogar figura (J, Q, K, A) ou especial, senão recolhe (III: os dois próximos);
+       M6: o próximo joga uma carta sorteada da mão; se não servir, recolhe (III: os dois próximos). */
+    aposJogada(state, player, sample, burned, playAgain, E, prox) {
+      if (state.maoEsvaziou !== player.id) return;
+      delete state.maoEsvaziou;
+      const v = variante('mao_enxuta');
+      const n = nivel(player, 'mao_enxuta');
+      if (!v || !prox || prox === player || prox.escaped) return;
+      if (v === 'M2') {
+        if (burned || !state.discard.length || !usoExp(player, 'mao_enxuta', n)) return;
+        state.discard.forEach(c => { c.public = true; });
+        prox.hand.push(...state.discard);
+        state.discard = [];
+        state.discardPlayGroups = [];
+        state.constraint7 = false;
+        state.freePlayAfterJoker = false;
+        state.lastPickupBy = prox.id;
+        efeito(E, player, 'mao_enxuta', { alvos: [prox.id] });
+        return;
+      }
+      if (n < 3) usar(player, 'mao_enxuta');
+      const alvos = [prox];
+      if (n === 3) {
+        const seg = state.players[vizinho(state, state.players.indexOf(prox), 1)];
+        if (seg && seg !== player && seg !== prox) alvos.push(seg);
+      }
+      const cartas = {};
+      if (v === 'M6') alvos.forEach(a => { if (a.hand.length) cartas[a.id] = a.hand[Math.floor(Math.random() * a.hand.length)].id; });
+      state.exigencia = { tipo: v, alvos: alvos.map(a => a.id), cartas };
+      efeito(E, player, 'mao_enxuta', { alvos: alvos.map(a => a.id) });
+    },
+    cartaBloqueada(state, card, player) {
+      const x = state.exigencia;
+      if (!x || !x.alvos.includes(player.id)) return false;
+      const r = state.rules;
+      if (x.tipo === 'M4') {
+        if (!state.discard.length) return false;
+        if (card.val >= 11 || (card.isJoker && r.pjoker) || (card.val === 10 && r.p10) || (card.val === 15 && r.p2)) return false;
+        return 'Mão Enxuta: jogue uma figura (J, Q, K, A) ou uma especial.';
+      }
+      const sorteada = player.hand.find(c => c.id === x.cartas[player.id]);
+      if (!sorteada || card.val === sorteada.val || !player.hand.includes(card)) return false; // iguais à sorteada vão juntas
+      return 'Mão Enxuta: nesta vez, só a carta sorteada.';
+    },
+    aoFimDaVez(state, player) { tirarAlvo(state, player); },
+    aoRecolher(state, player) { tirarAlvo(state, player); },
     // Tela: a jogada que esvazia a mão, com a Mão Enxuta ainda limitada, pergunta se usa ou guarda
     perguntasNaJogada(state, player, cartas, daMao) {
       if (!state.escalada || !daMao || !cartas.length || cartas.length !== player.hand.length || cartas[0].isJoker) return [];

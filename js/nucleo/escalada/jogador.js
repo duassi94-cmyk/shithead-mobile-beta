@@ -116,4 +116,16 @@ const perguntaDeUso = (player, id) => {
   return { id, titulo: BOTOES.perguntaUso(nome), usar: BOTOES.usarPoder(nome, restantes(player, id)), guardar: BOTOES.guardarPoder };
 };
 
-export { perguntaDeUso, nivel, usos, restantes, podeUsar, usar, efeito, vizinho, tirarMenorCarta, queimarDaMao, quemJogouOTopo, valorBaixo, ganhaUsoExtra };
+/* EXPERIMENTO (redesenho do T, 3ª rodada; sai do código quando a variante for escolhida):
+   a variante de um poder que o simulador pediu (globalThis.EXPERIMENTO_T = { avalanche: 'A4' }).
+   Fora do simulador é sempre null, e o poder segue a versão da 2ª rodada. */
+const variante = (id) => (globalThis.EXPERIMENTO_T && globalThis.EXPERIMENTO_T[id]) || null;
+// Usos de uma variante do experimento (contador separado do usedOnce)
+function usoExp(player, id, limite) {
+  const u = player.usosExp || (player.usosExp = {});
+  if ((u[id] || 0) >= limite) return false;
+  u[id] = (u[id] || 0) + 1;
+  return true;
+}
+
+export { variante, usoExp, perguntaDeUso, nivel, usos, restantes, podeUsar, usar, efeito, vizinho, tirarMenorCarta, queimarDaMao, quemJogouOTopo, valorBaixo, ganhaUsoExtra };

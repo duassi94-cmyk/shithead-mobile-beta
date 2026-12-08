@@ -4,6 +4,7 @@
 // bots). As condições são repartidas entre processos.
 //   SIM_MODO=encosta     as melhorias da Encosta (inclui o andar 2); padrão: trilha
 //   SIM_IDS=eco,xeque    só essas melhorias
+//   SIM_VARIANTES=avalanche@A4,...  SIM_NIVEIS=1,3: experimento do redesenho do T (chave EXPERIMENTO_T)
 //   SIM_ETIQUETA, SIM_COLETAR=0, SIM_DADOS: como em simular.mjs (coleta de dados)
 // Saída: a tabela (delta em pontos percentuais, com a margem pareada) e, com a coleta, os
 // registros em docs/simulacao/dados/, a tabela em docs/simulacao/balanco/ e a linha no registro.md.
@@ -20,10 +21,12 @@ await carregarNucleo();
 const Sim = await import(resolve(RAIZ, 'tests/simulador.js'));
 const MODO = process.env.SIM_MODO || 'trilha';
 const IDS = process.env.SIM_IDS ? process.env.SIM_IDS.split(',') : null;
+const VARIANTES = process.env.SIM_VARIANTES ? process.env.SIM_VARIANTES.split(',') : null; // experimento: avalanche@A4,...
+const NIVEIS = process.env.SIM_NIVEIS ? process.env.SIM_NIVEIS.split(',').map(Number) : [1, 2, 3];
 const COLETAR = process.env.SIM_COLETAR !== '0';
-const conds = Sim.condicoesDoBalanco({ modo: MODO, ids: IDS });
+const conds = Sim.condicoesDoBalanco({ modo: MODO, ids: IDS, variantes: VARIANTES, niveis: NIVEIS });
 const NP = Math.max(1, Math.min(conds.length, NPpedido || availableParallelism()));
-const opcoes = { n: N, partida: PARTIDA, modo: MODO, ids: IDS, coletar: COLETAR };
+const opcoes = { n: N, partida: PARTIDA, modo: MODO, ids: IDS, coletar: COLETAR, variantes: VARIANTES, niveis: NIVEIS };
 
 if (process.env.SIM_TRABALHO) { // processo filho: as condições i ≡ w (mod NP)
   const w = Number(process.env.SIM_TRABALHO);

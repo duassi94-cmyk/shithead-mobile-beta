@@ -245,9 +245,14 @@ function resumir(res, limite = 30) {
    modo: as melhorias que o modo sorteia (a Encosta inclui o andar 2). Sem Apostador nem truques,
    para isolar a melhoria. quais(i): quais condições jogar (o Node reparte entre processos).
    coletar: um registro por partida em registros (veja a coleta, acima). */
-function condicoesDoBalanco({ familia = 'melhoria', ids = null, regras = CASA, modo = 'trilha' } = {}) {
+function condicoesDoBalanco({ familia = 'melhoria', ids = null, regras = CASA, modo = 'trilha', variantes = null, niveis = [1, 2, 3] } = {}) {
   const andares = Escalada.MODOS[modo].andares;
   const conds = [{ id: 'base', build: {}, rel: [] }];
+  // EXPERIMENTO (redesenho do T): variantes = ['avalanche@A4', ...] → condição 'avalanche@A4:1' com a chave EXPERIMENTO_T
+  if (variantes) {
+    variantes.forEach(v => { const [id, va] = v.split('@'); niveis.forEach(L => conds.push({ id: v + ':' + L, build: { [id]: L }, rel: [], exp: { [id]: va } })); });
+    return conds;
+  }
   Mods.REGISTRO.filter(x => x.familia === familia && (familia !== 'melhoria' || andares.includes(x.andar))
     && Mods.compativel(x, regras) && (!ids || ids.includes(x.id))).forEach(x => {
     if (familia === 'melhoria') [1, 2, 3].forEach(L => conds.push({ id: x.id + ':' + L, build: { [x.id]: L }, rel: [] }));
@@ -255,12 +260,13 @@ function condicoesDoBalanco({ familia = 'melhoria', ids = null, regras = CASA, m
   });
   return conds;
 }
-function balanco({ partida = 7, persona = 'medium', n = 200, familia = 'melhoria', ids = null, regras = CASA, modo = 'trilha', semear = true, quais = () => true, coletar = false, origem = {} } = {}) {
-  const conds = condicoesDoBalanco({ familia, ids, regras, modo });
+function balanco({ partida = 7, persona = 'medium', n = 200, familia = 'melhoria', ids = null, regras = CASA, modo = 'trilha', semear = true, quais = () => true, coletar = false, origem = {}, variantes = null, niveis = [1, 2, 3] } = {}) {
+  const conds = condicoesDoBalanco({ familia, ids, regras, modo, variantes, niveis });
   const random = Math.random;
   const registros = [];
   const linhas = conds.map((c, i) => {
     if (!quais(i)) return null;
+    globalThis.EXPERIMENTO_T = c.exp || null;
     let n2 = 0, venceu = 0, primeiro = 0, cada = ''; // cada: o resultado da partida k (1 venceu, 0 perdeu, - erro)
     for (let k = 0; k < n; k++) {
       if (semear) Math.random = sorteioComSemente(sementeDoSorteio(k + 9001));
@@ -278,6 +284,7 @@ function balanco({ partida = 7, persona = 'medium', n = 200, familia = 'melhoria
     return { id: c.id, n: n2, venceu: +(100 * venceu / n2).toFixed(1), primeiro: +(100 * primeiro / n2).toFixed(1), cada };
   });
   Math.random = random;
+  globalThis.EXPERIMENTO_T = null;
   const feitas = linhas.filter(Boolean);
   const base = feitas.find(l => l.id === 'base');
   if (base) feitas.forEach(l => { l.delta = +(l.venceu - base.venceu).toFixed(1); });

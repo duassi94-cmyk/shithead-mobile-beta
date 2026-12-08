@@ -5,7 +5,7 @@
    Cada poder: { id, momentos } (os momentos estão em registro.js). Onde mexer: o que um
    poder de Paus faz. */
 import { aplicarEstado, temEstado } from '../estados.js';
-import { efeito, nivel, podeUsar, usar, tirarMenorCarta } from '../jogador.js';
+import { efeito, nivel, podeUsar, usar, tirarMenorCarta, variante } from '../jogador.js';
 import { BOTOES } from '../textos.js';
 
 // Sete Afiado: o seu 7 exige 4, 3 ou 3 ou menos, e no III o 2 não vale sobre ele (balanço B4, 2026-12-08: com 5/4/3 rendia pouco)
@@ -57,6 +57,13 @@ const RASTEIRA = {
       const de = state.players.find(p => p.id === r.de);
       const n = nivel(de, 'rasteira');
       if (!n) return;
+      // EXPERIMENTO (3ª rodada, R4): em vez de Gelado, perde a próxima vez (III: e fica Marcado)
+      if (variante('rasteira') === 'R4') {
+        state.pularVez = player.id;
+        if (n === 3) aplicarEstado(state, player, 'marcado', { por: de.id }, E);
+        efeito(E, de, 'rasteira', { alvos: [player.id] });
+        return;
+      }
       aplicarEstado(state, player, 'gelado', { vezes: (n === 1 ? 1 : 2) + 1, por: de.id }, E);
       if (n === 3) aplicarEstado(state, player, 'marcado', { por: de.id }, E);
       efeito(E, de, 'rasteira', { alvos: [player.id] });
