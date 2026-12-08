@@ -102,6 +102,24 @@ window.EscaladaPortas = (() => {
     ok(c3.build.nove_ardente === 2 && c3.build.eco === 3, 'Mesa do Cálice: escolhendo a mais baixa, a outra sobe junto', c3.build);
     const c4 = Escalada.escolherMelhoria(c, null);
     ok(c4.build.nove_ardente === 1 && c4.build.eco === 2, 'Mesa do Cálice: pular não sobe nada', c4.build);
+    /* Relato de 2026-12-08: as mesas são sorteadas antes de escolher a recompensa anterior, que
+       pode levar ao III a última melhoria que subiria. O Cálice sem nada para subir dá 1 nova. */
+    const noIII = { nove_ardente: 3, eco: 3, revide: 3 };
+    const sit = Escalada.situacaoDaPorta(runEncosta({ partida: 6, build: noIII }), { tipo: 'calice' });
+    ok(sit.sobem && sit.sobem.length === 0, 'Mesa do Cálice: a tela sabe que nada sobe (para avisar)', sit);
+    ok(Escalada.situacaoDaPorta(runEncosta({ partida: 6, build: { ...noIII, eco: 2 } }), { tipo: 'calice' }).sobem.join() === 'eco', 'Mesa do Cálice: a tela sabe que só uma sobe');
+    const cn = venceu(runEncosta({ partida: 6, build: noIII, porta: { tipo: 'calice' } }));
+    ok(cn.oferta.tipo === 'calice' && cn.oferta.novas && cn.oferta.opcoes.length > 1 && cn.oferta.opcoes.every(o => !noIII[o.id]), 'Mesa do Cálice com tudo no III: oferece outras melhorias', cn.oferta);
+    const cn2 = Escalada.escolherMelhoria(cn, 0);
+    const jn = Escalada.juntoDoCalice(cn.oferta, cn.oferta.opcoes[0]);
+    ok(jn && Object.keys(cn2.build).length === 5 && cn2.build[jn.id] === jn.nivel && cn2.historico[cn2.historico.length - 1].junto.id === jn.id,
+      'Mesa do Cálice com tudo no III: a escolhida e, junto, a de nível mais baixo entre as outras (regra do Cálice)', cn2.build);
+    // Mesa de um naipe já todo no III: a oferta vira a de qualquer naipe
+    const espadas = {};
+    Mods.REGISTRO.filter(x => x.familia === 'melhoria' && x.naipe === '♠').forEach(x => { espadas[x.id] = 3; });
+    ok(Escalada.situacaoDaPorta(runEncosta({ partida: 6, build: espadas }), { tipo: 'naipe', naipe: '♠' }).esgotado, 'Mesa de um naipe todo no III: a tela sabe (para avisar)');
+    const ne = venceu(runEncosta({ partida: 6, build: espadas, porta: { tipo: 'naipe', naipe: '♠' } }));
+    ok(ne.oferta.semDoNaipe === '♠' && ne.oferta.opcoes.length > 0, 'Mesa de um naipe todo no III: oferece melhoria de qualquer naipe', ne.oferta);
     // Fôlego: recupera 1 vida, sem oferta
     const f = venceu(runEncosta({ partida: 6, vidas: 1, porta: { tipo: 'folego' } }));
     ok(f.vidas === 2 && !f.oferta && f.historico[f.historico.length - 1].mesaDoFolego, 'Mesa do Fôlego: recupera 1 vida, sem oferta');

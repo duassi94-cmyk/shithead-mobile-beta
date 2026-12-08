@@ -128,6 +128,7 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `passar-depois-do-2` | Sempre há escolha: na mesa comum, depois do 2 o botão vira "Passar a vez", e passar entrega a vez |
 | `pergunta-nove` | Sempre há escolha: o 9 com o Nove Ardente I pergunta "usar ou guardar"; guardar joga sem queimar e sem gastar o uso |
 | `portas` | B2: a escolha da próxima mesa na Encosta (3 antes do boss: naipe, Cálice e Elite); tocar marca, "Ir para" confirma e a tela da run mostra a mesa escolhida |
+| `portas-calice-iii` | Encosta: todas as melhorias no III. A Mesa do Cálice avisa que oferece outras melhorias (a de baixo entra junto); a sua build aparece embaixo das mesas |
 | `mesa-boss-intencao` | B3: partida de boss da Encosta (Rainha do Gelo) com a contagem da intenção no assento dele |
 | `oferta-pacto` | B3: relíquias depois do boss com um Pacto (borda de brasa, o ganho e o preço) |
 | `mesa-truques` | B3: truques como botões no começo da faixa dos seus efeitos (fora do menu ⋯): o Fósforo queima o monte e a vez continua; a Lixa pergunta qual carta |

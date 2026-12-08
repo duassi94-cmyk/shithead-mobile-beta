@@ -28,7 +28,7 @@ import { MODOS, ORDEM_MODOS, SISTEMAS, faltando, perfilJogavel } from './run/mod
 import { VERSAO, VIDAS, subSemente, rngDe, ehBoss, ciclo, PODER_LIVRE, poder, pressao, clonar } from './run/base.js';
 import { BOSS_ORDEM, COPIA_DESDE, bossesCompativeis, primeirosBosses, bossDaPartida, curva, montarInimigos } from './run/inimigos.js';
 import { TABELA_RARIDADE, elegiveis, sortearOferta, ofertaCalice, juntoDoCalice, escolherMelhoria } from './run/ofertas.js';
-import { sortearPortas, escolherPorta } from './run/portas.js';
+import { sortearPortas, situacaoDaPorta, escolherPorta } from './run/portas.js';
 import { ganharTruque, gastarTruques } from './run/truques.js';
 import { melhoriasIniciais, apostadoresLiberados, aplicarApostador } from './run/apostadores.js';
 import { sortearReliquias, escolherReliquia } from './run/pos-boss.js';
@@ -87,7 +87,13 @@ function regrasDaPartida(run, N = run.partida) {
 function recompensa(r, porta, bonus) {
   if (porta && porta.tipo === 'folego') { r.vidas = Math.min(r.vidasMax, r.vidas + 1); return { mesaDoFolego: true }; }
   if (porta && porta.tipo === 'calice') r.oferta = ofertaCalice(r, bonus);
-  else r.oferta = sortearOferta(r, { ...bonus, naipe: porta && porta.tipo === 'naipe' ? porta.naipe : null, mais: (porta && porta.tipo === 'elite' ? 1 : 0) + raridadeAMais(r), tipo: porta && porta.tipo === 'elite' ? 'elite' : null });
+  else {
+    const naipe = porta && porta.tipo === 'naipe' ? porta.naipe : null;
+    const como = { ...bonus, mais: (porta && porta.tipo === 'elite' ? 1 : 0) + raridadeAMais(r), tipo: porta && porta.tipo === 'elite' ? 'elite' : null };
+    r.oferta = sortearOferta(r, { ...como, naipe });
+    // A mesa de um naipe já todo no III (a recompensa anterior levou a última): qualquer naipe
+    if (naipe && !r.oferta.opcoes.length) r.oferta = { ...sortearOferta(r, como), semDoNaipe: naipe };
+  }
   return {};
 }
 
@@ -168,7 +174,7 @@ const Escalada = {
   VERSAO, VIDAS, MODOS, ORDEM_MODOS, SISTEMAS, faltando, BOSS_ORDEM, TABELA_RARIDADE, COPIA_DESDE, PODER_LIVRE, poder, pressao,
   subSemente, ehBoss, ciclo, curva, bossDaPartida, bossesCompativeis, primeirosBosses,
   novaRun, montarPartida, modsDaPartida, regrasDaPartida, resultado, sortearOferta, ofertaCalice, juntoDoCalice, escolherMelhoria, sortearReliquias, escolherReliquia,
-  sortearPortas, escolherPorta, melhoriasIniciais, apostadoresLiberados, aplicarApostador,
+  sortearPortas, situacaoDaPorta, escolherPorta, melhoriasIniciais, apostadoresLiberados, aplicarApostador,
   elegiveis, metaVazia, registrarFim, modosLiberados, chaveRun, CHAVE_META, validarRun
 };
 

@@ -487,6 +487,27 @@ self.Cenas = (() => {
       ['toque', '.esc-porta'],
       ['estado', () => { $$('.esc-porta')[2].click(); $('.esc-confirmar').click(); return !!$('.esc-porta-escolhida.porta-elite') && !!$('.esc-comecar'); }, 'escolher a Elite não mostrou a mesa escolhida e o botão de jogar']]);
 
+  // Relato de 2026-12-08: Cálice com todas as melhorias no III. A mesa avisa que oferece outras
+  // melhorias (regra do Cálice: mais uma entra junto), e a sua build aparece embaixo das mesas
+  cena('portas-calice-iii', 'Escalada (Encosta): todas as melhorias no III. A Mesa do Cálice avisa que oferece outras melhorias (a de baixo entra junto); a sua build aparece embaixo das mesas',
+    () => {
+      limpar();
+      gravarRun({ modo: 'encosta', partida: 7, build: { nove_ardente: 3, eco: 3 },
+        portas: { partida: 7, opcoes: [{ tipo: 'naipe', naipe: '♦' }, { tipo: 'calice' }] } });
+      showView('run'); EscaladaTela.render('run');
+    },
+    [['visivel', '.esc-porta.porta-aviso'], ['visivel', '.esc-portas-build .esc-item'],
+      ['estado', () => /outras melhorias/.test(textoDe($('.esc-porta.porta-calice'))), 'a Mesa do Cálice não avisou que oferece outras melhorias'],
+      ['estado', () => $$('.esc-portas-build .esc-item').some(x => /Eco/.test(textoDe(x))), 'a build não aparece na escolha da mesa'],
+      ['estado', () => {
+        const r = gravarRun({ modo: 'encosta', partida: 7, build: { nove_ardente: 3, eco: 3 } });
+        gravarRun({ modo: 'encosta', partida: 7, build: r.build, oferta: Escalada.ofertaCalice(r) });
+        EscaladaTela.render('run');
+        if (!$$('.esc-intro').some(x => /outras/.test(textoDe(x))) || $$('.esc-oferta').length < 2) return false;
+        $('.esc-oferta').click();
+        return $$('.esc-junto').some(x => /^Entra junto: /.test(textoDe(x)));
+      }, 'a oferta do Cálice com tudo no III não ofereceu outras melhorias, ou não disse qual entra junto']]);
+
   cena('mesa-boss-intencao', 'Escalada (B3): partida de boss na Encosta (Rainha do Gelo): a contagem da intenção no assento dele',
     () => { mesaEscalada({ modo: 'encosta', partida: 10 }); suaVez(); },
     [['visivel', '.seat .estado-intencao'],

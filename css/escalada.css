@@ -107,7 +107,11 @@
   content: 'Sobe junto'; position: absolute; top: 8px; right: 10px; padding: 2px 8px; border-radius: 999px;
   font: 800 11px/18px system-ui, sans-serif; letter-spacing: 0.04em; color: #1a120a; background: var(--esc-ouro);
 }
+.esc-ofertas.esc-novas .esc-oferta.esc-sobe-junto::after { content: 'Entra junto'; }
 .esc-junto { margin: 10px 2px 0; font-weight: 700; color: var(--esc-ouro); }
+/* Porta que não dá o de sempre (o Cálice sem melhoria para subir...): o texto em ouro */
+.esc-porta.porta-aviso .esc-porta-corpo > span, .esc-porta-escolhida.porta-aviso .esc-porta-corpo > span:last-child { color: var(--esc-ouro); }
+.esc-portas-build { margin-top: 14px; }
 /* Confirmar e Pular ficam presos embaixo enquanto a lista rola */
 .esc-oferta-rodape {
   position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 4px;

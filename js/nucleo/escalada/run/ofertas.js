@@ -155,9 +155,18 @@ function sortearOferta(run, { primeiro = false, limpa = false, naipe = null, mai
 
 /* A oferta do Cálice: até 3 melhorias suas abaixo do III, sorteadas, cada uma "Evoluir L → L+1"
    (com os mesmos bônus de 1º lugar e de vitória limpa). */
+// As suas melhorias que ainda sobem (abaixo do III): o que o Cálice pode oferecer
+const abaixoDoIII = (run) => Object.keys(run.build).filter(id => Mods.porId(id).familia === 'melhoria' && run.build[id] < 3);
+
+/* Sem nenhuma abaixo do III, o Cálice oferece 3 outras melhorias (as que você ainda não tem,
+   sorteadas como na oferta aberta), com a regra do Cálice: a escolhida e, junto, a de nível mais
+   baixo entre as outras (relato e pedido do Eduardo, 2026-12-08: as mesas são sorteadas antes de
+   você escolher a recompensa da partida anterior, e ela pode levar ao III a última que subiria;
+   antes, a oferta vinha vazia). novas: true. */
 function ofertaCalice(run, { primeiro = false, limpa = false } = {}) {
+  const pool = abaixoDoIII(run);
+  if (!pool.length) return { ...sortearOferta(run, { primeiro, limpa }), tipo: 'calice', novas: true };
   const rng = rngDe(run, `calice:${run.partida}`);
-  const pool = Object.keys(run.build).filter(id => Mods.porId(id).familia === 'melhoria' && run.build[id] < 3);
   const opcoes = [];
   while (opcoes.length < 3 && pool.length) {
     const id = pool.splice(rng.int(pool.length), 1)[0];
@@ -168,9 +177,15 @@ function ofertaCalice(run, { primeiro = false, limpa = false } = {}) {
 }
 
 /* O Cálice sobe duas: a escolhida e, junto, a de menor nível entre as outras opções (empate: a
-   primeira da lista). A tela usa a mesma conta para avisar qual sobe junto. null: nenhuma. */
-const juntoDoCalice = (oferta, o) => (o && oferta && oferta.tipo === 'calice'
-  ? oferta.opcoes.filter(x => x !== o).sort((a, b) => a.evoluir - b.evoluir)[0] || null : null);
+   primeira da lista). Com outras melhorias (novas), a de menor nível oferecido entra junto, nesse
+   nível (Lendários e Duos não entram junto). A tela usa a mesma conta para avisar. null: nenhuma. */
+const juntoDoCalice = (oferta, o) => {
+  if (!o || !oferta || oferta.tipo !== 'calice') return null;
+  const nivelDe = (x) => (oferta.novas ? x.nivel : x.evoluir);
+  return oferta.opcoes.filter(x => x !== o && !x.especial).sort((a, b) => nivelDe(a) - nivelDe(b))[0] || null;
+};
+// O nível em que a que vem junto fica: a sua +1, ou o oferecido (com outras melhorias)
+const nivelJunto = (oferta, junto, build) => Math.min(3, oferta.novas ? Math.max(build[junto.id] || 0, junto.nivel) : (build[junto.id] || 0) + 1);
 
 // idx = índice da opção escolhida, ou null para Pular
 function escolherMelhoria(run, idx) {
@@ -181,7 +196,7 @@ function escolherMelhoria(run, idx) {
   /* Balanço B4 (2026-12-08): subir um nível vale cerca de +1,3 ponto, e uma melhoria nova, +3,3;
      com uma só, o Cálice rendia menos que uma mesa de naipe. */
   const junto = juntoDoCalice(r.oferta, o);
-  if (junto) r.build[junto.id] = Math.max(r.build[junto.id] || 0, Math.min(3, r.build[junto.id] + 1));
+  if (junto) r.build[junto.id] = Math.max(r.build[junto.id] || 0, nivelJunto(r.oferta, junto, r.build));
   if (r.oferta.azar) { // proteção contra azar: a contagem desta oferta (zerada para quem foi escolhido)
     r.azar = { ...r.oferta.azar };
     if (o) delete r.azar[o.id];
@@ -191,4 +206,4 @@ function escolherMelhoria(run, idx) {
   return aplicarBonusDeVida(r);
 }
 
-export { TABELA_RARIDADE, CHANCE_ESPECIAL, AZAR_MAX, elegiveis, especiaisDisponiveis, sortearOferta, ofertaCalice, juntoDoCalice, escolherMelhoria };
+export { TABELA_RARIDADE, CHANCE_ESPECIAL, AZAR_MAX, elegiveis, especiaisDisponiveis, sortearOferta, abaixoDoIII, ofertaCalice, juntoDoCalice, escolherMelhoria };

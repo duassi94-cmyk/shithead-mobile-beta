@@ -17,7 +17,7 @@
 import { Mods } from '../../modificadores.js';
 import { MODOS } from './modos.js';
 import { rngDe, ehBoss, clonar } from './base.js';
-import { elegiveis } from './ofertas.js';
+import { elegiveis, abaixoDoIII } from './ofertas.js';
 import { ELITES } from './inimigos.js';
 
 const NAIPES = ['♠', '♥', '♦', '♣'];
@@ -29,7 +29,8 @@ const ELITE_DESDE = 6;
 // 3 mesas quando a próxima partida é a última antes do boss; senão 2
 const quantasPortas = (partida) => (ehBoss(partida + 1) ? 3 : 2);
 
-const temAbaixoDoIII = (run) => Object.keys(run.build).some(id => Mods.porId(id).familia === 'melhoria' && run.build[id] < 3);
+const temAbaixoDoIII = (run) => abaixoDoIII(run).length > 0;
+const naipeEsgotado = (run, naipe) => !elegiveis(run).some(x => x.naipe === naipe && (run.build[x.id] || 0) < 3);
 
 /* As mesas que podem aparecer para a partida M. anterior: a porta da partida que acabou
    (a Elite nunca vem duas vezes seguidas). */
@@ -57,6 +58,19 @@ function sortearPortas(run, M = run.partida, anterior = null) {
   return opcoes.length ? { partida: M, opcoes } : null;
 }
 
+/* O que a mesa dá de fato com a build de agora (a tela avisa; relato de 2026-12-08). As mesas
+   são sorteadas junto com o resultado, antes de você escolher a recompensa da partida que acabou;
+   essa recompensa pode levar ao III o que a mesa subiria. A recompensa se ajusta (run.js):
+     calice  { sobem: ids abaixo do III }: com nenhuma, dá 1 melhoria nova; com 1, só ela sobe
+     naipe   { esgotado }: todas daquele naipe no III → dá 1 melhoria de qualquer naipe
+     outras  {} */
+function situacaoDaPorta(run, p) {
+  if (!p) return {};
+  if (p.tipo === 'calice') return { sobem: abaixoDoIII(run) };
+  if (p.tipo === 'naipe') return { esgotado: naipeEsgotado(run, p.naipe) };
+  return {};
+}
+
 // Escolher a porta idx: vira a porta da próxima partida
 function escolherPorta(run, idx) {
   if (!run.portas || !run.portas.opcoes[idx]) return run;
@@ -67,4 +81,4 @@ function escolherPorta(run, idx) {
   return r;
 }
 
-export { PESO_PORTA, ELITE_DESDE, quantasPortas, sortearPortas, escolherPorta };
+export { PESO_PORTA, ELITE_DESDE, quantasPortas, sortearPortas, situacaoDaPorta, escolherPorta };
