@@ -139,7 +139,6 @@ const ESCALADA = {
     if (S.seteSem2) sim.seteSem2 = true;
     if (S.pularVez) sim.pularVez = S.pularVez;
     if (S.fortuna) sim.fortuna = { ...S.fortuna };
-    if (S.dobroPulou) sim.dobroPulou = { ...S.dobroPulou };
     if (S.vulneravel) sim.vulneravel = true;
     if (S.elite) sim.elite = { ...S.elite };
     if (S.intencaoBoss) sim.intencaoBoss = true;

@@ -331,21 +331,24 @@ window.EscaladaArvores = (() => {
       const r = recolher(S, 'eu');
       ok(efeito(r, 'vinganca') && Mods.temEstado(P(S, 'b2'), 'gelado') && Mods.temEstado(P(S, 'b2'), 'desfalcado'), 'Vingança: o dono do topo fica Gelado e Desfalcado');
     }
-    // Pagar em Dobro: com 5 ou mais na mão, o próximo fica Sobrecarregado +1 (somando até 3);
-    // Sobrecarregado e Desfalcado ao mesmo tempo perde a próxima vez (1 vez)
+    // Pagar em Dobro (redesenho B4): quem perde a vez pela sua Rasteira também recebe a sua menor carta
     {
-      const S = mesa(comMods({ pagar_em_dobro: 1 }, { T: 6 }));
-      const eu = P(S, 'eu');
-      for (let k = 0; k < 4; k++) { vez(S, 'eu'); eu.hand = cartas(5, 6, 8, 9, 11); S.discard = cartas(4); jogar(S, 'eu', [eu.hand[0]]); }
-      ok(P(S, 'b1').estados.sobrecarregado.mais === 3, 'Pagar em Dobro: soma até +3', P(S, 'b1').estados.sobrecarregado);
-      const S2 = mesa({ jogadores: { eu: { mods: { pagar_em_dobro: 1 } }, b1: { estados: { sobrecarregado: { mais: 1 }, marcado: { por: 'eu', queimas: 2 } } } } });
-      P(S2, 'eu').hand = cartas(5, 9); S2.discard = cartas(4);
-      const r = jogar(S2, 'eu', [P(S2, 'eu').hand[0]]);
-      ok(S2.players[S2.turnIdx].id === 'b2' && r.events.some(e => e.id === 'perdeu_a_vez' && e.playerId === 'b1'), 'Pagar em Dobro: Sobrecarregado e Marcado perde a vez');
-      // De novo a vez chega ao b1 (ainda Sobrecarregado e Marcado), sem ele ter jogado: não perde outra vez
-      vez(S2, 'eu'); P(S2, 'eu').hand = cartas(11, 12); S2.discard = cartas(4);
-      jogar(S2, 'eu', [P(S2, 'eu').hand[0]]);
-      ok(S2.players[S2.turnIdx].id === 'b1' && Mods.temEstado(P(S2, 'b1'), 'marcado'), 'Pagar em Dobro: não perde 2 vezes seguidas');
+      const S = mesa(comMods({ pagar_em_dobro: 1, rasteira: 1 }));
+      const eu = P(S, 'eu'), b1 = P(S, 'b1');
+      eu.hand = [carta(13), carta(3), carta(9)]; S.discard = cartas(4);
+      jogar(S, 'eu', [eu.hand[0]]);
+      b1.hand = cartas(5);
+      const r = Core.apply(S, 'b1', { type: 'PICKUP_PILE' });
+      ok(S.pularVez === 'b1' && efeito(r, 'pagar_em_dobro') && b1.hand.some(c => c.val === 3) && !eu.hand.some(c => c.val === 3), 'Pagar em Dobro: quem perde a vez pela Rasteira recebe a sua menor carta');
+      const S2 = mesa(comMods({ pagar_em_dobro: 1, rasteira: 1 }));
+      const e2 = P(S2, 'eu');
+      e2.hand = cartas(13, 3); S2.discard = cartas(4);
+      jogar(S2, 'eu', [e2.hand[0]]);
+      P(S2, 'b1').hand = [carta(14), carta(9)];
+      jogar(S2, 'b1', [P(S2, 'b1').hand[0]]); // b1 joga por cima: a Rasteira não tira a vez de ninguém
+      P(S2, 'b2').hand = cartas(5);
+      Core.apply(S2, 'b2', { type: 'PICKUP_PILE' });
+      ok(!P(S2, 'b2').hand.some(c => c.val === 3), 'Pagar em Dobro: sem a Rasteira tirar a vez, não entrega');
     }
   }
 

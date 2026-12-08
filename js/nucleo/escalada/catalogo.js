@@ -137,7 +137,7 @@ const DUOS = [
   duo('choque_termico', 'Choque Térmico', '♠ + ♣', 'Ponta de Faca + Gelo Fino', 'Quando um bot **Vulnerável** (2 estados ou mais) recolhe o monte, você queima 2 cartas da sua mão'),
   duo('cofre', 'Cofre', '♥ + ♦', 'qualquer ♥ + qualquer ♦', 'Quando você recolhe 8 cartas ou mais, as recolhidas abaixo de 7 são queimadas'),
   duo('vinganca', 'Vingança', '♥ + ♣', 'Troco ou Seguro de Monte + qualquer ♣', 'Quando você recolhe o monte, quem jogou a carta de cima fica ❄️ Gelado e ✂️ Desfalcado'),
-  duo('pagar_em_dobro', 'Pagar em Dobro', '♦ + ♣', 'Avalanche + Rasteira', 'Quando você está com 5 cartas ou mais, cada jogada sua deixa o próximo ⚓ +1 (até +3), e bots Sobrecarregados e Marcados ao mesmo tempo perdem a próxima vez')
+  duo('pagar_em_dobro', 'Pagar em Dobro', '♦ + ♣', 'Avalanche + Rasteira', 'Quem perde a vez pela sua Rasteira também recebe a sua menor carta da mão')
 ];
 
 /* ---- Afinidade (spec 3.4): bônus por juntar melhorias de um naipe ------------------

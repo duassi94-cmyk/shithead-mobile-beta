@@ -67,41 +67,14 @@ const VINGANCA = {
 const PAGAR_EM_DOBRO = {
   id: 'pagar_em_dobro',
   momentos: {
-    // Com 5 cartas ou mais na mão, cada jogada sua deixa o próximo Sobrecarregado +1 (somando, até +3)
-    aposJogada(state, player, sample, burned, playAgain, E, prox, ctx) {
-      if (state.dobroPulou) delete state.dobroPulou[player.id]; // jogou: pode perder a vez de novo depois
-      const exp = (globalThis.EXPERIMENTO_T || {}).pagar_em_dobro; // EXPERIMENTO (sai depois da escolha)
-      if (exp) {
-        const u = state.ultimoPresente;
-        delete state.ultimoPresente;
-        // P1: quem recebe o seu Presente também perde a próxima vez
-        if (exp === 'P1' && u && u.de === player.id && nivel(player, 'pagar_em_dobro')) {
-          state.pularVez = u.alvo;
-          efeito(E, player, 'pagar_em_dobro', { alvos: [u.alvo] });
-        }
-        return;
-      }
-      if (!nivel(player, 'pagar_em_dobro') || !ctx || ctx.maoAntes < 5 || !prox || prox === player) return;
-      const antes = temEstado(prox, 'sobrecarregado') ? (prox.estados.sobrecarregado.mais || 1) : 0;
-      if (aplicarEstado(state, prox, 'sobrecarregado', { mais: Math.min(3, antes + 1), por: player.id }, E)) efeito(E, player, 'pagar_em_dobro', { alvos: [prox.id] });
-    },
-    /* Adversário Sobrecarregado e 🎯 Marcado ao mesmo tempo perde a próxima vez (1 vez, até jogar de novo).
-       Antes era Desfalcado, que vinha da Rasteira antiga; no redesenho B4 (2026-12-08) quase nada
-       deixa Desfalcado, e a Rasteira II/III deixa Marcado. */
-    perdeAVez(state, atual) {
-      if ((globalThis.EXPERIMENTO_T || {}).pagar_em_dobro) return false; // EXPERIMENTO
-      if (nivel(atual, 'pagar_em_dobro') || !temEstado(atual, 'sobrecarregado') || !temEstado(atual, 'marcado')) return false;
-      if (!state.players.some(p => p !== atual && !p.escaped && nivel(p, 'pagar_em_dobro'))) return false;
-      if (state.dobroPulou && state.dobroPulou[atual.id]) return false;
-      (state.dobroPulou || (state.dobroPulou = {}))[atual.id] = true;
-      return true;
-    },
+    /* Cobrança: quem perde a vez pela sua Rasteira (recolheu logo depois da sua jogada) também
+       recebe a sua menor carta da mão, sem gastar uso da Avalanche. Nunca a última carta.
+       Antes: com 5+ na mão, o próximo ficava Sobrecarregado +1 (ajudava os bots: −2 pontos), e
+       Sobrecarregado e Desfalcado/Marcado perdia a vez. Redesenho B4 (2026-12-08): soma +3,4 (I)
+       e +1,4 (III) ao par Avalanche + Rasteira (docs/simulacao/plano-redesenho-t.md). */
     aoRecolher(state, player, count, E, marcas) {
-      if (state.dobroPulou) delete state.dobroPulou[player.id];
-      // EXPERIMENTO P2: quem perde a vez pela sua Rasteira também recebe a sua menor carta
-      if ((globalThis.EXPERIMENTO_T || {}).pagar_em_dobro !== 'P2') return;
       const r = marcas && marcas.rasteira;
-      if (!r || r.alvo !== player.id || state.pularVez !== player.id) return;
+      if (!r || r.alvo !== player.id || state.pularVez !== player.id) return; // a Rasteira (que vem antes) tirou a vez
       const de = state.players.find(p => p.id === r.de);
       if (!de || !nivel(de, 'pagar_em_dobro') || !de.hand.length) return;
       if (de.hand.length + de.open.length + de.closed.length + state.deck.length <= 1) return;

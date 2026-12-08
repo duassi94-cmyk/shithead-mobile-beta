@@ -36,7 +36,7 @@ const MOMENTOS = Object.freeze({
   mesaCedo: 'algum',         // (state, player) → true = pode jogar as abertas da mesa com baralho ainda (Atalho)
   adiarCompra: 'algum',      // (state, player) → true = não completa a mão agora (Atalho: joga a mesa antes de comprar)
   acao: 'algum',             // (state, player, action, E, M) → resultado { ok, events } de uma ação própria do poder, ou null (não é dele)
-  perdeAVez: 'algum',        // (state, player) → true = quem recebe a vez a perde (Pagar em Dobro)
+  perdeAVez: 'algum',        // (state, player) → true = quem recebe a vez a perde (nenhum poder hoje; a Coroa Gelada e a Rasteira usam state.pularVez)
   aoFimDaVez: 'todos',       // (state, player, E): a vez desta pessoa acabou (ou ela a perdeu): a contagem da intenção das elites; o Revide gasta o uso
   aoPassar: 'todos',         // (state, player): a pessoa passou a vez extra (o Revide não gasta o uso)
   perguntasNaJogada: 'lista', // (state, player, cartas, daMao) → [{ id, titulo, usar, guardar }]: poder de uso limitado que esta jogada dispararia; a tela pergunta, e "guardar" vai em action.guardar

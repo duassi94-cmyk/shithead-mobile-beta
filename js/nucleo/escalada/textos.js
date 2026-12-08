@@ -115,7 +115,7 @@ const AJUDA = {
   choque_termico: { explica: 'Premia empilhar estados num adversário: quando ele recolhe, você se livra de cartas.' },
   cofre: { explica: 'Os montes grandes perdem as cartas baixas: você leva só o que presta.' },
   vinganca: { explica: 'Quem faz você recolher paga com a próxima vez dele.' },
-  pagar_em_dobro: { explica: 'Mão cheia afoga os adversários, e quem fica Sobrecarregado e Marcado perde a vez.' },
+  pagar_em_dobro: { explica: 'Cobrança: quem perde a vez pela sua Rasteira ainda recebe a sua carta mais baixa da mão.' },
   // Estados e escudo
   vulneravel: { explica: 'Com 2 estados ou mais ao mesmo tempo, o jogador fica Vulnerável: alguns Duos e Lendários só agem contra Vulneráveis.' },
   // Elites (B2): a habilidade inteira, sem abreviação (a porta da Elite e a aba Poderes)
