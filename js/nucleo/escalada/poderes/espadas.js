@@ -98,7 +98,37 @@ const MAO_ENXUTA = {
        M2: o monte vai para a mão do próximo (I 1x, II 2x, III 3x por partida);
        M4: o próximo precisa jogar figura (J, Q, K, A) ou especial, senão recolhe (III: os dois próximos);
        M6: o próximo joga uma carta sorteada da mão; se não servir, recolhe (III: os dois próximos). */
-    aposJogada(state, player, sample, burned, playAgain, E, prox) {
+    aposJogada(state, player, sample, burned, playAgain, E, prox, ctx) {
+      /* EXPERIMENTO (4ª rodada, gatilho na mão cheia): a jogada feita com 6 cartas ou mais na mão
+         E1: queima a sua menor carta da mão (I 2x, III 4x por partida);
+         E3: com 2+ iguais, o monte vai para a mão do próximo (I 1x, III 3x);
+         E4: o próximo fica 🎯 Marcado (III: todos os adversários). */
+      const ve = variante('mao_enxuta');
+      if (ve && ve[0] === 'E') {
+        delete state.maoEsvaziou;
+        const n = nivel(player, 'mao_enxuta');
+        if (!n || !ctx || ctx.maoAntes < 6 || player.escaped) return;
+        if (ve === 'E1') {
+          if (!player.hand.length || !usoExp(player, 'mao_enxuta', n === 3 ? 4 : 2)) return;
+          if (queimarDaMao(state, player, 1).length) efeito(E, player, 'mao_enxuta', { alvos: [] });
+        } else if (ve === 'E3') {
+          if (ctx.count < 2 || burned || !state.discard.length || !prox || prox === player || prox.escaped) return;
+          if (!usoExp(player, 'mao_enxuta', n === 3 ? 3 : 1)) return;
+          state.discard.forEach(c => { c.public = true; });
+          prox.hand.push(...state.discard);
+          state.discard = [];
+          state.discardPlayGroups = [];
+          state.constraint7 = false;
+          state.freePlayAfterJoker = false;
+          state.lastPickupBy = prox.id;
+          efeito(E, player, 'mao_enxuta', { alvos: [prox.id] });
+        } else if (ve === 'E4') {
+          const alvos = (n === 3 ? state.players : [prox]).filter(p => p && p !== player && !p.escaped);
+          const feitos = alvos.filter(a => aplicarEstado(state, a, 'marcado', { por: player.id }, E));
+          if (feitos.length) efeito(E, player, 'mao_enxuta', { alvos: feitos.map(a => a.id) });
+        }
+        return;
+      }
       if (state.maoEsvaziou !== player.id) return;
       delete state.maoEsvaziou;
       const v = variante('mao_enxuta');
