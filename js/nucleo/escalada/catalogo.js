@@ -121,7 +121,7 @@ const MELHORIAS = [
   m('rasteira', '♣', 1, 'Rasteira', ['Se o próximo jogador recolhe o monte logo depois da sua jogada, perde a próxima vez', 'E fica 🎯 Marcado se o monte tinha 6 cartas ou mais', 'E fica 🎯 Marcado sempre'], 'A2'),
   m('xeque', '♣', 1, 'Xeque', ['Se o próximo jogador recolhe um monte de 5 cartas ou mais logo depois da sua jogada, você queima sua menor carta', 'Qualquer monte', 'Qualquer monte, e queima 2 se o monte tinha 8 cartas ou mais'], 'C1'),
   m('mao_do_ladrao', '♣', 2, 'Mão do Ladrão', ['1x por partida: troca uma carta da sua mão por uma carta aberta de um bot', '2x', '2x, ou troca às cegas com uma carta da mão do bot'], 'B1'),
-  m('interrogatorio', '♣', 2, 'Interrogatório', ['Bots ❄️ ou ✂️ mostram 1 carta da mão para você', '2 cartas', 'A mão inteira'], 'B1'),
+  m('interrogatorio', '♣', 2, 'Interrogatório', ['Bots ❄️, ✂️ ou 🎯 mostram 1 carta da mão para você', '2 cartas', 'A mão inteira'], 'B1'),
   m('inverno', '♣', 3, 'Inverno', ['Todos os bots começam a partida ❄️ Gelados, e o 7 **de qualquer um** obedece ao seu Sete Afiado. *Precisa de Sete Afiado + Gelo Fino.*'], 'B1')
 ];
 
@@ -137,7 +137,7 @@ const DUOS = [
   duo('choque_termico', 'Choque Térmico', '♠ + ♣', 'Ponta de Faca + Gelo Fino', 'Quando um bot **Vulnerável** (2 estados ou mais) recolhe o monte, você queima 2 cartas da sua mão'),
   duo('cofre', 'Cofre', '♥ + ♦', 'qualquer ♥ + qualquer ♦', 'Quando você recolhe 8 cartas ou mais, as recolhidas abaixo de 7 são queimadas'),
   duo('vinganca', 'Vingança', '♥ + ♣', 'Troco ou Seguro de Monte + qualquer ♣', 'Quando você recolhe o monte, quem jogou a carta de cima fica ❄️ Gelado e ✂️ Desfalcado'),
-  duo('pagar_em_dobro', 'Pagar em Dobro', '♦ + ♣', 'Avalanche + Rasteira', 'Quando você está com 5 cartas ou mais, cada jogada sua deixa o próximo ⚓ +1 (até +3), e bots Sobrecarregados e Desfalcados ao mesmo tempo perdem a próxima vez')
+  duo('pagar_em_dobro', 'Pagar em Dobro', '♦ + ♣', 'Avalanche + Rasteira', 'Quando você está com 5 cartas ou mais, cada jogada sua deixa o próximo ⚓ +1 (até +3), e bots Sobrecarregados e Marcados ao mesmo tempo perdem a próxima vez')
 ];
 
 /* ---- Afinidade (spec 3.4): bônus por juntar melhorias de um naipe ------------------

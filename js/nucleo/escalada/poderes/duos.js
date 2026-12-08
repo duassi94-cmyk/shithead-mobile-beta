@@ -74,9 +74,11 @@ const PAGAR_EM_DOBRO = {
       const antes = temEstado(prox, 'sobrecarregado') ? (prox.estados.sobrecarregado.mais || 1) : 0;
       if (aplicarEstado(state, prox, 'sobrecarregado', { mais: Math.min(3, antes + 1), por: player.id }, E)) efeito(E, player, 'pagar_em_dobro', { alvos: [prox.id] });
     },
-    // Adversário Sobrecarregado e Desfalcado ao mesmo tempo perde a próxima vez (1 vez, até jogar de novo)
+    /* Adversário Sobrecarregado e 🎯 Marcado ao mesmo tempo perde a próxima vez (1 vez, até jogar de novo).
+       Antes era Desfalcado, que vinha da Rasteira antiga; no redesenho B4 (2026-12-08) quase nada
+       deixa Desfalcado, e a Rasteira II/III deixa Marcado. */
     perdeAVez(state, atual) {
-      if (nivel(atual, 'pagar_em_dobro') || !temEstado(atual, 'sobrecarregado') || !temEstado(atual, 'desfalcado')) return false;
+      if (nivel(atual, 'pagar_em_dobro') || !temEstado(atual, 'sobrecarregado') || !temEstado(atual, 'marcado')) return false;
       if (!state.players.some(p => p !== atual && !p.escaped && nivel(p, 'pagar_em_dobro'))) return false;
       if (state.dobroPulou && state.dobroPulou[atual.id]) return false;
       (state.dobroPulou || (state.dobroPulou = {}))[atual.id] = true;

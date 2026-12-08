@@ -163,14 +163,15 @@ const MAO_DO_LADRAO = {
   }
 };
 
-// Interrogatório: quantas cartas da mão de um adversário Gelado ou Desfalcado você vê (I: 1, II: 2, III: todas)
+// Interrogatório: quantas cartas da mão de um adversário Gelado, Desfalcado ou Marcado você vê (I: 1, II: 2, III: todas).
+// O Marcado entrou no redesenho B4 (2026-12-08): Gelado e Desfalcado ficaram raros.
 const MOSTRA = [0, 1, 2, Infinity];
 const INTERROGATORIO = {
   id: 'interrogatorio',
   momentos: {
     cartasMostradas(state, quemVe, alvo) {
       const n = nivel(quemVe, 'interrogatorio');
-      if (!n || alvo === quemVe || !(temEstado(alvo, 'gelado') || temEstado(alvo, 'desfalcado'))) return 0;
+      if (!n || alvo === quemVe || !(temEstado(alvo, 'gelado') || temEstado(alvo, 'desfalcado') || temEstado(alvo, 'marcado'))) return 0;
       return MOSTRA[n];
     }
   }

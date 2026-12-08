@@ -212,12 +212,14 @@ window.EscaladaArvores = (() => {
       ok(a && a.type === 'THIEF_SWAP' && a.alvoId === 'eu', 'Mão do Ladrão (IA): troca o 3 pelo 10 aberto', a);
       ok(Core.apply(S4, 'b1', a).ok && AIEngine.decideTurnAction(S4, S4.turnIdx).type !== 'THIEF_SWAP', 'Mão do Ladrão (IA): depois do uso, joga');
     }
-    // ♣ Interrogatório: adversários Gelados ou Desfalcados mostram cartas
+    // ♣ Interrogatório: adversários Gelados, Desfalcados ou Marcados mostram cartas
     {
       const S = mesa({ jogadores: { eu: { mods: { interrogatorio: 2 } }, b1: { estados: { gelado: { vezes: 1 } } } } });
       ok(Mods.cartasMostradas(S, P(S, 'eu'), P(S, 'b1')) === 2 && Mods.cartasMostradas(S, P(S, 'eu'), P(S, 'b2')) === 0, 'Interrogatório II: o Gelado mostra 2; quem não tem estado, nada');
       const S3 = mesa({ jogadores: { eu: { mods: { interrogatorio: 3 } }, b1: { estados: { desfalcado: { vezes: 2 } } } } });
       ok(Mods.cartasMostradas(S3, P(S3, 'eu'), P(S3, 'b1')) === Infinity, 'Interrogatório III: a mão inteira');
+      const S4 = mesa({ jogadores: { eu: { mods: { interrogatorio: 1 } }, b1: { estados: { marcado: { por: 'eu', queimas: 2 } } } } });
+      ok(Mods.cartasMostradas(S4, P(S4, 'eu'), P(S4, 'b1')) === 1, 'Interrogatório I: o Marcado mostra 1 (redesenho B4)');
     }
   }
 
@@ -336,14 +338,14 @@ window.EscaladaArvores = (() => {
       const eu = P(S, 'eu');
       for (let k = 0; k < 4; k++) { vez(S, 'eu'); eu.hand = cartas(5, 6, 8, 9, 11); S.discard = cartas(4); jogar(S, 'eu', [eu.hand[0]]); }
       ok(P(S, 'b1').estados.sobrecarregado.mais === 3, 'Pagar em Dobro: soma até +3', P(S, 'b1').estados.sobrecarregado);
-      const S2 = mesa({ jogadores: { eu: { mods: { pagar_em_dobro: 1 } }, b1: { estados: { sobrecarregado: { mais: 1 }, desfalcado: { vezes: 2 } } } } });
+      const S2 = mesa({ jogadores: { eu: { mods: { pagar_em_dobro: 1 } }, b1: { estados: { sobrecarregado: { mais: 1 }, marcado: { por: 'eu', queimas: 2 } } } } });
       P(S2, 'eu').hand = cartas(5, 9); S2.discard = cartas(4);
       const r = jogar(S2, 'eu', [P(S2, 'eu').hand[0]]);
-      ok(S2.players[S2.turnIdx].id === 'b2' && r.events.some(e => e.id === 'perdeu_a_vez' && e.playerId === 'b1'), 'Pagar em Dobro: Sobrecarregado e Desfalcado perde a vez');
-      // De novo a vez chega ao b1 (ainda Sobrecarregado e Desfalcado), sem ele ter jogado: não perde outra vez
+      ok(S2.players[S2.turnIdx].id === 'b2' && r.events.some(e => e.id === 'perdeu_a_vez' && e.playerId === 'b1'), 'Pagar em Dobro: Sobrecarregado e Marcado perde a vez');
+      // De novo a vez chega ao b1 (ainda Sobrecarregado e Marcado), sem ele ter jogado: não perde outra vez
       vez(S2, 'eu'); P(S2, 'eu').hand = cartas(11, 12); S2.discard = cartas(4);
       jogar(S2, 'eu', [P(S2, 'eu').hand[0]]);
-      ok(S2.players[S2.turnIdx].id === 'b1' && Mods.temEstado(P(S2, 'b1'), 'desfalcado'), 'Pagar em Dobro: não perde 2 vezes seguidas');
+      ok(S2.players[S2.turnIdx].id === 'b1' && Mods.temEstado(P(S2, 'b1'), 'marcado'), 'Pagar em Dobro: não perde 2 vezes seguidas');
     }
   }
 

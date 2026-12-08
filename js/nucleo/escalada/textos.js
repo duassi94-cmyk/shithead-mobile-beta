@@ -100,8 +100,8 @@ const AJUDA = {
     niveis: ['1 vez por partida, troca uma carta da sua mão por uma aberta de um adversário.', '2 vezes por partida, troca uma carta da sua mão por uma aberta de um adversário.', '2 vezes por partida, troca uma carta da sua mão por uma aberta de um adversário, ou às cegas com uma carta da mão dele.']
   },
   interrogatorio: {
-    explica: 'Adversários Gelados ou Desfalcados mostram cartas da mão para você.',
-    niveis: ['Adversários Gelados ou Desfalcados mostram 1 carta da mão para você.', 'Adversários Gelados ou Desfalcados mostram 2 cartas da mão para você.', 'Adversários Gelados ou Desfalcados mostram a mão inteira para você.']
+    explica: 'Adversários Gelados, Desfalcados ou Marcados mostram cartas da mão para você.',
+    niveis: ['Adversários Gelados, Desfalcados ou Marcados mostram 1 carta da mão para você.', 'Adversários Gelados, Desfalcados ou Marcados mostram 2 cartas da mão para você.', 'Adversários Gelados, Desfalcados ou Marcados mostram a mão inteira para você.']
   },
   // Lendários (sem nível): o efeito vem do catálogo; aqui, para que serve e como usar
   atalho: { explica: 'Mão pequena vira saída rápida: com a mão vazia, jogue as abertas da mesa. Quando quiser, o botão Comprar completa a mão.' },
@@ -115,7 +115,7 @@ const AJUDA = {
   choque_termico: { explica: 'Premia empilhar estados num adversário: quando ele recolhe, você se livra de cartas.' },
   cofre: { explica: 'Os montes grandes perdem as cartas baixas: você leva só o que presta.' },
   vinganca: { explica: 'Quem faz você recolher paga com a próxima vez dele.' },
-  pagar_em_dobro: { explica: 'Mão cheia afoga os adversários, e quem fica Sobrecarregado e Desfalcado perde a vez.' },
+  pagar_em_dobro: { explica: 'Mão cheia afoga os adversários, e quem fica Sobrecarregado e Marcado perde a vez.' },
   // Estados e escudo
   vulneravel: { explica: 'Com 2 estados ou mais ao mesmo tempo, o jogador fica Vulnerável: alguns Duos e Lendários só agem contra Vulneráveis.' },
   // Elites (B2): a habilidade inteira, sem abreviação (a porta da Elite e a aba Poderes)
