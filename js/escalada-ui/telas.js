@@ -266,13 +266,21 @@
   /* Oferta (melhoria ou relíquia): as opções, as suas melhorias ativas (para comparar) e,
      embaixo, Confirmar e Pular. Tocar numa opção só a marca; vale ao confirmar (pedido do
      Eduardo, 2026-12-02: antes o toque já escolhia, sem chance de rever). */
-  function blocoOferta(box, titulo, intro, opcoes, tipo) {
+  /* Cálice (pedido do Eduardo): ao marcar uma opção, a linha embaixo diz qual sobe junto, e o
+     cartão dela ganha o selo "Sobe junto"; depois de confirmar, um aviso curto diz o que subiu. */
+  const nomeNivel = (id, n) => `${Mods.porId(id).nome} ${ROMANO[Math.min(3, n)]}`;
+  function blocoOferta(box, titulo, intro, opcoes, tipo, oferta = null) {
     let marcada = null;
+    const calice = !!(oferta && oferta.tipo === 'calice');
     const aplicar = (i) => {
+      const o = i == null ? null : opcoes[i];
+      const junto = calice ? Escalada.juntoDoCalice(oferta, o) : null;
       run = tipo === 'melhoria' ? Escalada.escolherMelhoria(run, i) : Escalada.escolherReliquia(run, i);
       salvar();
       render('run');
+      if (junto) showInfoToast(`Subiram: ${nomeNivel(o.id, o.nivel)} e, junto, ${nomeNivel(junto.id, junto.evoluir + 1)}.`);
     };
+    const linhaJunto = calice && opcoes.length > 1 ? el('p', { class: 'esc-junto', 'aria-live': 'polite' }, 'Toque numa melhoria para ver qual sobe junto.') : null;
     const confirmar = botao('Escolha uma opção', () => { if (marcada != null) aplicar(marcada); }, 'btn btn-success w-full esc-confirmar', 'i-check');
     confirmar.disabled = true;
     const lista = el('div', { class: 'esc-ofertas', role: 'group', 'aria-label': tipo === 'melhoria' ? 'Melhorias oferecidas' : 'Relíquias oferecidas' });
@@ -282,10 +290,15 @@
       const d = Mods.porId(opcoes[i].id);
       confirmar.disabled = false;
       confirmar.lastChild.textContent = `Confirmar: ${d.nome}`;
+      if (linhaJunto) {
+        const j = Escalada.juntoDoCalice(oferta, opcoes[i]);
+        [...lista.children].forEach((c, k) => c.classList.toggle('esc-sobe-junto', !!j && opcoes[k] === j));
+        linhaJunto.textContent = j ? `Sobe junto: ${Mods.porId(j.id).nome} ${ROMANO[j.evoluir]} → ${ROMANO[Math.min(3, j.evoluir + 1)]}` : '';
+      }
     };
     opcoes.forEach((x, i) => anexar(lista, cartaOferta(x, i, tipo, marcar)));
     const temBuild = Object.keys(run.build).length || run.reliquias.length;
-    anexar(box, el('h2', { class: 'esc-titulo' }, titulo), el('p', { class: 'esc-intro' }, intro), lista,
+    anexar(box, el('h2', { class: 'esc-titulo' }, titulo), el('p', { class: 'esc-intro' }, intro), lista, linhaJunto,
       temBuild ? el('h3', { class: 'esc-sub' }, 'Suas melhorias ativas') : null,
       temBuild ? listaBuild({ nota: false }) : null,
       el('div', { class: 'esc-oferta-rodape' },
@@ -310,10 +323,10 @@
       // A oferta vem da mesa (Encosta): do Cálice, da elite, de um naipe; ou a aberta
       const titulo = o.tipo === 'calice' ? 'Mesa do Cálice' : o.tipo === 'elite' ? 'Você venceu a elite!' : 'Você escapou!';
       const intro = !o.opcoes.length ? 'Todas as melhorias já estão no nível III.'
-        : o.tipo === 'calice' ? 'Escolha 1 melhoria sua para subir um nível. A mais baixa das outras duas sobe junto.'
+        : o.tipo === 'calice' ? 'Escolha 1 melhoria sua para subir um nível.' + (o.opcoes.length > 2 ? ' A de nível mais baixo entre as outras duas sobe junto.' : o.opcoes.length === 2 ? ' A outra sobe junto.' : '')
           : o.tipo === 'elite' ? 'Escolha 1 melhoria. Cada opção vem com +1 raridade.'
             : o.naipe ? `Escolha 1 melhoria de ${NOME_NAIPE[o.naipe]}.` : 'Escolha 1 melhoria.';
-      blocoOferta(box, titulo, intro, o.opcoes, 'melhoria');
+      blocoOferta(box, titulo, intro, o.opcoes, 'melhoria', o);
       return;
     }
     // Encosta: depois da recompensa, a mesa da próxima partida
@@ -382,7 +395,7 @@
     // Encosta: a recompensa é a da mesa escolhida
     const p = h.porta;
     const ganho = h.mesaDoFolego ? (h.limpa ? 'Vitória limpa! Ninguém tirou uma carta da mesa: +2 pontos. ' : 'Você escapou! ') + 'A Mesa do Fôlego devolveu 1 vida.'
-      : p && p.tipo === 'calice' ? (limpa ? limpa + 'a evolução sobe mais um nível.' : 'Você escapou! Escolha uma melhoria para subir de nível.')
+      : p && p.tipo === 'calice' ? (limpa ? limpa + 'a evolução sobe mais um nível.' : 'Você escapou! Escolha uma melhoria para subir de nível; outra sobe junto.')
         : p && p.tipo === 'elite' ? (limpa ? limpa + 'as melhorias sobem ainda mais.' : 'Você venceu a elite! Escolha uma melhoria com +1 raridade.')
           : (limpa ? limpa + 'as 3 melhorias sobem um nível.' : p && p.tipo === 'naipe' ? `Você escapou! Escolha uma melhoria de ${NOME_NAIPE[p.naipe]}.` : 'Você escapou! Escolha uma melhoria.');
     const truque = h.truque ? ` Caiu um truque: ${Mods.porId(h.truque).nome}.` : '';

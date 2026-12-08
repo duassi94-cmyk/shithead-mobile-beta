@@ -101,6 +101,13 @@
   content: '✓'; position: absolute; top: 8px; right: 10px; width: 24px; height: 24px; border-radius: 50%;
   font: 800 14px/24px system-ui, sans-serif; text-align: center; color: #1a120a; background: var(--esc-ouro);
 }
+/* Cálice: a opção que sobe junto com a marcada (selo) e a linha que diz qual é */
+.esc-oferta.esc-sobe-junto { box-shadow: 0 0 0 2px var(--esc-ouro); }
+.esc-oferta.esc-sobe-junto::after {
+  content: 'Sobe junto'; position: absolute; top: 8px; right: 10px; padding: 2px 8px; border-radius: 999px;
+  font: 800 11px/18px system-ui, sans-serif; letter-spacing: 0.04em; color: #1a120a; background: var(--esc-ouro);
+}
+.esc-junto { margin: 10px 2px 0; font-weight: 700; color: var(--esc-ouro); }
 /* Confirmar e Pular ficam presos embaixo enquanto a lista rola */
 .esc-oferta-rodape {
   position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 4px;

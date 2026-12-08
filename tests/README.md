@@ -111,6 +111,7 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `jogada-mao-enxuta` | Escalada (Encosta): jogar um par com 6 cartas e a Mão Enxuta pergunta se passa o monte |
 | `mesa-travada` | Ciclo sem fim: as mesmas cartas rodando avisam, na jogada antes, que a próxima recolhida queima o monte |
 | `oferta` | Escalada: oferta de melhoria; tocar só marca, Confirmar embaixo, melhorias ativas à vista |
+| `oferta-calice` | Mesa do Cálice: marcar uma melhoria mostra qual sobe junto (linha e selo); Confirmar sobe as duas |
 | `run-inicio` | Escalada: tela da run antes da 1ª partida, sem melhorias (não pode aparecer "null"), com o convite opcional (árvores e dicas) que aparece no início de toda run |
 | `arvores` | Escalada: as árvores de poderes abertas pelo convite, com 2 melhorias: 4 árvores e os Duos (trancados na Trilha), as suas marcadas, tudo dentro da folha, e o Fechar recebe o toque |
 | `arvores-encosta` | B1 (perfil da Encosta numa run de teste): afinidade dos 4 naipes (a de ♠ ativa), os 6 Duos, itens trancados mostrando do que precisam, tudo dentro da folha |

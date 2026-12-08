@@ -167,16 +167,20 @@ function ofertaCalice(run, { primeiro = false, limpa = false } = {}) {
   return { partida: run.partida, opcoes, tipo: 'calice' };
 }
 
+/* O Cálice sobe duas: a escolhida e, junto, a de menor nível entre as outras opções (empate: a
+   primeira da lista). A tela usa a mesma conta para avisar qual sobe junto. null: nenhuma. */
+const juntoDoCalice = (oferta, o) => (o && oferta && oferta.tipo === 'calice'
+  ? oferta.opcoes.filter(x => x !== o).sort((a, b) => a.evoluir - b.evoluir)[0] || null : null);
+
 // idx = índice da opção escolhida, ou null para Pular
 function escolherMelhoria(run, idx) {
   if (!run.oferta) return run;
   const r = clonar(run);
   const o = idx == null ? null : r.oferta.opcoes[idx];
   if (o) r.build[o.id] = Math.max(r.build[o.id] || 0, o.nivel);
-  /* O Cálice sobe duas: a escolhida e, junto, a de menor nível entre as outras opções (empate: a
-     primeira da lista). Balanço B4 (2026-12-08): subir um nível vale cerca de +1,3 ponto, e uma
-     melhoria nova, +3,3; com uma só, o Cálice rendia menos que uma mesa de naipe. */
-  const junto = o && r.oferta.tipo === 'calice' ? r.oferta.opcoes.filter(x => x !== o).sort((a, b) => a.evoluir - b.evoluir)[0] : null;
+  /* Balanço B4 (2026-12-08): subir um nível vale cerca de +1,3 ponto, e uma melhoria nova, +3,3;
+     com uma só, o Cálice rendia menos que uma mesa de naipe. */
+  const junto = juntoDoCalice(r.oferta, o);
   if (junto) r.build[junto.id] = Math.max(r.build[junto.id] || 0, Math.min(3, r.build[junto.id] + 1));
   if (r.oferta.azar) { // proteção contra azar: a contagem desta oferta (zerada para quem foi escolhido)
     r.azar = { ...r.oferta.azar };
@@ -187,4 +191,4 @@ function escolherMelhoria(run, idx) {
   return aplicarBonusDeVida(r);
 }
 
-export { TABELA_RARIDADE, CHANCE_ESPECIAL, AZAR_MAX, elegiveis, especiaisDisponiveis, sortearOferta, ofertaCalice, escolherMelhoria };
+export { TABELA_RARIDADE, CHANCE_ESPECIAL, AZAR_MAX, elegiveis, especiaisDisponiveis, sortearOferta, ofertaCalice, juntoDoCalice, escolherMelhoria };

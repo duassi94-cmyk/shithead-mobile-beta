@@ -351,6 +351,19 @@ self.Cenas = (() => {
     [['visivel', '.esc-confirmar'], ['toque', '.esc-oferta'], ['estado', () => { const b = $('.esc-confirmar'); return !!b && b.disabled; }, 'Confirmar já vem liberado'],
       ['estado', () => !!$('.esc-build'), 'não mostra as melhorias ativas']]);
 
+  // Cálice (2026-12-08): marcar uma opção diz qual sobe junto (linha e selo); Confirmar sobe as duas
+  cena('oferta-calice', 'Escalada: Mesa do Cálice. Marcar uma melhoria mostra qual sobe junto; Confirmar sobe as duas',
+    () => {
+      limpar();
+      const run = gravarRun({ modo: 'encosta', partida: 6, build: { eco: 2, nove_ardente: 1, coracao_quente: 1 } });
+      gravarRun({ modo: 'encosta', partida: 6, build: run.build, oferta: Escalada.ofertaCalice(run) });
+      showView('run'); EscaladaTela.render('run');
+      $('.esc-oferta').click();
+    },
+    [['visivel', '.esc-junto'], ['visivel', '.esc-sobe-junto'],
+      ['estado', () => /^Sobe junto: /.test($('.esc-junto').textContent) || !!$('.esc-oferta.esc-sobe-junto'), 'não disse qual sobe junto'],
+      ['estado', () => { const salva = () => JSON.parse(Store.get(Escalada.chaveRun('encosta'))).build; const antes = salva(); $('.esc-confirmar').click(); const b = salva(); return Object.keys(b).filter(k => b[k] > antes[k]).length === 2; }, 'Confirmar não subiu as duas']]);
+
   cena('run-inicio', 'Escalada: a tela da run antes da 1ª partida, sem melhorias (relato de 2026-12-02: aparecia "null")',
     () => { limpar(); gravarRun({}); showView('run'); EscaladaTela.render('run'); },
     [['visivel', '.esc-comecar'], ['toque', '.esc-comecar'], ['visivel', '.esc-inicio-run'], ['toque', '.esc-ver-arvores'], ['toque', '.esc-dicas-box > summary']]);

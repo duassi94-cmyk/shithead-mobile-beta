@@ -117,7 +117,7 @@ function criarDom(registrarErro) {
       setAttribute: (k, v) => { attrs[k] = String(v); if (k === 'id') { el.id = String(v); porId.set(el.id, el); } }, getAttribute: (k) => (k in attrs ? attrs[k] : null),
       removeAttribute: (k) => { delete attrs[k]; }, hasAttribute: (k) => k in attrs, toggleAttribute: (k, f) => { const on = f === undefined ? !(k in attrs) : !!f; on ? (attrs[k] = '') : delete attrs[k]; return on; },
       appendChild: (c) => { el.children.push(c); if (c && typeof c === 'object') c.parentNode = c.parentElement = el; return c; },
-      append: (...cs) => cs.forEach(c => el.appendChild(c)),
+      append: (...cs) => cs.forEach(c => el.appendChild(typeof c === 'string' ? { nodeType: 3, textContent: c } : c)), // texto vira nó de texto, como no navegador
       prepend: (...cs) => { el.children.unshift(...cs); cs.forEach(c => { if (c && typeof c === 'object') c.parentNode = c.parentElement = el; }); },
       insertBefore: (c) => el.appendChild(c), removeChild: (c) => { el.children = el.children.filter(x => x !== c); return c; },
       replaceChildren: (...cs) => { el.children = []; cs.forEach(c => el.appendChild(c)); },
@@ -140,6 +140,9 @@ function criarDom(registrarErro) {
       play: () => Promise.resolve(), pause: () => {}, load: () => {}, getContext: () => qualquer, toDataURL: () => '',
       reset: () => {}, submit: () => {}, requestSubmit: () => {}, checkValidity: () => true
     };
+    // O primeiro e o último filho seguem a lista (ex.: o rótulo do Confirmar da oferta é o último filho)
+    Object.defineProperty(el, 'firstChild', { get: () => el.children[0] || null, set: () => {} });
+    Object.defineProperty(el, 'lastChild', { get: () => el.children[el.children.length - 1] || null, set: () => {} });
     return el;
   }
   const corpo = elemento('body'), raiz = elemento('html'), cabeca = elemento('head');
