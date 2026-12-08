@@ -72,8 +72,8 @@ const AJUDA = {
   },
   // Andar 2 (Modo II em diante)
   mao_enxuta: {
-    explica: 'Mão menor e queimas de graça: você completa a mão com 1 carta a menos, e esvaziar a mão com uma jogada queima o monte.',
-    niveis: ['Você completa a mão com 1 carta a menos. 1 vez por partida, a jogada que esvazia a sua mão queima o monte.', 'Você completa a mão com 1 carta a menos. 2 vezes por partida, a jogada que esvazia a sua mão queima o monte.', 'Você completa a mão com 1 carta a menos. Toda jogada que esvazia a sua mão queima o monte.']
+    explica: 'A saída para a mão cheia: com 6 cartas ou mais na mão, jogar cartas iguais juntas passa o monte inteiro (com as cartas que você jogou) para a mão do próximo jogador. Os usos são por partida, e na jogada você escolhe usar ou guardar. Se a jogada queimar o monte, nada passa.',
+    niveis: ['1 vez por partida: com 6 cartas ou mais na mão, jogar 2 cartas iguais ou mais passa o monte para a mão do próximo jogador.', '2 vezes por partida, como no nível I.', '3 vezes por partida, como no nível I.']
   },
   cinzas: {
     explica: 'Toda queima do monte, de qualquer jogador, leva junto uma carta baixa da sua mão.',
@@ -148,7 +148,7 @@ const MUDA = {
   gelo_fino: { 12: 'Seu 8 também gela', 23: 'Também gelam o 2, o 10 e o Coringa', 13: 'Também gelam o 8, o 2, o 10 e o Coringa' },
   rasteira: { 12: 'E fica Marcado se o monte tinha 6 cartas ou mais', 23: 'Fica Marcado sempre', 13: 'E fica Marcado sempre' },
   xeque: { 12: 'Vale com qualquer monte (antes, só com 5 ou mais)', 23: 'Queima 2 cartas se o monte tinha 8 ou mais', 13: 'Vale com qualquer monte, e queima 2 se tinha 8 ou mais' },
-  mao_enxuta: { 12: '+1 uso: 2 vezes por partida', 23: 'Sem limite: toda mão esvaziada queima', 13: 'Sem limite: toda mão esvaziada queima' },
+  mao_enxuta: { 12: '+1 uso: 2 vezes por partida', 23: '+1 uso: 3 vezes por partida', 13: '+2 usos: 3 vezes por partida' },
   cinzas: { 12: 'Queima carta de valor até 8 (antes, 5)', 23: 'Queima a mais baixa, de qualquer valor', 13: 'Queima a mais baixa, de qualquer valor' },
   troco: { 12: '+1 uso: 2 vezes por partida', 23: '+1 uso (3 por partida), e entrega 2 cartas', 13: '+2 usos (3 por partida), e entrega 2 cartas' },
   folego_longo: { 12: 'E escapar em 1º tem 25% de chance de recuperar 1 vida', 23: 'E +1 vida máxima', 13: '25% de recuperar 1 vida ao escapar em 1º, e +1 vida máxima' },

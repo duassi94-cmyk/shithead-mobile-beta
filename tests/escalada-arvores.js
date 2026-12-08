@@ -44,26 +44,45 @@ window.EscaladaArvores = (() => {
 
   // ---- Andar 2 ------------------------------------------------------------------------------
   function casosAndar2() {
-    // ♠ Mão Enxuta: T −1; a jogada que esvazia a mão queima o monte (I: 1x)
+    // ♠ Mão Enxuta: com 6+ cartas na mão, 2+ iguais passam o monte para o próximo; 1x, 2x, 3x
+    // (redesenho B4, 4ª rodada, 2026-12-08; usar ou guardar na jogada)
+    for (const n of [1, 2, 3]) {
+      const S = mesa(comMods({ mao_enxuta: n }));
+      const eu = P(S, 'eu'), b1 = P(S, 'b1');
+      ok(eu.hand.length === 3, `Mão Enxuta ${'I'.repeat(n)}: não mexe no T`, eu.hand.length);
+      let passou = 0;
+      for (let k = 0; k < 5; k++) {
+        vez(S, 'eu');
+        eu.hand = [carta(6), carta(6, '♥'), carta(3), carta(9), carta(11), carta(12)]; S.discard = cartas(4, 5); S.discardPlayGroups = [];
+        const antes = b1.hand.length;
+        const r = jogar(S, 'eu', eu.hand.slice(0, 2));
+        if (b1.hand.length === antes + 4 && S.discard.length === 0) {
+          passou++;
+          if (passou === 1) ok(efeito(r, 'mao_enxuta') && b1.hand.filter(c => c.val === 6).length >= 2, `Mão Enxuta ${'I'.repeat(n)}: o monte (com os seus 6) vai para o próximo`);
+        }
+      }
+      ok(passou === n, `Mão Enxuta ${'I'.repeat(n)}: ${n}x por partida`, passou);
+    }
     {
-      const S = mesa(comMods({ mao_enxuta: 1 }));
-      ok(P(S, 'eu').hand.length === 2, 'Mão Enxuta: distribui T − 1 = 2 cartas', P(S, 'eu').hand.length);
-      const eu = P(S, 'eu');
-      eu.hand = cartas(6); S.discard = cartas(4);
-      const antes = S.burnedCount || 0;
-      const r = jogar(S, 'eu', eu.hand);
-      ok(r.ok && S.discard.length === 0 && S.burnedCount > antes && efeito(r, 'mao_enxuta'), 'Mão Enxuta I: esvaziar a mão queima o monte');
-      ok(eu.hand.length === 2, 'Mão Enxuta: depois da queima, completa a mão até 2', eu.hand.length);
-      vez(S, 'eu'); eu.hand = cartas(8); S.discard = cartas(4);
-      jogar(S, 'eu', eu.hand);
-      ok(S.discard.length === 2, 'Mão Enxuta I: o 2º uso na partida não queima (o 4 e o 8 ficam no monte)');
-      const S3 = mesa(comMods({ mao_enxuta: 3 }));
-      for (let k = 0; k < 3; k++) { vez(S3, 'eu'); P(S3, 'eu').hand = cartas(9); S3.discard = cartas(4); jogar(S3, 'eu', P(S3, 'eu').hand); }
-      ok(S3.discard.length === 0, 'Mão Enxuta III: sempre queima');
-      const S4 = mesa(comMods({ mao_enxuta: 1 }));
-      P(S4, 'eu').hand = cartas(6, 9); S4.discard = cartas(4);
-      jogar(S4, 'eu', [P(S4, 'eu').hand[0]]);
-      ok(S4.discard.length === 2, 'Mão Enxuta: sem esvaziar a mão, não queima');
+      const S = mesa(comMods({ mao_enxuta: 3 }));
+      const eu = P(S, 'eu'), b1 = P(S, 'b1');
+      eu.hand = [carta(6), carta(6, '♥'), carta(3), carta(9), carta(11)]; S.discard = cartas(4);
+      const antes = b1.hand.length;
+      jogar(S, 'eu', eu.hand.slice(0, 2));
+      ok(b1.hand.length === antes && S.discard.length === 3, 'Mão Enxuta: com 5 cartas na mão, não passa');
+      const S2 = mesa(comMods({ mao_enxuta: 3 }));
+      const e2 = P(S2, 'eu'), b12 = P(S2, 'b1');
+      e2.hand = [carta(6), carta(3), carta(9), carta(11), carta(12), carta(13)]; S2.discard = cartas(4);
+      const antes2 = b12.hand.length;
+      jogar(S2, 'eu', [e2.hand[0]]);
+      ok(b12.hand.length === antes2, 'Mão Enxuta: 1 carta não passa');
+      const S3 = mesa(comMods({ mao_enxuta: 1 }));
+      const e3 = P(S3, 'eu'), b13 = P(S3, 'b1');
+      e3.hand = [carta(6), carta(6, '♥'), carta(3), carta(9), carta(11), carta(12)]; S3.discard = cartas(4);
+      ok(Mods.perguntasNaJogada(S3, e3, e3.hand.slice(0, 2), true).some(q => q.id === 'mao_enxuta'), 'Mão Enxuta: a jogada pergunta usar ou guardar');
+      const antes3 = b13.hand.length;
+      Core.apply(S3, 'eu', { type: 'PLAY_CARDS', handIds: e3.hand.slice(0, 2).map(c => c.id), openIds: [], guardar: ['mao_enxuta'] });
+      ok(b13.hand.length === antes3 && !(e3.usedOnce && e3.usedOnce.mao_enxuta), 'Mão Enxuta: guardar não passa nem gasta');
     }
     // ♠ Cinzas: toda queima, de qualquer um, queima 1 carta baixa de quem tem
     for (const [n, mao, sai] of [[1, [4, 9, 13], 4], [1, [6, 9], null], [2, [7, 9], 7], [3, [15, 13], 13]]) {
@@ -384,7 +403,7 @@ window.EscaladaArvores = (() => {
       ok(Mods.ganhaUsoExtra({ afinidade_espadas: 2 }, 'mao_enxuta', 1).join() === 'afinidade_espadas', '+1 uso: afinidade de ♠ (4) num poder de ♠');
       ok(!Mods.ganhaUsoExtra({ afinidade_espadas: 1 }, 'mao_enxuta', 1).length, '+1 uso: afinidade de ♠ com 2 não dá');
       ok(!Mods.ganhaUsoExtra({ afinidade_espadas: 2 }, 'revide', 1).length, '+1 uso: afinidade de ♠ não vale fora de ♠');
-      ok(!Mods.ganhaUsoExtra({ catalisador: 1, afinidade_espadas: 2 }, 'mao_enxuta', 3).length, '+1 uso: nada no que já não tem limite');
+      ok(!Mods.ganhaUsoExtra({ catalisador: 1, afinidade_espadas: 2 }, 'nove_ardente', 3).length, '+1 uso: nada no que já não tem limite');
       ok(Mods.textoUsoExtra(Mods.ganhaUsoExtra({ catalisador: 1, afinidade_espadas: 2 }, 'mao_enxuta', 1)) === 'O Catalisador e a afinidade de ♠ dão +2 usos.', '+1 uso: texto com as duas fontes');
       const run = { ...Escalada.novaRun({ estilo: 'casa', regras: CASA }), modo: 'encosta', build: { nove_ardente: 1, mao_enxuta: 1, trinca_fatal: 1, cinzas: 1 } };
       ok(Escalada.modsDaPartida(run).afinidade_espadas === 2 && !Escalada.modsDaPartida({ ...run, modo: 'trilha' }).afinidade_espadas, 'modsDaPartida: afinidade só no modo que a tem');

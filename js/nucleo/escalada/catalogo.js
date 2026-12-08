@@ -96,7 +96,7 @@ const MELHORIAS = [
   m('nove_ardente', '♠', 1, 'Nove Ardente', ['Seu 9 queima o monte e você joga de novo, 1x por partida', '2x por partida', 'Sempre'], 'A2'),
   m('trinca_fatal', '♠', 1, 'Trinca Fatal', ['4 iguais de uma vez queimam e você joga de novo', '3 iguais de uma vez queimam e você joga de novo', '3 iguais queimam, você joga de novo e o próximo jogador fica 🎯 Marcado'], 'A2'),
   m('ponta_de_faca', '♠', 1, 'Ponta de Faca', ['Quando você queima o monte, o próximo jogador fica 🎯 Marcado', 'Marca o próximo e o anterior', 'Marca todos os bots'], 'A2'),
-  m('mao_enxuta', '♠', 2, 'Mão Enxuta', ['**Seu T −1.** Quando sua mão esvazia com uma jogada, o monte queima (1x por partida)', '2x por partida', 'Sempre'], 'B1'),
+  m('mao_enxuta', '♠', 2, 'Mão Enxuta', ['1x por partida: com 6 cartas ou mais na mão, jogar 2 iguais ou mais passa o monte para a mão do próximo jogador', '2x', '3x'], 'B1'),
   m('cinzas', '♠', 2, 'Cinzas', ['Quando o monte é queimado, **por qualquer um**, você queima 1 carta sua de valor até 5', 'Até 8', 'Qualquer valor'], 'B1'),
   m('atalho', '♠', 3, 'Atalho', ['Com a **mão vazia e ainda havendo baralho**, você pode jogar suas cartas abertas da mesa antes de comprar. *Precisa de Mão Enxuta + Nove Ardente ou Trinca Fatal.*'], 'B1'),
   // ♥ Copas: aguentar o tranco

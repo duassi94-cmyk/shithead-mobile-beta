@@ -18,7 +18,7 @@ const LIMITE_USOS = {
   seguro_de_monte: (n) => n, // 1x, 2x, 3x (redesenho B4: a metade vai para um bot, como o Troco)
   rede_de_seguranca: (n) => (n === 1 ? 1 : 2),
   revide: (n) => n,
-  mao_enxuta: (n) => (n === 3 ? Infinity : n),
+  mao_enxuta: (n) => n, // 1x, 2x, 3x por partida (redesenho B4, 4ª rodada: o monte passa)
   troca_ousada: (n) => n,
   avalanche: (n) => n + 1, // 2x, 3x, 4x por partida (redesenho B4, 3ª rodada: Presente)
   troco: (n) => n, // 1x, 2x, 3x por partida (balanço B4, 2026-12-08: sem limite rendia +11 a +15)
@@ -117,16 +117,4 @@ const perguntaDeUso = (player, id) => {
   return { id, titulo: BOTOES.perguntaUso(nome), usar: BOTOES.usarPoder(nome, restantes(player, id)), guardar: BOTOES.guardarPoder };
 };
 
-/* EXPERIMENTO (redesenho do T, 3ª rodada; sai do código quando a variante for escolhida):
-   a variante de um poder que o simulador pediu (globalThis.EXPERIMENTO_T = { avalanche: 'A4' }).
-   Fora do simulador é sempre null, e o poder segue a versão da 2ª rodada. */
-const variante = (id) => (globalThis.EXPERIMENTO_T && globalThis.EXPERIMENTO_T[id]) || null;
-// Usos de uma variante do experimento (contador separado do usedOnce)
-function usoExp(player, id, limite) {
-  const u = player.usosExp || (player.usosExp = {});
-  if ((u[id] || 0) >= limite) return false;
-  u[id] = (u[id] || 0) + 1;
-  return true;
-}
-
-export { variante, usoExp, perguntaDeUso, nivel, usos, restantes, podeUsar, usar, efeito, vizinho, tirarMenorCarta, queimarDaMao, quemJogouOTopo, valorBaixo, ganhaUsoExtra };
+export { perguntaDeUso, nivel, usos, restantes, podeUsar, usar, efeito, vizinho, tirarMenorCarta, queimarDaMao, quemJogouOTopo, valorBaixo, ganhaUsoExtra };

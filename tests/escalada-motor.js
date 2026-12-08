@@ -1099,14 +1099,15 @@ window.EscaladaMotor = (() => {
       const S3 = mesa(comMods({ nove_ardente: 3 }));
       ok(!Mods.perguntasNaJogada(S3, P(S3, 'eu'), [carta(9)], true).length, 'Nove Ardente III (sem limite): não pergunta');
     }
-    // Mão Enxuta I: a jogada que esvazia a mão pergunta; guardar não queima
+    // Mão Enxuta I: a jogada de iguais com a mão cheia pergunta (só cartas da mão); guardar não passa o monte
     {
       const S = mesa(comMods({ mao_enxuta: 1 }));
       const eu = P(S, 'eu');
-      const c = carta(6); eu.hand = [c]; S.discard = cartas(4);
-      ok(Mods.perguntasNaJogada(S, eu, [c], true).length === 1 && !Mods.perguntasNaJogada(S, eu, [c], false).length, 'Mão Enxuta I: esvaziar a mão pergunta se usa (só cartas da mão)');
-      jogar(S, 'eu', [c], { guardar: ['mao_enxuta'] });
-      ok(S.discard.length === 2 && Mods.podeUsar(eu, 'mao_enxuta'), 'Mão Enxuta I: guardar não queima e não gasta o uso');
+      eu.hand = [carta(6), carta(6, '♥'), carta(3), carta(9), carta(11), carta(12)]; S.discard = cartas(4);
+      const par = eu.hand.slice(0, 2);
+      ok(Mods.perguntasNaJogada(S, eu, par, true).length === 1 && !Mods.perguntasNaJogada(S, eu, par, false).length, 'Mão Enxuta I: a jogada de iguais com a mão cheia pergunta se usa (só cartas da mão)');
+      jogar(S, 'eu', par, { guardar: ['mao_enxuta'] });
+      ok(S.discard.length === 3 && Mods.podeUsar(eu, 'mao_enxuta'), 'Mão Enxuta I: guardar não passa o monte e não gasta o uso');
     }
     // Rede de Segurança: escolhida antes de virar; "não usar" recolhe e guarda o uso
     {
