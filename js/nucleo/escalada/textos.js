@@ -183,11 +183,15 @@ const explicacao = (id) => (AJUDA[id] && AJUDA[id].explica) || '';
 
 // Texto para o banner depois de recolher: o Xeque de quem jogou antes (lido dos eventos)
 function textoAposRecolher(state, player, E) {
+  let txt = '';
+  // Escudo: o que queimou (relato de 2026-12-08: a faixa só dizia "recolheu tudo")
+  const esc = (E || []).find(e => e.type === 'efeito' && e.id === 'escudo' && e.playerId === player.id && e.cards);
+  if (esc) txt += ` O Escudo queimou ${esc.cards.map(nomeCarta).join(', ')}.`;
   const xq = (E || []).find(e => e.type === 'efeito' && e.id === 'xeque' && e.alvos && e.alvos[0] === player.id);
-  if (!xq) return '';
+  if (!xq) return txt;
   const de = state.players.find(p => p.id === xq.playerId);
   const n = xq.cards.length;
-  return ` Xeque: ${de ? de.name : '?'} queimou ${n === 1 ? 'a menor carta' : `as ${n} menores cartas`}.`;
+  return txt + ` Xeque: ${de ? de.name : '?'} queimou ${n === 1 ? 'a menor carta' : `as ${n} menores cartas`}.`;
 }
 
 /* ---- Botões da mesa: as escolhas ao recolher e o menu ⋯ ----------------------------------
@@ -209,7 +213,7 @@ const BOTOES = {
   escudo: (cartas) => `Escudo: queimar ${valoresDoEscudo(cartas)} (${cartas.length} ${cartas.length === 1 ? 'carta' : 'cartas'})`,
   heranca: (n) => `Herança: queimar as ${Math.min(3, n)} mais baixas`,
   // Virar uma fechada: escolhidos antes de virar
-  usarEscudo: (cartas, sobram) => `Usar o Escudo: queimar ${valoresDoEscudo(cartas)} (fica ${sobram})`,
+  usarEscudo: (cartas, sobram, virada = false) => `Usar o Escudo: queimar ${valoresDoEscudo(cartas)}${virada ? ' e a carta virada' : ''} (fica ${sobram})`,
   usarSeguro: (n) => `Usar o Seguro: levar só ${Math.ceil(n / 2)} de cima`,
   usarOsDois: 'Usar os dois',
   // A Rede de Segurança (escolhida antes de virar, como o Escudo e o Seguro)

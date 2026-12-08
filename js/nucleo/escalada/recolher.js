@@ -12,7 +12,10 @@ import { BOTOES } from './textos.js';
    - Seguro de Monte: leva só a metade de cima (arredondada para cima; o monte precisa ter
      2 cartas ou mais), e a metade de baixo vai para quem jogou a carta de cima;
    - Escudo: gasta 1 para queimar TODAS as cartas dos 2 menores valores entre as que vai
-     levar (Coringa fora). Ex.: três 3, dois 4 e dois 5 → queima os 3 e os 4;
+     levar (Coringa fora). Ex.: três 3, dois 4 e dois 5 → queima os 3 e os 4. Na fechada que não
+     serviu (cego), os 2 menores valores do monte (os que a escolha prometeu antes de virar) e
+     também a carta virada (relato de 2026-12-08: antes a virada tomava o lugar de um valor
+     prometido, e a promessa não batia);
    - Herança: até 3 cartas à escolha entre as que vai levar (fora as do Escudo);
    - Cofre (Duo): levando 8 ou mais, as abaixo de 7 (fora o Coringa) são queimadas;
    - Coração de Pedra (Lendário): das que sobram, leva no máximo 5 (as de cima); o resto queima.
@@ -35,7 +38,10 @@ function planoRecolher(state, player, action = {}, tolerante = false) {
   const ficar = state.discard.slice(0, n - k);
   let escudo = [];
   if (action.escudo) {
-    const cartas = cartasDoEscudo(levar);
+    const virada = tolerante && n ? state.discard[n - 1] : null; // a fechada que não serviu (no topo)
+    const cartas = virada && levar.includes(virada)
+      ? [...cartasDoEscudo(levar.filter(c => c !== virada)), virada]
+      : cartasDoEscudo(levar);
     if ((player.escudos || 0) > 0 && cartas.length) escudo = cartas;
     else if (!tolerante) return { ok: false };
   }
@@ -179,7 +185,7 @@ function opcoesFechada(state, player, card = null) {
   const comRede = redeDisponivel(player, card);
   if (comRede) ops.push({ txt: BOTOES.usarRede(restantes(player, 'rede_de_seguranca')), acao: {} });
   const recolhendo = comRede ? { semRede: true } : {};
-  if ((player.escudos || 0) > 0 && state.discard.length >= 1) ops.push({ txt: BOTOES.usarEscudo(cartasDoEscudo(state.discard), player.escudos - 1), acao: { escudo: true, ...recolhendo } });
+  if ((player.escudos || 0) > 0 && state.discard.length >= 1) ops.push({ txt: BOTOES.usarEscudo(cartasDoEscudo(state.discard), player.escudos - 1, true), acao: { escudo: true, ...recolhendo } });
   if (podeUsar(player, 'seguro_de_monte') && n >= 2) ops.push({ txt: BOTOES.usarSeguro(n), acao: { seguro: true, ...recolhendo } });
   if ((comRede ? ops.length === 3 : ops.length === 2)) ops.push({ txt: BOTOES.usarOsDois, acao: { escudo: true, seguro: true, ...recolhendo } });
   return ops;

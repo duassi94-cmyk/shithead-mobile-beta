@@ -328,7 +328,7 @@ const Core = (() => {
           discardCountCollected: count
         } });
         const got = collectPile(S, player, count, E, plano);
-        S.bannerText = `${player.name} revelou ${chosen.label}${chosen.suit} inválido e recolheu tudo!`;
+        S.bannerText = `${player.name} revelou ${chosen.label}${chosen.suit} inválido e ` + (got === count ? 'recolheu tudo!' : `recolheu ${got} ${got === 1 ? 'carta' : 'cartas'}.`);
         S.bannerText += H.textoAposRecolher(S, player, E);
         E.push({ type: 'blindFail', playerId, card: chosen });
         E.push({ type: 'pickup', playerId, count: got });

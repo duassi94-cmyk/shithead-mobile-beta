@@ -380,9 +380,9 @@ window.EscaladaMotor = (() => {
       const S = mesa({ n: 4, ...comMods({}, { escudos: 1 }) });
       const eu = P(S, 'eu');
       S.deck = []; eu.hand = []; eu.open = []; eu.closed = [carta(3)];
-      S.discard = [carta(4), carta(4, '♥'), carta(9)];
+      S.discard = [carta(4), carta(4, '♥'), carta(9), carta(13)];
       ok(Core.apply(S, 'eu', { type: 'PLAY_BLIND', cardId: eu.closed[0].id, escudo: true }).ok, 'Escudo que queima tudo: a ação é aceita');
-      // monte com a virada: 4, 4, 9, 3 → o Escudo queima os 3 e os 4; sobra o 9 na mão
+      // monte 4, 4, 9, K e a virada 3 → o Escudo queima os 4 e os 9 (os 2 menores do monte) e o 3 virado; sobra o K
       ok(eu.hand.length === 1 && !eu.escaped, 'Escudo: sobrou carta, segue na partida', eu.hand.map(c => c.val));
       const S2 = mesa({ n: 4, ...comMods({}, { escudos: 1 }) });
       const e2 = P(S2, 'eu');
@@ -460,9 +460,10 @@ window.EscaladaMotor = (() => {
       S4.discard = [carta(4), carta(4, '♥'), carta(6), carta(9), carta(12), carta(13)];
       const b4 = S4.burnedCount || 0;
       ok(Core.apply(S4, 'eu', { type: 'PLAY_BLIND', cardId: e4.closed[0].id, seguro: true, escudo: true }).ok, 'Fechada que não serve: a ação com Seguro e Escudo é aceita');
-      // monte com a virada: 4,4,6,9,Q,K,3 → Seguro leva as 4 de cima (9,Q,K,3); o Escudo queima os 3 e os 9
-      ok(e4.hand.map(c => c.val).sort((x, y) => x - y).join() === '12,13' && S4.burnedCount === b4 + 2 && S4.discard.length === 3,
-        'Fechada que não serve: leva só a metade e o Escudo queima os 2 menores valores', [e4.hand.map(c => c.val), S4.discard.map(c => c.val)]);
+      // monte com a virada: 4,4,6,9,Q,K,3 → Seguro leva as 4 de cima (9,Q,K,3); o Escudo queima os 9 e as Q
+      // (os 2 menores do monte que leva) e o 3 virado (relato de 2026-12-08); sobra o K
+      ok(e4.hand.map(c => c.val).join() === '13' && S4.burnedCount === b4 + 3 && S4.discard.length === 3,
+        'Fechada que não serve: leva só a metade e o Escudo queima os 2 menores valores e a virada', [e4.hand.map(c => c.val), S4.discard.map(c => c.val)]);
     }
 
     // ♥ Rede de Segurança

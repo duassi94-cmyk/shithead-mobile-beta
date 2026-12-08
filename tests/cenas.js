@@ -503,11 +503,14 @@ self.Cenas = (() => {
     [['visivel', '.esc-oferta.rar-pacto'], ['visivel', '.esc-oferta-preco'],
       ['dentroDe', '.esc-oferta-preco', '.esc-oferta.rar-pacto', 2]]);
 
-  cena('mesa-truques', 'Escalada (B3): truques na mesa (menu ⋯): o Fósforo queima o monte e a vez continua; a Lixa pergunta qual carta',
+  // 2026-12-08: os truques saíram do menu ⋯ e viraram botões no começo da faixa dos seus efeitos
+  cena('mesa-truques', 'Escalada (B3): truques como botões no começo da faixa dos seus efeitos (fora do menu ⋯): o Fósforo queima o monte e a vez continua; a Lixa pergunta qual carta',
     () => { mesaEscalada({ modo: 'encosta', partida: 3, truques: ['fosforo', 'lixa'] }); suaVez(); maoCom(3); G.discard = [carta(6, '6', '♣'), carta(9, '9', '♦')]; renderGame(); },
-    [['estado', () => !!$('#btn-esc-vez-fosforo') && !!$('#btn-esc-vez-lixa'), 'os truques não estão no menu ⋯'],
-      ['estado', () => { $('#btn-esc-vez-fosforo').click(); return G.discard.length === 0 && G.players[G.turnIdx] === eu() && !eu().truques.includes('fosforo'); }, 'o Fósforo não queimou o monte, ou passou a vez'],
-      ['estado', () => { const n = eu().hand.length; $('#btn-esc-vez-lixa').click(); return clicarEscolha(0) && eu().hand.length === n - 1; }, 'a Lixa não queimou a carta escolhida']]);
+    [['visivel', '[data-truque="fosforo"]'],
+      ['estado', () => !$('#btn-esc-vez-fosforo') && !$('#btn-esc-vez-lixa'), 'os truques ainda estão no menu ⋯'],
+      ['estado', () => { const b = $('[data-truque="fosforo"]'); return !!b && b.parentNode.firstChild === b && !b.classList.contains('apagado'); }, 'o truque não é o 1º da faixa, ou está apagado na sua vez'],
+      ['estado', () => { $('[data-truque="fosforo"]').click(); return G.discard.length === 0 && G.players[G.turnIdx] === eu() && !eu().truques.includes('fosforo') && !$('[data-truque="fosforo"]'); }, 'o Fósforo não queimou o monte, ou passou a vez'],
+      ['estado', () => { const n = eu().hand.length; $('[data-truque="lixa"]').click(); return clicarEscolha(0) && eu().hand.length === n - 1; }, 'a Lixa não queimou a carta escolhida']]);
 
   cena('inicio-encosta', 'Escalada (B3): o início com a Encosta escolhida: Apostador e melhoria inicial; começar com Seu Amparo dá 4 vidas',
     () => {

@@ -56,10 +56,24 @@
   // duração em vezes (Desfalcado da Rasteira I); "até o baralho acabar" não mostra número
   const vezesTxt = (me, id) => { const v = me.estados && me.estados[id] && me.estados[id].vezes; return v && v < 99 ? ` · ${v} ${v === 1 ? 'vez' : 'vezes'}` : ''; };
   let estadosVistos = '';
+  /* Truques (pedido do Eduardo, 2026-12-08): saem do menu ⋯ e viram botões no começo da faixa dos
+     seus efeitos, sempre em 1º (a faixa rola de lado, e o começo está sempre à vista). Fora da sua
+     vez, ou quando o truque ainda não vale, o botão fica apagado e o toque explica. */
+  function botaoTruque(G, me, id, vale, varios) {
+    const d = Mods.porId(id);
+    const nome = d ? d.nome : id;
+    const explica = limpo(Mods.explicacao(id) || (d && d.efeito) || '');
+    return el('button', { type: 'button', class: 'meu-estado estado-truque' + (vale ? '' : ' apagado'), 'data-truque': id,
+      'aria-label': `Truque ${nome}: ${explica}` + (vale ? '' : ' (agora não)'),
+      on: { click: (ev) => { ev.stopPropagation(); if (vale) usarBotao(id); else showInfoToast(`Truque ${nome}: ${explica} Use na sua vez, antes de jogar.`); } } },
+      el('span', { class: 'meu-estado-pill' }, icone('i-flask'), el('b', {}, nome)));
+  }
   function desenharMeusEstados(me) {
     // estados que você está sofrendo + os escudos que tem (pedido do Eduardo); escudos por último
     const todos = me ? (estadosDoAssento(me) || []) : [];
     const lista = [...todos.filter(e => e.id !== 'escudo'), ...todos.filter(e => e.id === 'escudo')];
+    const truques = me && Array.isArray(me.truques) ? me.truques : [];
+    const valem = new Set(me && G ? Mods.botoesNaVez(G, me).filter(b => b.aviso === 'truques').map(b => b.id) : []);
     const ids = lista.map(e => e.id).join(',');
     const novos = lista.filter(e => !estadosVistos.split(',').includes(e.id)).map(e => e.id);
     estadosVistos = ids;
@@ -84,18 +98,19 @@
     };
     // Linha própria no topo do leque e do resumo (na mesma linha das cartas da mesa não cabia)
     const zona = document.getElementById('player-zone');
-    if (zona) zona.classList.toggle('com-estados', lista.length > 0);
+    const tem = lista.length + truques.length > 0;
+    if (zona) zona.classList.toggle('com-estados', tem);
     [['.hand-layer', 'meus-estados-leque'], ['.hand-dock', 'meus-estados-resumo']].forEach(([sel, id]) => {
       const camada = document.querySelector('#player-zone ' + sel);
       if (!camada) return;
       let box = document.getElementById(id);
-      if (!lista.length) { if (box) box.remove(); return; }
+      if (!tem) { if (box) box.remove(); return; }
       if (!box) {
         box = el('div', { id, class: 'meus-estados', role: 'group', 'aria-label': 'Seus efeitos' });
         camada.prepend(box);
       }
       box.classList.toggle('varios', varios);
-      box.replaceChildren(...lista.map(pilula));
+      box.replaceChildren(...truques.map(id => botaoTruque(G, me, id, valem.has(id), varios)), ...lista.map(pilula));
     });
   }
   // Mesa comum: tira a faixa de efeitos que ficou da Escalada
@@ -162,6 +177,7 @@
     const menu = document.getElementById('game-menu');
     const mao = document.querySelector('#player-zone .hand-layer');
     lista.forEach(b => {
+      if (b.aviso === 'truques') return; // truques: botões na faixa dos seus efeitos (desenharMeusEstados)
       if (menu) menu.prepend(el('button', { id: 'btn-esc-vez-' + b.id, class: 'menu-item', type: 'button', on: { click: () => { menu.hidden = true; usarBotao(b.id); } } }, icone(b.icone || 'i-hand'), el('span', {}, b.txt)));
       if (b.naMao && mao && !me.hand.length) mao.prepend(botao(b.txt, () => usarBotao(b.id), 'btn btn-secondary esc-na-mao', 'i-plus')); // como a faixa de efeitos: fora do que a mesa redesenha
       // um aviso por botão (ou por grupo: os truques avisam uma vez só)
@@ -249,6 +265,10 @@
     };
     proxima(0);
   }
+  /* No iPhone, depois do toque vem um clique automático no mesmo lugar; a escolha abre por baixo do
+     dedo (sobre as fechadas e os botões de baixo) e esse clique escolhia o 1º botão sem a pessoa ver
+     (relato de 2026-12-08: o Escudo era usado "sozinho"). Agora um clique só vale se o dedo (ou o
+     mouse) desceu na própria escolha; o clique do teclado (detail 0) e o de teste (não confiável) valem. */
   function abrirEscolha(titulo, ops, fn) {
     let box = document.getElementById('esc-escolha');
     if (box) box.remove();
@@ -256,6 +276,11 @@
       el('b', {}, titulo),
       ...ops.map(o => botao(o.txt, () => { box.remove(); fn(o.acao); }, 'btn btn-secondary w-full')),
       botao('Cancelar', () => box.remove(), 'btn btn-link w-full'));
+    let desceuAqui = false;
+    box.addEventListener('pointerdown', () => { desceuAqui = true; }, true);
+    box.addEventListener('click', (ev) => {
+      if (ev.isTrusted && ev.detail !== 0 && !desceuAqui) { ev.stopPropagation(); ev.preventDefault(); }
+    }, true);
     anexar(document.getElementById('screen-game'), box);
     box.querySelector('button').focus();
   }

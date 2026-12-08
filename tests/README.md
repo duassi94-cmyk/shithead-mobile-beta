@@ -130,7 +130,7 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `portas` | B2: a escolha da próxima mesa na Encosta (3 antes do boss: naipe, Cálice e Elite); tocar marca, "Ir para" confirma e a tela da run mostra a mesa escolhida |
 | `mesa-boss-intencao` | B3: partida de boss da Encosta (Rainha do Gelo) com a contagem da intenção no assento dele |
 | `oferta-pacto` | B3: relíquias depois do boss com um Pacto (borda de brasa, o ganho e o preço) |
-| `mesa-truques` | B3: truques no menu ⋯ da mesa: o Fósforo queima o monte e a vez continua; a Lixa pergunta qual carta |
+| `mesa-truques` | B3: truques como botões no começo da faixa dos seus efeitos (fora do menu ⋯): o Fósforo queima o monte e a vez continua; a Lixa pergunta qual carta |
 | `inicio-encosta` | B3: o início com a Encosta escolhida (Apostador e melhoria inicial); começar com Seu Amparo cria a run com 4 vidas |
 | `mesa-elite` | B2: partida com a elite (O Agiota): a contagem da intenção no assento dela, dentro do assento |
 | `poderes-uso-extra` | B1: a aba Poderes diz de onde vem o +1 uso ("O Catalisador e a afinidade de ♠ dão +2 usos.") |

@@ -312,6 +312,9 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
 #screen-game .meu-estado.estado-desfalcado .meu-estado-pill,
 #screen-game .meu-estado.estado-sobrecarregado .meu-estado-pill { --cor: #fbbf24; --fundo: rgba(251, 191, 36, 0.16); }
 #screen-game .meu-estado:focus-visible .meu-estado-pill { outline: 2px solid var(--esc-ouro); outline-offset: 2px; }
+/* Truque: botão de ação (fundo dourado) no começo da faixa; apagado fora da sua vez */
+#screen-game .meu-estado.estado-truque .meu-estado-pill { --cor: #1a120a; --fundo: var(--esc-ouro); color: #1a120a; }
+#screen-game .meu-estado.estado-truque.apagado .meu-estado-pill { opacity: 0.5; }
 /* acabou de chegar: salta uma vez */
 #screen-game .meu-estado.novo .meu-estado-pill { animation: escEstadoNovo 0.7s cubic-bezier(0.2, 1.5, 0.4, 1); }
 @keyframes escEstadoNovo { 0% { transform: scale(0.5); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
