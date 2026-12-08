@@ -50,8 +50,9 @@ if (process.env.SIM_TRABALHO) { // processo filho: as condições i ≡ w (mod N
     l.delta = +(100 * m).toFixed(1);
     l.margem = +(196 * dp / Math.sqrt(Math.max(1, d.length))).toFixed(1);
   });
-  const tabela = '| Condição | Partidas | Não é o último | 1º a escapar | Delta | Margem |\n|---|---|---|---|---|---|\n'
-    + linhas.map(l => `| ${l.id} | ${l.n} | ${l.venceu}% | ${l.primeiro}% | ${l.delta >= 0 ? '+' : ''}${l.delta} | ±${l.margem} |`).join('\n') + '\n';
+  const comDisparos = linhas.some(l => l.disparos != null); // experimento: disparos do poder por partida
+  const tabela = '| Condição | Partidas | Não é o último | 1º a escapar | Delta | Margem |' + (comDisparos ? ' Disparos/partida |' : '') + '\n|---|---|---|---|---|---|' + (comDisparos ? '---|' : '') + '\n'
+    + linhas.map(l => `| ${l.id} | ${l.n} | ${l.venceu}% | ${l.primeiro}% | ${l.delta >= 0 ? '+' : ''}${l.delta} | ±${l.margem} |` + (comDisparos ? ` ${l.disparos != null ? l.disparos : '—'} |` : '')).join('\n') + '\n';
   console.log(tabela);
   if (COLETAR) {
     const etiqueta = process.env.SIM_ETIQUETA || `balanco=partida${PARTIDA}`;

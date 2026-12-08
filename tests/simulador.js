@@ -268,6 +268,7 @@ function balanco({ partida = 7, persona = 'medium', n = 200, familia = 'melhoria
   const linhas = conds.map((c, i) => {
     if (!quais(i)) return null;
     globalThis.EXPERIMENTO_T = c.exp || null;
+    globalThis.CONTA_EXP = 0; // disparos do poder em experimento
     let n2 = 0, venceu = 0, primeiro = 0, cada = ''; // cada: o resultado da partida k (1 venceu, 0 perdeu, - erro)
     for (let k = 0; k < n; k++) {
       if (semear) Math.random = sorteioComSemente(sementeDoSorteio(k + 9001));
@@ -282,7 +283,7 @@ function balanco({ partida = 7, persona = 'medium', n = 200, familia = 'melhoria
       cada += p.S.loserId !== 'eu' ? '1' : '0';
       if (p.S.escapeOrder[0] === 'eu') primeiro++;
     }
-    return { id: c.id, n: n2, venceu: +(100 * venceu / n2).toFixed(1), primeiro: +(100 * primeiro / n2).toFixed(1), cada };
+    return { id: c.id, n: n2, venceu: +(100 * venceu / n2).toFixed(1), primeiro: +(100 * primeiro / n2).toFixed(1), cada, ...(c.exp ? { disparos: +((globalThis.CONTA_EXP || 0) / n).toFixed(2) } : {}) };
   });
   Math.random = random;
   globalThis.EXPERIMENTO_T = null;
