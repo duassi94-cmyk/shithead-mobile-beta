@@ -135,9 +135,15 @@ const AVALANCHE = {
       if (ctx.guardar && ctx.guardar.includes('avalanche')) return; // a pessoa guardou o uso
       // Nunca a última carta: escapar fica para uma jogada (como nas queimas da mão)
       if (player.hand.length + player.open.length + player.closed.length + state.deck.length <= 1) return;
-      const menor = player.hand.reduce((a, c) => (valorBaixo(c) < valorBaixo(a) ? c : a));
-      player.hand.splice(player.hand.indexOf(menor), 1);
-      prox.hand.push(menor);
+      // EXPERIMENTO Pagar em Dobro P3 (sai depois da escolha): com 5+ na mão, entrega 2
+      const dobro = (globalThis.EXPERIMENTO_T || {}).pagar_em_dobro === 'P3' && nivel(player, 'pagar_em_dobro') && ctx.maoAntes >= 5;
+      for (let k = 0; k < (dobro ? 2 : 1); k++) {
+        if (!player.hand.length || player.hand.length + player.open.length + player.closed.length + state.deck.length <= 1) break;
+        const menor = player.hand.reduce((a, c) => (valorBaixo(c) < valorBaixo(a) ? c : a));
+        player.hand.splice(player.hand.indexOf(menor), 1);
+        prox.hand.push(menor);
+      }
+      state.ultimoPresente = { de: player.id, alvo: prox.id }; // Pagar em Dobro P1 (experimento)
       usar(player, 'avalanche');
       efeito(E, player, 'avalanche', { alvos: [prox.id] });
     },

@@ -251,7 +251,7 @@ function condicoesDoBalanco({ familia = 'melhoria', ids = null, regras = CASA, m
   // EXPERIMENTO (redesenho do T): variantes = ['avalanche@A4', ...] → condição 'avalanche@A4:1' com a chave EXPERIMENTO_T
   if (variantes) {
     variantes.forEach(v => { const [id, va] = v.split('@'); const ids = id.split('+'); // 'a+b@x': combinação de poderes, todos no nível L
-      niveis.forEach(L => conds.push({ id: v + ':' + L, build: Object.fromEntries(ids.map(i => [i, L])), rel: [], exp: va ? { [ids[0]]: va } : null })); });
+      niveis.forEach(L => conds.push({ id: v + ':' + L, build: Object.fromEntries(ids.map(i => [i, L])), rel: [], exp: va ? Object.fromEntries(ids.map(i => [i, va])) : null })); });
     return conds;
   }
   Mods.REGISTRO.filter(x => x.familia === familia && (familia !== 'melhoria' || andares.includes(x.andar))
