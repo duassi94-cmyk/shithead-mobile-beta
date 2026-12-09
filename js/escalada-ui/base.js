@@ -110,7 +110,9 @@ window.EscUI = (() => {
   // O glossário de uma lista de palavras (vazio: nada)
   const glossario = (ids) => (ids.length ? el('ul', { class: 'esc-glossario' }, ...ids.map(itemGlossario)) : null);
 
-  // Tocar numa palavra-chave fora de um botão abre a explicação curta perto dela (um balão só)
+  /* Tocar numa palavra-chave abre a explicação curta perto dela (um balão só). Vale também
+     dentro de um cartão que é botão (a oferta, as mesas): o toque na palavra só explica, não
+     escolhe o cartão (relato de 2026-12-09: a explicação não era clicável na oferta). */
   function fecharBalao() { const b = document.getElementById('esc-kw-balao'); if (b) b.remove(); }
   function abrirBalao(alvo) {
     fecharBalao();
@@ -126,7 +128,7 @@ window.EscUI = (() => {
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('click', (ev) => {
       const alvo = ev.target && ev.target.closest ? ev.target.closest('.esc-kw[data-kw]') : null;
-      if (alvo && !alvo.closest('button') && !alvo.closest('#esc-kw-balao')) { abrirBalao(alvo); return; }
+      if (alvo && !alvo.closest('#esc-kw-balao')) { ev.preventDefault(); ev.stopPropagation(); abrirBalao(alvo); return; }
       fecharBalao();
     }, true);
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') fecharBalao(); });

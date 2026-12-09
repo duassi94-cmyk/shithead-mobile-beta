@@ -94,6 +94,16 @@ const SoundEngine = (() => {
     return true;
   }
 
+  /* O momento de começar um som: um pouco à frente do relógio do áudio. O relógio que a página
+     lê (currentTime) anda em saltos e fica atrás do que o aparelho já está tocando; no Chrome do
+     Android a folga cresce quando a página pesa (ele aumenta o buffer de áudio depois de cada
+     engasgo). Um som marcado para "agora" chegava atrasado e perdia o começo do envelope, que é
+     a parte mais alta: numa partida longa, os efeitos soavam cada vez mais baixos (relato de
+     2026-12-09, beta 2026-12-09.1). Com a folga, o som sai inteiro; 50 ms não se percebem
+     (o voo da carta leva 330 ms). Fora de tempo real (medir), não precisa. */
+  const FOLGA_S = 0.05;
+  const agora = () => ctx.currentTime + (destino ? 0 : FOLGA_S);
+
   /* iPhone (Safari 16.4+): a sessão de áudio fica fixa em "ambient", a dos efeitos de jogo.
      No padrão ("auto"), o iOS escolhe sozinho entre misturar com outros sons e tocar como
      mídia. Ao trocar de app (ex.: com música tocando) e voltar, ele podia mudar de modo, e o
@@ -110,7 +120,7 @@ const SoundEngine = (() => {
   // Estado do áudio agora (também para o diagnóstico em Ajustes e para os testes)
   function estado() {
     return { estado: ctx ? ctx.state : 'sem áudio', sessao: navigator.audioSession ? navigator.audioSession.type : 'sem controle',
-      taxa: ctx ? ctx.sampleRate : null, mudo: muted, volume: mestre ? +mestre.gain.value.toFixed(3) : null, vozes, correcoes, acordado: !!acordado };
+      taxa: ctx ? ctx.sampleRate : null, latencia: ctx && ctx.baseLatency != null ? +(ctx.baseLatency * 1000).toFixed(1) : null, saidaMs: ctx && ctx.outputLatency != null ? +(ctx.outputLatency * 1000).toFixed(1) : null, mudo: muted, volume: mestre ? +mestre.gain.value.toFixed(3) : null, vozes, correcoes, acordado: !!acordado };
   }
   function anotar(ev) { try { NetLog.log(ev, estado()); } catch (e) {} }
   // Voltando para o navegador: refixa a sessão e retoma o áudio (o iOS pode ter interrompido)
@@ -236,7 +246,7 @@ const SoundEngine = (() => {
   }
 
   function select() {
-    const now = ctx.currentTime;
+    const now = agora();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';
@@ -255,7 +265,7 @@ const SoundEngine = (() => {
   }
   // O deslizar da carta, com o ajuste de quem chama (o slide sozinho ou a carta jogada)
   function somDeslizar(nome) {
-    const now = ctx.currentTime;
+    const now = agora();
     const noise = ctx.createBufferSource();
     noise.buffer = createNoiseBuffer(0.14);
     const filter = ctx.createBiquadFilter();
@@ -275,7 +285,7 @@ const SoundEngine = (() => {
 
   function playCard() {
     somDeslizar('playCard');
-    const now = ctx.currentTime;
+    const now = agora();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
@@ -290,7 +300,7 @@ const SoundEngine = (() => {
   }
 
   function power2() {
-    const now = ctx.currentTime;
+    const now = agora();
     [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -306,7 +316,7 @@ const SoundEngine = (() => {
   }
 
   function power7() {
-    const now = ctx.currentTime;
+    const now = agora();
     [330, 277.18].forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -326,7 +336,7 @@ const SoundEngine = (() => {
   }
 
   function burn10() {
-    const now = ctx.currentTime;
+    const now = agora();
     const noise = ctx.createBufferSource();
     noise.buffer = createNoiseBuffer(0.45);
     const filter = ctx.createBiquadFilter();
@@ -343,7 +353,7 @@ const SoundEngine = (() => {
   }
 
   function jokerSwap() {
-    const now = ctx.currentTime;
+    const now = agora();
     [392, 523.25, 440, 587.33, 493.88, 659.25, 783.99].forEach((f, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -359,7 +369,7 @@ const SoundEngine = (() => {
   }
 
   function reverseOrder() {
-    const now = ctx.currentTime;
+    const now = agora();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';
@@ -375,7 +385,7 @@ const SoundEngine = (() => {
   }
 
   function pickupPile() {
-    const now = ctx.currentTime;
+    const now = agora();
     [311.13, 277.18, 233.08].forEach((f, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -391,7 +401,7 @@ const SoundEngine = (() => {
   }
 
   function invalidError() {
-    const now = ctx.currentTime;
+    const now = agora();
     [155, 130].forEach((f, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -407,7 +417,7 @@ const SoundEngine = (() => {
   }
 
   function gameOver() {
-    const now = ctx.currentTime;
+    const now = agora();
     [
       { f: 392.0, t: 0.0, d: 0.22 },
       { f: 369.99, t: 0.24, d: 0.22 },
@@ -429,7 +439,7 @@ const SoundEngine = (() => {
 
   // Fanfarra "trombone" exagerada para o botão GOMBRA!
   function gombra() {
-    const now = ctx.currentTime;
+    const now = agora();
     [
       { f: 196, t: 0.0, d: 0.16 },
       { f: 196, t: 0.18, d: 0.12 },
@@ -457,7 +467,7 @@ const SoundEngine = (() => {
 
   // Despertador "trrrim-trrrim" para o DORMIU?? (toca só no aparelho de quem demora)
   function alarm() {
-    const now = ctx.currentTime;
+    const now = agora();
     for (let burst = 0; burst < 3; burst++) {
       const start = now + burst * 0.42;
       for (let k = 0; k < 10; k++) {
@@ -479,7 +489,7 @@ const SoundEngine = (() => {
 
   // "Tum-tum" grave de coração quando o monte fica grande
   function heartbeat() {
-    const now = ctx.currentTime;
+    const now = agora();
     [0, 0.22, 0.9, 1.12].forEach((t, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();

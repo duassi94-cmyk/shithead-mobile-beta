@@ -447,7 +447,10 @@ self.Cenas = (() => {
       ['estado', () => $('.esc-oferta-gloss') && $('.esc-oferta-gloss').hidden, 'o glossário já vem aberto'],
       ['toque', '.esc-ver-mais'],
       ['estado', () => { $('.esc-ver-mais').click(); const g = $('.esc-oferta-gloss'); return !g.hidden && ['marcado', 'gelado', 'queima'].every(k => $$(`.esc-oferta-gloss .estado-${k}`).length >= 1); }, 'o "Como funcionam" não mostrou o glossário das palavras da oferta'],
-      ['estado', () => { if (!temLayout()) return true; $('.esc-oferta .esc-kw').click(); return !$('#esc-kw-balao'); }, 'tocar na palavra dentro do cartão abriu o balão (o toque é da escolha)']]);
+      // relato de 2026-12-09: a palavra dentro do cartão explica (abre o balão) e não escolhe o cartão
+      ['estado', () => { if (!temLayout()) return true; const k = $('.esc-oferta .esc-kw'); const card = k.closest('.esc-oferta'); k.click(); const ok = !!$('#esc-kw-balao') && !card.classList.contains('esc-marcada'); document.body.click(); return ok; }, 'tocar na palavra dentro do cartão não abriu o balão ou escolheu o cartão'],
+      // o ✓ da opção marcada fica na borda, sem cobrir os pontos de nível
+      ['estado', () => { if (!temLayout()) return true; const card = $$('.esc-oferta')[0]; card.click(); const pips = card.querySelector('.esc-niveis'); if (!pips) return false; const r = pips.getBoundingClientRect(), c = card.getBoundingClientRect(); const ck = getComputedStyle(card, '::after'); const x = c.left + parseFloat(ck.left), y = c.top + parseFloat(ck.top), w = parseFloat(ck.width), h = parseFloat(ck.height); return x + w <= r.left || x >= r.right || y + h <= r.top || y >= r.bottom; }, 'o ✓ da opção marcada cobre os pontos de nível']]);
 
   cena('palavras-chave-balao', 'Escalada (proposta 7): nas árvores, tocar numa palavra-chave abre o balão com a explicação, dentro da tela',
     () => { limpar(); gravarRun({ modo: 'encosta', build: { gelo_fino: 1 } }); showView('run'); EscaladaTela.render('run'); $('.esc-ver-arvores').click(); },

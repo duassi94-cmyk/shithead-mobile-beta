@@ -112,13 +112,14 @@ button.esc-item[aria-expanded="true"] { background: rgba(255, 255, 255, 0.1); }
 .esc-oferta.esc-marcada { box-shadow: 0 0 0 3px var(--esc-ouro), 0 6px 18px rgba(0, 0, 0, 0.45); }
 .esc-oferta { position: relative; transition: box-shadow 0.18s, transform 0.18s; }
 .esc-oferta.esc-marcada::after {
-  content: '✓'; position: absolute; top: 8px; right: 10px; width: 24px; height: 24px; border-radius: 50%;
+  content: '✓'; position: absolute; top: -12px; left: -8px; width: 26px; height: 26px; border-radius: 50%; z-index: 2; /* na borda: não cobre os pontos de nível */
+  box-shadow: 0 0 0 3px var(--esc-fundo-escuro, #140e09);
   font: 800 14px/24px system-ui, sans-serif; text-align: center; color: #1a120a; background: var(--esc-ouro);
 }
 /* Cálice: a opção que sobe junto com a marcada (selo) e a linha que diz qual é */
 .esc-oferta.esc-sobe-junto { box-shadow: 0 0 0 2px var(--esc-ouro); }
 .esc-oferta.esc-sobe-junto::after {
-  content: 'Sobe junto'; position: absolute; top: 8px; right: 10px; padding: 2px 8px; border-radius: 999px;
+  content: 'Sobe junto'; position: absolute; top: -11px; left: 14px; padding: 2px 8px; border-radius: 999px; z-index: 2;
   font: 800 11px/18px system-ui, sans-serif; letter-spacing: 0.04em; color: #1a120a; background: var(--esc-ouro);
 }
 .esc-ofertas.esc-novas .esc-oferta.esc-sobe-junto::after { content: 'Entra junto'; }
@@ -418,7 +419,7 @@ html[data-motion="reduced"] .esc-porta { animation: none; }
 .esc-kw .ico { width: 1em; height: 1em; vertical-align: -0.14em; margin-right: 0.12em; }
 .estado-queima { color: #ffb347; }
 .esc-kw[data-kw] { cursor: help; text-decoration: underline dotted; text-underline-offset: 2px; }
-button .esc-kw[data-kw] { cursor: inherit; text-decoration: none; }
+/* dentro de um cartão-botão a palavra também explica (base.js): mesmo sublinhado pontilhado */
 .esc-glossario { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .esc-glossario-item { display: grid; gap: 1px; font-size: 13px; line-height: 1.35; }
 .esc-glossario-item .esc-kw { font-size: 13px; }
