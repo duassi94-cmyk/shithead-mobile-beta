@@ -366,6 +366,22 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
 /* acabou de chegar: salta uma vez */
 #screen-game .meu-estado.novo .meu-estado-pill { animation: escEstadoNovo 0.7s cubic-bezier(0.2, 1.5, 0.4, 1); }
 @keyframes escEstadoNovo { 0% { transform: scale(0.5); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
+/* Leque: a faixa na linha das cartas da mesa, em até 2 linhas que rolam de lado (mesa.js) */
+/* uma linha que rola de lado (a linha da mesa tem 44 px: mais alta, o leque encolhia); a ponta
+   some aos poucos para mostrar que há mais */
+#screen-game .meus-estados.na-linha {
+  flex: 1 1 auto; margin-right: 0; gap: 4px;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent);
+}
+/* na troca de cartas a linha da mesa é alta (76 px): cabem 2 linhas */
+#screen-game .player-zone.table-swap .meus-estados.na-linha {
+  height: auto; max-height: 64px; display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 30px);
+  grid-auto-columns: max-content; justify-content: start; align-content: center; column-gap: 4px; row-gap: 2px;
+}
+#screen-game .meus-estados.na-linha .meu-estado::after { inset: -1px -2px; } /* 2 linhas: o toque não invade a vizinha */
+/* vários na linha: só o ícone (o escudo mantém o número, o truque o nome; tocar explica) */
+#screen-game .meus-estados.na-linha.varios .meu-estado:not(.estado-escudo):not(.estado-truque) .meu-estado-pill b { display: none; }
 /* Só com as cartas da mesa: a faixa fica centrada */
 #screen-game .player-zone.table-only .meus-estados { justify-content: center; margin-right: 0; }
 /* vários de uma vez: só ícone e nome, mais justos */

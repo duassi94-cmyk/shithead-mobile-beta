@@ -293,6 +293,24 @@ self.Cenas = (() => {
     },
     [['visivel', '#meus-estados-resumo'], ['toque', '#meus-estados-resumo .meu-estado'], ['estavel', larguraResumo, 20]]);
 
+  // Relato de 2026-12-09: com efeitos (estados, escudos, truques) no leque, as cartas da mesa
+  // ficavam pequenas e empilhadas; elas ficam do tamanho de quando não há efeito
+  cena('mesa-estados-leque', 'Escalada: Gelado, 2 escudos e um truque no leque; as cartas da mesa do mesmo tamanho de quando não há efeito',
+    () => {
+      mesaEscalada({ build: { eco: 1 } }); suaVez();
+      const me = eu(); me.escudos = 2; me.truques = ['jejum']; Mods.aplicarEstado(G, me, 'gelado', {}, null); renderGame();
+      setHandOpen(true); renderGame();
+    },
+    [['visivel', '#meus-estados-leque'], ['visivel', '#my-table-cards .playing-card'],
+      ['semSobreposicao', '#meus-estados-leque .meu-estado', '#my-table-cards .playing-card', 2, true],
+      ['estado', () => {
+        if (!temLayout()) return true;
+        const com = $('#my-table-cards .playing-card').getBoundingClientRect().width;
+        const me = eu(); me.escudos = 0; me.truques = []; me.estados = {}; renderGame();
+        const sem = $('#my-table-cards .playing-card').getBoundingClientRect().width;
+        return com >= sem - 1;
+      }, 'com efeitos no leque, as cartas da mesa ficam menores que sem efeito']]);
+
   cena('recolher-troco', 'Escalada: Troco II. Pegar o monte pergunta se usa ou guarda o Troco; guardar não gasta (regra "sempre há escolha", balanço B4)',
     () => {
       mesaEscalada({ build: { troco: 2 }, modo: 'encosta' }); suaVez(); // o Troco é do andar 2 (Encosta)

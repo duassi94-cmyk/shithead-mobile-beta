@@ -116,6 +116,7 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `resumo` | resumo da mão (11 cartas): o tamanho das cartas fica estável |
 | `resumo-sem-grade` | o mesmo resumo desenhado sem a grade (como o Safari do iPhone pode fazer) |
 | `escalada-estados` | Escalada: Gelado e 2 escudos junto da mão, no leque e no resumo |
+| `mesa-estados-leque` | Escalada: Gelado, 2 escudos e um truque no leque; as cartas da mesa do mesmo tamanho de quando não há efeito |
 | `chip-mao` | Escalada: partida 27 e mão de 5. Em celular estreito (320 e 360 px), o chip das vidas não espreme o título da vez (mínimo 96 px) |
 | `fechada-escudo` | Escalada: virar a fechada pergunta antes de gastar o Escudo |
 | `recolher-troco` | Escalada (Encosta): pegar o monte com o Troco pergunta se usa ou guarda |

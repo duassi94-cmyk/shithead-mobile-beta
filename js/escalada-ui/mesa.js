@@ -96,19 +96,26 @@
         on: { click: (ev) => { ev.stopPropagation(); showInfoToast(`${nome}: ${limpo(explica)}`); } } },
         el('span', { class: 'meu-estado-pill' }, icone(e.icone), el('b', {}, nome), det ? el('small', {}, det) : null));
     };
-    // Linha própria no topo do leque e do resumo (na mesma linha das cartas da mesa não cabia)
+    /* Onde fica a faixa:
+       - leque: na mesma linha das cartas da mesa, entre elas e o botão Resumo, em até 2 linhas
+         (relato de 2026-12-09: numa linha própria em cima, ela empurrava a mesa e o leque
+         encolhia; agora as cartas ficam do tamanho de quando não há efeito);
+       - só com as cartas da mesa e no resumo: uma linha própria no topo. */
     const zona = document.getElementById('player-zone');
     const tem = lista.length + truques.length > 0;
     if (zona) zona.classList.toggle('com-estados', tem);
+    const soMesa = !!zona && zona.classList.contains('table-only');
     [['.hand-layer', 'meus-estados-leque'], ['.hand-dock', 'meus-estados-resumo']].forEach(([sel, id]) => {
       const camada = document.querySelector('#player-zone ' + sel);
       if (!camada) return;
       let box = document.getElementById(id);
       if (!tem) { if (box) box.remove(); return; }
-      if (!box) {
-        box = el('div', { id, class: 'meus-estados', role: 'group', 'aria-label': 'Seus efeitos' });
-        camada.prepend(box);
-      }
+      if (!box) box = el('div', { id, class: 'meus-estados', role: 'group', 'aria-label': 'Seus efeitos' });
+      const cab = id === 'meus-estados-leque' && !soMesa ? camada.querySelector('.hand-layer-head') : null;
+      const slot = cab && cab.querySelector('.layer-table-slot');
+      if (slot) { if (box.previousElementSibling !== slot) slot.after(box); }
+      else if (camada.firstElementChild !== box) camada.prepend(box);
+      box.classList.toggle('na-linha', !!slot);
       box.classList.toggle('varios', varios);
       box.replaceChildren(...truques.map(id => botaoTruque(G, me, id, valem.has(id), varios)), ...lista.map(pilula));
     });
