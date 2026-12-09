@@ -434,8 +434,8 @@ self.Cenas = (() => {
 
   cena('palavras-chave-balao', 'Escalada (proposta 7): nas árvores, tocar numa palavra-chave abre o balão com a explicação, dentro da tela',
     () => { limpar(); gravarRun({ modo: 'encosta', build: { gelo_fino: 1 } }); showView('run'); EscaladaTela.render('run'); $('.esc-ver-arvores').click(); },
-    [['visivel', '#esc-arvores .esc-arvore-item .esc-kw[data-kw]'],
-      ['estado', () => { if (!temLayout()) return true; const k = $('#esc-arvores .esc-arvore-item .esc-kw[data-kw="gelado"]'); k.scrollIntoView({ block: 'center' }); k.click(); const b = $('#esc-kw-balao'); return !!b && /Gelado/.test(textoDe(b)) && /só pode jogar 1 carta/.test(textoDe(b)) && dentroDaTela(b); }, 'o balão do Gelado não abriu ou saiu da tela'],
+    [['visivel', '#esc-arvores .esc-arvore-efeito .esc-kw[data-kw]'],
+      ['estado', () => { if (!temLayout()) return true; const k = $('#esc-arvores .esc-arvore-efeito .esc-kw[data-kw="gelado"]'); k.scrollIntoView({ block: 'center' }); k.click(); const b = $('#esc-kw-balao'); return !!b && /Gelado/.test(textoDe(b)) && /só pode jogar 1 carta/.test(textoDe(b)) && dentroDaTela(b); }, 'o balão do Gelado não abriu ou saiu da tela'],
       ['estado', () => { if (!temLayout()) return true; document.body.click(); return !$('#esc-kw-balao'); }, 'o balão não fechou com outro toque'],
       ['estado', () => $$('#esc-arvores .esc-detalhes .esc-glossario-item').length === 7, 'faltou o glossário completo nas árvores']]);
 
@@ -469,6 +469,24 @@ self.Cenas = (() => {
       ['estado', () => { if (!temLayout()) return true; $('#esc-arvores .esc-objetivo-btn[data-objetivo="inverno"]').scrollIntoView({ block: 'center' }); $('#esc-arvores .esc-objetivo-btn[data-objetivo="inverno"]').click(); return $('#esc-arvores .esc-folha').scrollTop > 200; }, 'fixar reabriu as árvores no topo (perdeu o ponto da lista)'],
       ['estado', () => { if (temLayout()) $('#esc-arvores .esc-objetivo-btn[data-objetivo="inverno"]').click(); $('#esc-arvores .esc-objetivo-btn[data-objetivo="inverno"]').click(); return /Objetivo: Inverno/.test(textoDe($('.esc-objetivo'))) && $('#esc-arvores .esc-objetivo-btn[data-objetivo="inverno"]').getAttribute('aria-pressed') === 'true'; }, 'fixar não mostrou a linha do objetivo nem marcou o botão'],
       ['estado', () => { $('#esc-arvores .esc-objetivo-btn[data-objetivo="inverno"]').click(); return !JSON.parse(Store.get(Escalada.chaveRun('encosta'))).objetivo; }, 'tocar de novo não desfez o objetivo']]);
+
+  /* ---- Proposta 6: árvores com filtro e pré-requisitos como botões ----------------------- */
+  const visiveis = () => $$('#esc-arvores .esc-arvore-item').filter(li => !li.hidden && li.getBoundingClientRect().height > 0);
+  cena('arvores-filtro', 'Escalada (proposta 6): filtros Minhas / Posso pegar / Todas; o "?" abre a explicação; o pré-requisito leva até a melhoria',
+    () => { limpar(); gravarRun({ modo: 'encosta', build: { sete_afiado: 1 } }); showView('run'); EscaladaTela.render('run'); $('.esc-ver-arvores').click(); },
+    [['visivel', '#esc-arvores .esc-filtro[data-filtro="minhas"]'],
+      ['toque', '#esc-arvores .esc-filtro[data-filtro="posso"]'],
+      ['estado', () => $$('#esc-arvores .esc-arvore-item[data-arvore-id="inverno"] .esc-req[data-vai="sete_afiado"].cumprido').length > 0 && $$('#esc-arvores .esc-arvore-item[data-arvore-id="inverno"] .esc-req[data-vai="gelo_fino"]').some(b => !b.classList.contains('cumprido')), 'o Inverno não mostra Sete Afiado (cumprido) e Gelo Fino como botões'],
+      ['estado', () => { if (!temLayout()) return true; $('#esc-arvores .esc-filtro[data-filtro="minhas"]').click(); const v = visiveis(); return v.length === 1 && v[0].getAttribute('data-arvore-id') === 'sete_afiado'; }, '"Minhas" não mostrou só o Sete Afiado'],
+      ['estado', () => { if (!temLayout()) return true; $('#esc-arvores .esc-filtro[data-filtro="posso"]').click(); const v = visiveis(); return v.some(li => li.classList.contains('livre')) && !v.some(li => li.classList.contains('trancado')); }, '"Posso pegar" mostrou trancados ou nenhum livre'],
+      ['estado', () => { if (!temLayout()) return true; $('#esc-arvores .esc-filtro[data-filtro="todas"]').click(); return visiveis().some(li => li.classList.contains('trancado')); }, '"Todas" não voltou a mostrar os trancados'],
+      ['estado', () => { if (!temLayout()) return true; const li = $('#esc-arvores .esc-arvore-item[data-arvore-id="gelo_fino"]'); const b = li.querySelector('.esc-arvore-mais'); const exp = li.querySelector('.esc-arvore-exp'); if (!exp.hidden) return false; b.click(); const ok = !exp.hidden && b.getAttribute('aria-expanded') === 'true'; b.click(); return ok && exp.hidden; }, 'o "?" não abre e fecha a explicação'],
+      ['estado', () => { if (!temLayout()) return true; $('#esc-arvores .esc-filtro[data-filtro="minhas"]').click();
+        $('#esc-arvores .esc-arvore-item[data-arvore-id="inverno"]').hidden = false; // o botão está no Inverno (trancado): mostra só ele para tocar
+        $('#esc-arvores .esc-arvore-item[data-arvore-id="inverno"] .esc-req[data-vai="gelo_fino"]').click();
+        const alvo = $('#esc-arvores .esc-arvore-item[data-arvore-id="gelo_fino"]'); 
+        // (a rolagem é suave: a conferência síncrona vê o foco e o pisca, não a posição final)
+        return !alvo.hidden && alvo.classList.contains('esc-piscar') && document.activeElement === alvo && $('#esc-arvores .esc-filtro[data-filtro="todas"]').getAttribute('aria-pressed') === 'true'; }, 'o botão do pré-requisito não levou até o Gelo Fino']]);
 
   cena('arvores-encosta', 'Escalada (B1): árvores no perfil da Encosta, com afinidade, Duos, Lendário na build e itens trancados',
     () => {

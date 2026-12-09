@@ -22,6 +22,61 @@
   /* Um poder da árvore: nome, nível (I a III), o que faz agora (ou no nível I) e para que serve.
      estado: 'tem' | 'livre' (pode aparecer nas ofertas) | 'trancado' (falta o pré-requisito) |
      'fora' (as regras da run o tiram). Lendário e Duo não têm nível. */
+  /* Os pré-requisitos como botões (proposta 6): cada melhoria citada leva até ela na árvore
+     (o filtro volta para "Todas" e o item pisca). O que você já tem vem marcado. */
+  function linhaPrecisa(x, precisa, estado, run) {
+    const ic = estado === 'trancado' ? icone('i-lock') : icone('i-check');
+    const grupos = x.andar === 2 ? null : x.requisitos;
+    if (!grupos || !grupos.length) return el('small', { class: 'esc-arvore-precisa' }, ic, ' ', precisa);
+    const opcao = (op) => {
+      if (NAIPES.some(([n]) => n === op)) return el('span', {}, `qualquer melhoria de ${op}`);
+      const [id, min] = op.split(':');
+      const y = Mods.porId(id);
+      if (!y) return el('span', {}, id);
+      const tem = (run.build[id] || 0) >= (+min || 1);
+      return el('button', { type: 'button', class: 'esc-req' + (tem ? ' cumprido' : ''), 'data-vai': id,
+        'aria-label': `${y.nome}${min ? ` nível ${ROMANO[+min]}` : ''}${tem ? ' (já tem)' : ''}: ir até ela`,
+        on: { click: () => irAte(id) } }, tem ? icone('i-check') : null, `${y.nome}${min ? ` ${ROMANO[+min]}+` : ''}`);
+    };
+    const partes = [];
+    grupos.forEach((g, i) => {
+      if (i) partes.push(el('span', { class: 'esc-req-sep' }, '+'));
+      g.forEach((op, k) => { if (k) partes.push(el('span', { class: 'esc-req-sep' }, 'ou')); partes.push(opcao(op)); });
+    });
+    return el('div', { class: 'esc-arvore-precisa' }, ic, el('span', {}, 'Precisa de'), ...partes);
+  }
+  // Vai até um poder na folha das árvores: mostra todos, rola até ele e pisca
+  function irAte(id) {
+    aplicarFiltro('todas');
+    const alvo = document.querySelector(`#esc-arvores [data-arvore-id="${id}"]`);
+    if (!alvo) return;
+    alvo.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    alvo.classList.remove('esc-piscar'); void alvo.offsetWidth; alvo.classList.add('esc-piscar');
+    alvo.setAttribute('tabindex', '-1'); alvo.focus({ preventScroll: true });
+  }
+
+  /* Filtros da folha (proposta 6): "Minhas" (o que você tem), "Posso pegar" (o que tem e o que
+     já pode aparecer nas ofertas) e "Todas". Esconde itens e as seções que ficam vazias. */
+  const FILTROS = [['minhas', 'Minhas'], ['posso', 'Posso pegar'], ['todas', 'Todas']];
+  let filtroAtual = 'todas';
+  function aplicarFiltro(f) {
+    filtroAtual = f;
+    const folha = document.getElementById('esc-arvores');
+    if (!folha) return;
+    folha.querySelectorAll('.esc-filtro').forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute('data-filtro') === f)));
+    const mostra = (li) => f === 'todas' || li.classList.contains('tem') || (f === 'posso' && li.classList.contains('livre'));
+    folha.querySelectorAll('.esc-arvore-item').forEach(li => { li.hidden = !mostra(li); });
+    folha.querySelectorAll('.esc-arvore-trancado').forEach(p => { p.hidden = f !== 'todas'; });
+    folha.querySelectorAll('.esc-arvore').forEach(sec => {
+      sec.hidden = f !== 'todas' && ![...sec.querySelectorAll('.esc-arvore-item')].some(li => !li.hidden);
+    });
+    const vazio = folha.querySelector('.esc-filtro-vazio');
+    if (vazio) vazio.hidden = f === 'todas' || [...folha.querySelectorAll('.esc-arvore-item')].some(li => !li.hidden);
+  }
+  const barraFiltros = () => el('div', { class: 'esc-filtros', role: 'group', 'aria-label': 'Mostrar' },
+    ...FILTROS.map(([id, nome]) => el('button', { type: 'button', class: 'esc-filtro', 'data-filtro': id, 'aria-pressed': String(id === filtroAtual),
+      on: { click: () => aplicarFiltro(id) } }, nome)));
+
   function itemArvore(x, nivel, estado) {
     const tem = nivel > 0;
     const semNivel = x.familia === 'lendario' || x.familia === 'duo';
@@ -30,11 +85,16 @@
     const it = itemDaBuild(x.id, tem ? nivel : 1);
     const prefixo = semNivel ? '' : (tem ? `${ROMANO[nivel]}: ` : 'I: ');
     const precisa = x.andar === 2 ? `Abre com uma melhoria do andar 1 de ${x.naipe}.` : it.requisitos;
-    return el('li', { class: 'esc-arvore-item ' + estado + (semNivel ? ' rar-' + x.familia : '') },
-      el('div', { class: 'esc-arvore-nome' }, el('b', {}, x.familia === 'duo' ? `${it.naipe} ${x.nome}` : x.nome), pips),
-      el('span', {}, ...rico(prefixo + it.texto)),
-      Mods.explicacao(x.id) ? el('small', {}, ...rico(limpo(Mods.explicacao(x.id)))) : null,
-      !tem && precisa ? el('small', { class: 'esc-arvore-precisa' }, estado === 'trancado' ? icone('i-lock') : icone('i-check'), ' ', precisa) : null,
+    // A explicação longa fica recolhida (proposta 6): o botão "Como funciona" abre e fecha
+    const exp = Mods.explicacao(x.id) ? el('small', { class: 'esc-arvore-exp', hidden: true }, ...rico(limpo(Mods.explicacao(x.id)))) : null;
+    if (exp) exp.hidden = true;
+    const abrir = exp ? el('button', { type: 'button', class: 'esc-arvore-mais', 'aria-expanded': 'false', 'aria-label': `Como funciona ${x.nome}` }, '?') : null;
+    if (abrir) abrir.addEventListener('click', () => { exp.hidden = !exp.hidden; abrir.setAttribute('aria-expanded', String(!exp.hidden)); });
+    return el('li', { class: 'esc-arvore-item ' + estado + (semNivel ? ' rar-' + x.familia : ''), 'data-arvore-id': x.id },
+      el('div', { class: 'esc-arvore-nome' }, el('b', {}, x.familia === 'duo' ? `${it.naipe} ${x.nome}` : x.nome), pips, abrir),
+      el('span', { class: 'esc-arvore-efeito' }, ...rico(prefixo + it.texto)),
+      exp,
+      !tem && precisa ? linhaPrecisa(x, precisa, estado, runAberta || { build: {} }) : null,
       estado === 'fora' ? el('small', { class: 'esc-arvore-fora' }, 'Não aparece com as regras desta run.') : null,
       botaoObjetivo(x, tem, estado));
   }
@@ -110,10 +170,13 @@
       el('div', { class: 'esc-folha', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Árvores de poderes' },
         el('div', { class: 'esc-folha-cab' }, el('h3', {}, 'Árvores de poderes'), fechar),
         el('p', { class: 'esc-nota' }, 'Cada naipe é uma escola. Depois de cada partida vencida você escolhe 1 melhoria entre 3; escolher uma que já tem a evolui (I → II → III).'),
+        barraFiltros(),
+        el('p', { class: 'esc-nota esc-filtro-vazio', hidden: true }, 'Nada aqui ainda: vença uma partida para escolher a primeira melhoria.'),
         arvores(run),
         // Palavras-chave (proposta 7): o mesmo glossário dos balões, todo junto
         el('details', { class: 'esc-detalhes' }, el('summary', {}, 'Palavras-chave (toque numa para ver)'), glossario(PALAVRAS.map(p => p[0])))));
     anexar(document.body, folha);
+    aplicarFiltro(filtroAtual);
     document.addEventListener('keydown', aoTeclar);
     fechar.focus();
   }

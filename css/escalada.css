@@ -431,7 +431,7 @@ button .esc-kw[data-kw] { cursor: inherit; text-decoration: none; }
 
 /* ---- Objetivo fixado (proposta 4 da pesquisa de 2026-12-08) ----------------------------- */
 .esc-objetivo-btn {
-  font: inherit; font-size: 12px; justify-self: start; display: inline-flex; align-items: center; gap: 5px;
+  font: inherit; font-size: 12px; align-self: flex-start; display: inline-flex; align-items: center; gap: 5px;
   min-height: 36px; margin-top: 4px; padding: 4px 12px; border-radius: 999px; cursor: pointer;
   border: 1px dashed var(--esc-ouro); background: transparent; color: var(--esc-ouro);
 }
@@ -443,3 +443,34 @@ button .esc-kw[data-kw] { cursor: inherit; text-decoration: none; }
 .esc-objetivo .ico { width: 15px; height: 15px; color: var(--esc-ouro); }
 .esc-objetivo b { color: var(--esc-texto); }
 .esc-objetivo.pronto b { color: var(--esc-ouro); }
+
+/* ---- Árvores com filtro e pré-requisitos que levam até a melhoria (proposta 6) ---------- */
+.esc-filtros { display: flex; gap: 6px; margin: 4px 0 10px; }
+.esc-filtro {
+  flex: 1; min-height: 40px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  border-radius: 999px; border: 1px solid var(--esc-borda); background: transparent; color: var(--esc-fraco);
+}
+.esc-filtro[aria-pressed="true"] { background: rgba(232, 184, 92, 0.16); border-color: var(--esc-ouro); color: var(--esc-ouro); }
+.esc-arvore-nome { display: flex; align-items: center; gap: 8px; }
+.esc-arvore-nome .esc-pips { margin-left: auto; }
+.esc-arvore-mais {
+  flex: 0 0 auto; width: 28px; height: 28px; position: relative; border-radius: 50%; cursor: pointer; font: inherit; font-size: 13px; font-weight: 800;
+  border: 1px solid var(--esc-borda); background: transparent; color: var(--esc-fraco);
+}
+.esc-arvore-mais::after { content: ''; position: absolute; inset: -8px; } /* área de toque de 44 px */
+.esc-arvore-mais[aria-expanded="true"] { color: var(--esc-ouro); border-color: var(--esc-ouro); }
+.esc-arvore-precisa { flex-wrap: wrap; font-size: 12px; color: var(--esc-fraco); }
+.esc-req {
+  font: inherit; font-size: 12px; min-height: 30px; padding: 3px 10px; border-radius: 999px; cursor: pointer; position: relative;
+  display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--esc-borda); background: var(--esc-fundo); color: var(--esc-texto);
+}
+.esc-req::after { content: ''; position: absolute; inset: -7px -2px; }
+.esc-req.cumprido { border-color: var(--esc-ouro); color: var(--esc-ouro); }
+.esc-req .ico { width: 12px; height: 12px; }
+.esc-req-sep { color: var(--esc-fraco); }
+@media (min-width: 640px) {
+  .esc-arvore-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@keyframes esc-piscar { 0%, 100% { box-shadow: none; } 30% { box-shadow: 0 0 0 3px var(--esc-ouro); } }
+.esc-arvore-item.esc-piscar { animation: esc-piscar 1.4s ease-out 1; }
+@media (prefers-reduced-motion: reduce) { .esc-arvore-item.esc-piscar { animation: none; outline: 2px solid var(--esc-ouro); } }
