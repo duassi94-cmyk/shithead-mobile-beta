@@ -7,7 +7,7 @@
    As dicas da run (as frases ficam em js/nucleo/escalada/textos.js, DICAS) aparecem no mesmo convite.
    Onde mexer: como as árvores e as dicas são desenhadas. */
 (() => {
-  const { ROMANO, NAIPES, limpo, el, anexar, icone, botao, itemDaBuild } = window.EscUI;
+  const { ROMANO, NAIPES, limpo, el, anexar, icone, botao, itemDaBuild, rico, glossario, PALAVRAS } = window.EscUI;
 
   // O 1º modo (na ordem da escalada) cujo perfil traz isto: um andar (1, 2, 3 = Lendário) ou um sistema ('duos', 'afinidade')
   function modoQueTraz(o) {
@@ -32,8 +32,8 @@
     const precisa = x.andar === 2 ? `Abre com uma melhoria do andar 1 de ${x.naipe}.` : it.requisitos;
     return el('li', { class: 'esc-arvore-item ' + estado + (semNivel ? ' rar-' + x.familia : '') },
       el('div', { class: 'esc-arvore-nome' }, el('b', {}, x.familia === 'duo' ? `${it.naipe} ${x.nome}` : x.nome), pips),
-      el('span', {}, prefixo + it.texto),
-      Mods.explicacao(x.id) ? el('small', {}, limpo(Mods.explicacao(x.id))) : null,
+      el('span', {}, ...rico(prefixo + it.texto)),
+      Mods.explicacao(x.id) ? el('small', {}, ...rico(limpo(Mods.explicacao(x.id)))) : null,
       !tem && precisa ? el('small', { class: 'esc-arvore-precisa' }, estado === 'trancado' ? icone('i-lock') : icone('i-check'), ' ', precisa) : null,
       estado === 'fora' ? el('small', { class: 'esc-arvore-fora' }, 'Não aparece com as regras desta run.') : null);
   }
@@ -47,7 +47,7 @@
     const nv = Mods.nivelAfinidade(qtd);
     return el('div', { class: 'esc-afinidade', 'aria-label': `Afinidade: ${qtd} de ${naipe}` },
       el('b', {}, `Afinidade · ${qtd} ${qtd === 1 ? 'melhoria' : 'melhorias'}`),
-      ...[2, 4].map((k, i) => el('span', { class: nv > i ? 'ativa' : null }, nv > i ? icone('i-check') : null, `Com ${k}: ${limpo(a.niveis[i])}`)));
+      ...[2, 4].map((k, i) => el('span', { class: nv > i ? 'ativa' : null }, nv > i ? icone('i-check') : null, ...rico(`Com ${k}: ${limpo(a.niveis[i])}`))));
   }
 
   // As 4 árvores para a run (o que vale vem do perfil do modo e das regras da run), e os Duos
@@ -97,7 +97,9 @@
       el('div', { class: 'esc-folha', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Árvores de poderes' },
         el('div', { class: 'esc-folha-cab' }, el('h3', {}, 'Árvores de poderes'), fechar),
         el('p', { class: 'esc-nota' }, 'Cada naipe é uma escola. Depois de cada partida vencida você escolhe 1 melhoria entre 3; escolher uma que já tem a evolui (I → II → III).'),
-        arvores(run)));
+        arvores(run),
+        // Palavras-chave (proposta 7): o mesmo glossário dos balões, todo junto
+        el('details', { class: 'esc-detalhes' }, el('summary', {}, 'Palavras-chave (toque numa para ver)'), glossario(PALAVRAS.map(p => p[0])))));
     anexar(document.body, folha);
     document.addEventListener('keydown', aoTeclar);
     fechar.focus();

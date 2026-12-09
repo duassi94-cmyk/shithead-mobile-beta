@@ -6,7 +6,7 @@
    A regra das portas mora em js/nucleo/escalada/run/portas.js. Quem guarda a run é telas.js.
    Onde mexer: o texto e o ícone de cada porta (descreverPorta). */
 (() => {
-  const { el, anexar, icone, limpo } = window.EscUI;
+  const { el, anexar, icone, limpo, rico } = window.EscUI;
   const NOME_NAIPE = { '♠': 'Espadas', '♥': 'Copas', '♦': 'Ouros', '♣': 'Paus' };
 
   /* O que a porta mostra: { titulo, texto, icone ou sym (símbolo do naipe), cls, aviso }.
@@ -45,7 +45,7 @@
     const d = descreverPorta(p, run);
     return el('button', { type: 'button', class: 'esc-porta ' + d.cls + (d.aviso ? ' porta-aviso' : ''), style: { '--i': i }, 'aria-pressed': 'false', on: { click: () => aoTocar(i) } },
       el('span', { class: 'esc-porta-ico', 'aria-hidden': 'true' }, d.sym ? d.sym : icone(d.icone)),
-      el('span', { class: 'esc-porta-corpo' }, el('b', {}, d.titulo), el('span', {}, d.texto)));
+      el('span', { class: 'esc-porta-corpo' }, el('b', {}, d.titulo), el('span', {}, ...rico(d.texto))));
   }
 
   /* As portas da run (run.portas) em box. aoEscolher(i): telas.js aplica a escolha e redesenha.

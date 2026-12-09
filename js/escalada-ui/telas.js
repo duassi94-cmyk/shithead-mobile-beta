@@ -9,7 +9,7 @@
    Script clássico carregado depois de js/jogo/ (usa startNewMatch, showView, askDialog,
    returnToLobbyScreen, regras salvas). Fluxograma da run: ARQUITETURA.md, seção 6. */
 (() => {
-  const { ROMANO, limpo, el, anexar, icone, botao, maiuscula, itemDaBuild } = window.EscUI;
+  const { ROMANO, limpo, el, anexar, icone, botao, maiuscula, itemDaBuild, rico, palavrasEm, glossario } = window.EscUI;
   const { conviteInicio, abrirArvores, fecharArvores } = window.EscUI;
   const { blocoPortas, proximaMesa } = window.EscUI;
   const { listaPoderes, renderPoderes, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, virarFechada, perguntarNaJogada, opcoesJogada, desarmarPedidos } = window.EscUI;
@@ -241,15 +241,15 @@
     for (let x = a.length - 1; x >= 0; x--) for (let y = b.length - 1; y >= 0; y--) L[x][y] = a[x] === b[y] ? L[x + 1][y + 1] + 1 : Math.max(L[x + 1][y], L[x][y + 1]);
     const partes = [];
     let x = 0, y = 0, novo = [];
-    const fecha = () => { if (novo.length) { partes.push(el('em', { class: 'esc-novo' }, novo.join(' ')), ' '); novo = []; } };
+    const fecha = () => { if (novo.length) { partes.push(el('em', { class: 'esc-novo' }, ...rico(novo.join(' '))), ' '); novo = []; } };
     while (y < b.length) {
-      if (x < a.length && a[x] === b[y]) { fecha(); partes.push(b[y] + ' '); x++; y++; }
+      if (x < a.length && a[x] === b[y]) { fecha(); partes.push(...rico(b[y]), ' '); x++; y++; }
       else if (x < a.length && L[x + 1][y] >= L[x][y + 1]) x++;
       else { novo.push(b[y]); y++; }
     }
     fecha();
     // Mudou quase tudo (ex.: Bolso Fundo I → II): o destaque não ajuda; a faixa "+" já resume
-    return L[0][0] * 2 < b.length ? [depois] : partes;
+    return L[0][0] * 2 < b.length ? rico(depois) : partes;
   }
   // Os selos de ligação com a build (proposta 3): Nova/Sobe, Afinidade, Abre, Rumo a
   function selosDoCartao(o) {
@@ -288,11 +288,11 @@
     const muda = evolui ? Mods.textoMuda(o.id, o.evoluir, o.nivel) : '';
     const antes = evolui ? limpo(Mods.textoNivel(o.id, o.evoluir)) : '';
     const corpo = evolui
-      ? [muda ? el('span', { class: 'esc-oferta-muda' }, icone('i-plus'), el('span', {}, muda)) : null,
+      ? [muda ? el('span', { class: 'esc-oferta-muda' }, icone('i-plus'), el('span', {}, ...rico(muda))) : null,
         el('span', { class: 'esc-oferta-txt' }, el('em', {}, `Com ${ROMANO[o.nivel]}: `), ...textoComNovidade(antes, texto)),
-        el('span', { class: 'esc-oferta-antes esc-mais' }, el('em', {}, `Agora (${ROMANO[o.evoluir]}): `), antes),
-        exp ? el('span', { class: 'esc-oferta-exp esc-mais' }, exp) : null]
-      : [el('span', { class: 'esc-oferta-txt' }, texto), exp ? el('span', { class: 'esc-oferta-exp esc-mais' }, exp) : null,
+        el('span', { class: 'esc-oferta-antes esc-mais' }, el('em', {}, `Agora (${ROMANO[o.evoluir]}): `), ...rico(antes)),
+        exp ? el('span', { class: 'esc-oferta-exp esc-mais' }, ...rico(exp)) : null]
+      : [el('span', { class: 'esc-oferta-txt' }, ...rico(texto)), exp ? el('span', { class: 'esc-oferta-exp esc-mais' }, ...rico(exp)) : null,
         pacto ? el('span', { class: 'esc-oferta-preco' }, el('em', {}, 'Preço: '), maiuscula(limpo(d.preco))) : null,
         especial && it.requisitos ? el('span', { class: 'esc-oferta-req' }, icone('i-check'), el('span', {}, it.requisitos.replace(/^Precisa de/, 'Você cumpriu:'))) : null];
     const selos = tipo === 'melhoria' ? selosDoCartao(o) : [];
@@ -361,9 +361,16 @@
     if (buildBox) juntar(buildBox);
     // "Como funcionam": mostra ou esconde a explicação longa de todos os cartões (fica lembrado)
     const temMais = !!lista.querySelector('.esc-mais');
+    // As palavras-chave destes cartões (proposta 7), explicadas junto com o "Como funcionam"
+    const textosDe = (o) => { const d = Mods.porId(o.id); return tipo === 'melhoria'
+      ? [Mods.textoNivel(o.id, o.nivel), o.evoluir ? Mods.textoNivel(o.id, o.evoluir) : '', o.evoluir ? Mods.textoMuda(o.id, o.evoluir, o.nivel) : '', Mods.explicacao(o.id)].join(' ')
+      : textoReliquia(d); };
+    const gloss = glossario(palavrasEm(...opcoes.map(textosDe)));
+    const glossBox = gloss ? el('div', { class: 'esc-oferta-gloss', hidden: true }, el('h3', { class: 'esc-sub' }, 'Palavras-chave'), gloss) : null;
     const verMais = temMais ? botao('Como funcionam', () => {
       const aberto = !lista.classList.contains('esc-abertas');
       lista.classList.toggle('esc-abertas', aberto);
+      if (glossBox) glossBox.hidden = !aberto;
       verMais.setAttribute('aria-expanded', String(aberto));
       verMais.lastChild.textContent = aberto ? 'Esconder detalhes' : 'Como funcionam';
       try { localStorage.setItem(CHAVE_DETALHES, aberto ? '1' : '0'); } catch (e) { /* só conveniência */ }
@@ -372,10 +379,11 @@
       let aberto = false;
       try { aberto = localStorage.getItem(CHAVE_DETALHES) === '1'; } catch (e) { /* só conveniência */ }
       lista.classList.toggle('esc-abertas', aberto);
+      if (glossBox) glossBox.hidden = !aberto;
       verMais.setAttribute('aria-expanded', String(aberto));
       verMais.lastChild.textContent = aberto ? 'Esconder detalhes' : 'Como funcionam';
     }
-    anexar(box, el('h2', { class: 'esc-titulo' }, titulo), el('p', { class: 'esc-intro' }, intro), verMais, lista, linhaJunto,
+    anexar(box, el('h2', { class: 'esc-titulo' }, titulo), el('p', { class: 'esc-intro' }, intro), verMais, lista, verMais ? glossBox : null, linhaJunto,
       temBuild ? el('h3', { class: 'esc-sub' }, 'Suas melhorias ativas') : null,
       buildBox,
       el('div', { class: 'esc-oferta-rodape' },

@@ -70,5 +70,67 @@ window.EscUI = (() => {
       texto: limpo(Mods.textoNivel(id, n)), requisitos: limpo(Mods.textoRequisitos(id))
     };
   }
-  return { NOME_VALOR, ROMANO, NAIPES, limpo, el, anexar, icone, botao, maiuscula, itemDaBuild };
+  /* ---- Palavras-chave (proposta 7 da pesquisa de 2026-12-08) -------------------------
+     Estados, escudo e queima: sempre com a mesma cor e o mesmo ícone em todo texto de poder
+     (oferta, árvores, poderes, mesas). Fora de um botão, tocar abre o glossário curto; dentro
+     de um cartão que é botão (a oferta), o "Como funcionam" mostra o glossário das palavras
+     que aparecem. A explicação vem de Mods.explicacao (js/nucleo/escalada/textos.js). */
+  const PALAVRAS = [
+    ['marcado', 'i-target', 'Marcado', 'Marcad[oa]s?'],
+    ['gelado', 'i-frost', 'Gelado', 'Gelad[oa]s?'],
+    ['desfalcado', 'i-cut', 'Desfalcado', 'Desfalcad[oa]s?'],
+    ['sobrecarregado', 'i-anchor', 'Sobrecarregado', 'Sobrecarregad[oa]s?'],
+    ['vulneravel', 'i-crack', 'Vulnerável', 'Vulner[aá]ve(?:l|is)'],
+    ['escudo', 'i-relic', 'Escudo', 'escudos?'],
+    ['queima', 'i-fire', 'Queima', 'queim(?:a|am|ar|ado|ada|ados|adas|ou|e|em|ando)']
+  ];
+  // Sem lookbehind (Safari do iOS 15.4): o caractere de antes entra no 1º grupo e volta ao texto
+  const LETRA = 'A-Za-zÀ-ÖØ-öø-ÿ';
+  const RX_PALAVRAS = new RegExp(`(^|[^${LETRA}])(?:${PALAVRAS.map(p => `(${p[3]})`).join('|')})(?=$|[^${LETRA}])`, 'gi');
+  const palavra = (id) => PALAVRAS.find(p => p[0] === id);
+  // O texto com as palavras-chave em destaque: [texto, <span>, texto, ...] (para el/anexar)
+  function rico(t) {
+    const s = String(t == null ? '' : t), partes = [];
+    let ult = 0, m;
+    RX_PALAVRAS.lastIndex = 0;
+    while ((m = RX_PALAVRAS.exec(s))) {
+      const k = m.slice(2).findIndex(x => x != null);
+      const ini = m.index + m[1].length;
+      if (ini > ult) partes.push(s.slice(ult, ini));
+      const [id, ico] = PALAVRAS[k];
+      partes.push(el('span', { class: `esc-kw estado-${id}`, 'data-kw': id }, icone(ico), m[k + 2]));
+      ult = ini + m[k + 2].length;
+    }
+    if (ult < s.length) partes.push(s.slice(ult));
+    return partes;
+  }
+  // As palavras-chave que aparecem nestes textos, na ordem da lista
+  const palavrasEm = (...textos) => { const t = textos.join(' '); return PALAVRAS.filter(p => { RX_PALAVRAS.lastIndex = 0; return [...t.matchAll(RX_PALAVRAS)].some(m => m[PALAVRAS.indexOf(p) + 2] != null); }).map(p => p[0]); };
+  const itemGlossario = (id) => { const [, ico, nome] = palavra(id); return el('li', { class: 'esc-glossario-item' }, el('b', { class: `esc-kw estado-${id}` }, icone(ico), nome), el('span', {}, limpo(Mods.explicacao(id)))); };
+  // O glossário de uma lista de palavras (vazio: nada)
+  const glossario = (ids) => (ids.length ? el('ul', { class: 'esc-glossario' }, ...ids.map(itemGlossario)) : null);
+
+  // Tocar numa palavra-chave fora de um botão abre a explicação curta perto dela (um balão só)
+  function fecharBalao() { const b = document.getElementById('esc-kw-balao'); if (b) b.remove(); }
+  function abrirBalao(alvo) {
+    fecharBalao();
+    const id = alvo.getAttribute('data-kw');
+    const b = el('div', { id: 'esc-kw-balao', class: 'esc-kw-balao', role: 'tooltip' }, glossario([id]));
+    anexar(document.body, b);
+    const r = alvo.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight;
+    const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    const y = r.bottom + 6 + h > innerHeight - 8 ? r.top - 6 - h : r.bottom + 6;
+    b.style.setProperty('left', `${Math.round(x)}px`);
+    b.style.setProperty('top', `${Math.round(Math.max(8, Math.min(innerHeight - h - 8, y)))}px`);
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('click', (ev) => {
+      const alvo = ev.target && ev.target.closest ? ev.target.closest('.esc-kw[data-kw]') : null;
+      if (alvo && !alvo.closest('button') && !alvo.closest('#esc-kw-balao')) { abrirBalao(alvo); return; }
+      fecharBalao();
+    }, true);
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') fecharBalao(); });
+  }
+
+  return { NOME_VALOR, ROMANO, NAIPES, limpo, el, anexar, icone, botao, maiuscula, itemDaBuild, rico, palavrasEm, glossario, PALAVRAS };
 })();

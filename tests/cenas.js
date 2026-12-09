@@ -411,6 +411,34 @@ self.Cenas = (() => {
       ['estado', () => { $('.esc-oferta').click(); return true; }],
       ['estado', () => $$('.esc-item.esc-acende').length === 1 && $('.esc-item.esc-acende').getAttribute('data-id') === 'nove_ardente', 'a pílula da opção marcada não acendeu']]);
 
+  /* ---- Proposta 7 da pesquisa de 2026-12-08: palavras-chave com cor e ícone ---------------- */
+  const OFERTA_KW = { partida: 4, opcoes: [
+    { id: 'interrogatorio', naipe: '♣', nivel: 2, evoluir: 1, raridade: 'incomum' },
+    { id: 'gelo_fino', naipe: '♣', nivel: 1, evoluir: 0, raridade: 'comum' },
+    { id: 'nove_ardente', naipe: '♠', nivel: 1, evoluir: 0, raridade: 'comum' }] };
+  const dentroDaTela = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; };
+  cena('palavras-chave', 'Escalada (proposta 7): Marcado, Gelado e queima com cor e ícone na oferta; o "Como funcionam" traz o glossário delas',
+    () => {
+      limpar();
+      try { localStorage.removeItem('esc_oferta_detalhes'); } catch (e) { /* sem armazenamento */ }
+      gravarRun({ modo: 'encosta', build: { interrogatorio: 1 }, oferta: OFERTA_KW });
+      showView('run'); EscaladaTela.render('run');
+    },
+    [['visivel', '.esc-oferta .esc-kw'],
+      ['estado', () => ['marcado', 'gelado', 'queima'].every(k => $$(`.esc-oferta .esc-kw[data-kw="${k}"] svg`).length > 0), 'Marcado, Gelado ou queima sem ícone e cor na oferta'],
+      ['estado', () => !temLayout() || getComputedStyle($('.esc-oferta .esc-kw[data-kw="gelado"]')).color !== getComputedStyle($('.esc-oferta .esc-oferta-txt')).color, 'Gelado com a mesma cor do texto'],
+      ['estado', () => $('.esc-oferta-gloss') && $('.esc-oferta-gloss').hidden, 'o glossário já vem aberto'],
+      ['toque', '.esc-ver-mais'],
+      ['estado', () => { $('.esc-ver-mais').click(); const g = $('.esc-oferta-gloss'); return !g.hidden && ['marcado', 'gelado', 'queima'].every(k => $$(`.esc-oferta-gloss .estado-${k}`).length >= 1); }, 'o "Como funcionam" não mostrou o glossário das palavras da oferta'],
+      ['estado', () => { if (!temLayout()) return true; $('.esc-oferta .esc-kw').click(); return !$('#esc-kw-balao'); }, 'tocar na palavra dentro do cartão abriu o balão (o toque é da escolha)']]);
+
+  cena('palavras-chave-balao', 'Escalada (proposta 7): nas árvores, tocar numa palavra-chave abre o balão com a explicação, dentro da tela',
+    () => { limpar(); gravarRun({ modo: 'encosta', build: { gelo_fino: 1 } }); showView('run'); EscaladaTela.render('run'); $('.esc-ver-arvores').click(); },
+    [['visivel', '#esc-arvores .esc-arvore-item .esc-kw[data-kw]'],
+      ['estado', () => { if (!temLayout()) return true; const k = $('#esc-arvores .esc-arvore-item .esc-kw[data-kw="gelado"]'); k.scrollIntoView({ block: 'center' }); k.click(); const b = $('#esc-kw-balao'); return !!b && /Gelado/.test(textoDe(b)) && /só pode jogar 1 carta/.test(textoDe(b)) && dentroDaTela(b); }, 'o balão do Gelado não abriu ou saiu da tela'],
+      ['estado', () => { if (!temLayout()) return true; document.body.click(); return !$('#esc-kw-balao'); }, 'o balão não fechou com outro toque'],
+      ['estado', () => $$('#esc-arvores .esc-detalhes .esc-glossario-item').length === 7, 'faltou o glossário completo nas árvores']]);
+
   cena('arvores-encosta', 'Escalada (B1): árvores no perfil da Encosta, com afinidade, Duos, Lendário na build e itens trancados',
     () => {
       limpar();

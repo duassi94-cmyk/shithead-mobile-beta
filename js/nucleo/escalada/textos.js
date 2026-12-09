@@ -127,6 +127,7 @@ const AJUDA = {
   gelado: { explica: 'Na próxima vez, só pode jogar 1 carta (sem grupos de iguais) e não pode usar 2 nem 10.' },
   desfalcado: { explica: 'Completa a mão com 1 carta a menos enquanto durar.' },
   sobrecarregado: { explica: 'Completa a mão com 1 carta a mais: mais cartas para se livrar. Dura até queimar o monte ou o baralho acabar.' },
+  queima: { explica: 'A carta ou o monte sai do jogo de vez (vai para as queimadas). Queimar o monte limpa o centro da mesa.' },
   escudo: { explica: 'Ao recolher o monte, gaste 1 escudo para queimar todas as cartas dos 2 menores valores recolhidos (por exemplo, todos os 3 e todos os 4). Máximo de 3.' }
 };
 /* O que muda ao evoluir uma melhoria (oferta "Evoluir"), por salto de nível: '12' (I → II),

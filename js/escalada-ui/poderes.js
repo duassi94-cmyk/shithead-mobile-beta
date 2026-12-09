@@ -4,11 +4,11 @@
    o que cada bot copiou) e o glossário dos estados. Aparece na tela da run ("Como funciona
    cada poder") e na aba Poderes da partida. Onde mexer: como os poderes são listados. */
 (() => {
-  const { ROMANO, NAIPES, limpo, el, anexar, maiuscula, itemDaBuild } = window.EscUI;
+  const { ROMANO, NAIPES, limpo, el, anexar, maiuscula, itemDaBuild, rico, glossario, PALAVRAS } = window.EscUI;
   /* ---- Poderes explicados: na tela da run ("Como funciona cada poder") e na aba Poderes
      da mesa. Cada um com o texto completo do nível atual e para que serve. ------------- */
   function itemPoder(titulo, texto, explica, cls = '') {
-    return el('li', { class: 'esc-poder ' + cls }, el('b', {}, titulo), texto ? el('span', {}, limpo(texto)) : null, explica ? el('small', {}, limpo(explica)) : null);
+    return el('li', { class: 'esc-poder ' + cls }, el('b', {}, titulo), texto ? el('span', {}, ...rico(limpo(texto))) : null, explica ? el('small', {}, ...rico(limpo(explica))) : null);
   }
   /* "Seus poderes" com chave de ordem (pedido do Eduardo, 2026-12-01):
      - por naipe: um grupo por naipe (com o tema), relíquias à parte;
@@ -122,8 +122,7 @@
       });
       if (agora.children.length) anexar(box, el('h4', { class: 'esc-sub' }, 'Nesta mesa'), agora);
     }
-    const estados = el('ul', { class: 'esc-poderes-lista' }, ...['gelado', 'marcado', 'desfalcado', 'sobrecarregado'].map(id => itemPoder(Mods.porId(id).nome, Mods.explicacao(id))), itemPoder('Escudo', Mods.explicacao('escudo')));
-    anexar(box, el('details', { class: 'esc-detalhes' }, el('summary', {}, 'O que são os estados e o escudo'), estados));
+    anexar(box, el('details', { class: 'esc-detalhes' }, el('summary', {}, 'Palavras-chave: estados, escudo e queima'), glossario(PALAVRAS.map(p => p[0]))));
     return box;
   }
   // Aba Poderes do painel da mesa (o jogo chama ao abrir a aba: js/jogo/81-regras-ui.js)

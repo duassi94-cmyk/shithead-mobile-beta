@@ -150,7 +150,7 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
 .estado-pill b { font-size: 11px; font-variant-numeric: tabular-nums; }
 .estado-gelado { color: #9fd8ff; }
 /* B1: Vulnerável (2 estados ou mais) e as cartas que um poder mostra (Interrogatório), numa linha só */
-.estado-vulneravel { color: #ffb4a8; }
+.estado-vulneravel { color: #f2a7e4; }
 .estado-mostra { color: var(--esc-ouro); white-space: nowrap; }
 .estado-mostra b { letter-spacing: -0.02em; }
 /* Assento estreito (iPhone SE, 375 px): com 4 pastilhas, a 2ª coluna (a das cartas mostradas)
@@ -159,8 +159,8 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
   #screen-game .seat-estados .estado-pill { padding: 0 2px; }
   .estado-mostra b { font-size: 10px; letter-spacing: -0.06em; }
 }
-.estado-marcado { color: #ff9c7a; }
-.estado-desfalcado { color: #e6d28a; }
+.estado-marcado { color: #ff8a80; }
+.estado-desfalcado { color: #9fe0a8; } /* verde: o amarelo se confundia com o dourado do "novo" */
 .estado-sobrecarregado { color: #c6b3ff; }
 .estado-escudo { color: var(--esc-ouro); }
 
@@ -396,3 +396,21 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
 html[data-motion="reduced"] .esc-porta { animation: none; }
 /* Intenção da elite no assento: a contagem regressiva */
 .estado-intencao { color: var(--esc-ouro); }
+
+/* ---- Palavras-chave (proposta 7 da pesquisa de 2026-12-08) --------------------------------
+   Estados, escudo e queima com a mesma cor (as das pastilhas da mesa) e o mesmo ícone em todo
+   texto de poder. Fora de um botão, tocar abre o balão com a explicação (base.js). */
+.esc-kw { font-weight: 700; white-space: nowrap; }
+.esc-kw .ico { width: 1em; height: 1em; vertical-align: -0.14em; margin-right: 0.12em; }
+.estado-queima { color: #ffb347; }
+.esc-kw[data-kw] { cursor: help; text-decoration: underline dotted; text-underline-offset: 2px; }
+button .esc-kw[data-kw] { cursor: inherit; text-decoration: none; }
+.esc-glossario { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.esc-glossario-item { display: grid; gap: 1px; font-size: 13px; line-height: 1.35; }
+.esc-glossario-item .esc-kw { font-size: 13px; }
+.esc-oferta-gloss { margin: 8px 0 4px; }
+.esc-kw-balao {
+  position: fixed; z-index: 1000; max-width: min(320px, calc(100vw - 16px)); padding: 10px 12px;
+  border-radius: 12px; background: rgba(14, 11, 8, 0.97); color: #f3ead8;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.12);
+}
