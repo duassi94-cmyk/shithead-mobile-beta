@@ -22,6 +22,10 @@ import { NetLog } from './netlog.js';
      inaudível (−100 dB) enquanto a página está à vista e o som ligado evita isso; com a
      página escondida ou o som desligado, ele para (bateria). Medição no Android, 2026-12-02:
      o 1º som depois do silêncio saiu 14 dB mais baixo.
+   - cada efeito é gravado uma vez (sons prontos, gravarSons) e tocado como gravação: um som
+     que chega atrasado ao áudio ainda sai inteiro, do começo (o mais alto). Sintetizado na
+     hora, o atraso cortava o começo do envelope, e no Android (Chrome e Firefox) os efeitos
+     soavam cada vez mais baixos numa partida longa (relatos de 2026-12-09).
    Onde mexer: o som de cada momento (EFEITOS), o ajuste de cada um (AJUSTE), o VOLUME geral.
    Medir: SoundEngine.medir() (cada efeito, fora de tempo real) e SoundEngine.medirSessao()
    (volume ao longo de uma sessão, em tempo real; cena som-volume).
@@ -57,6 +61,7 @@ const SoundEngine = (() => {
     // Diagnóstico: cada mudança do áudio vai para o log de conexão (o mesmo do botão
     // "Baixar log"), para um relato do celular já trazer o que aconteceu com o som
     anotar('audio_criado');
+    gravarSons();
     if (ctx.addEventListener) ctx.addEventListener('statechange', () => anotar('audio_estado'));
   }
   /* Saída acordada: liga o sinal inaudível (entra depois do volume geral, no limitador) com a
@@ -120,7 +125,7 @@ const SoundEngine = (() => {
   // Estado do áudio agora (também para o diagnóstico em Ajustes e para os testes)
   function estado() {
     return { estado: ctx ? ctx.state : 'sem áudio', sessao: navigator.audioSession ? navigator.audioSession.type : 'sem controle',
-      taxa: ctx ? ctx.sampleRate : null, latencia: ctx && ctx.baseLatency != null ? +(ctx.baseLatency * 1000).toFixed(1) : null, saidaMs: ctx && ctx.outputLatency != null ? +(ctx.outputLatency * 1000).toFixed(1) : null, mudo: muted, volume: mestre ? +mestre.gain.value.toFixed(3) : null, vozes, correcoes, acordado: !!acordado };
+      taxa: ctx ? ctx.sampleRate : null, prontos: Object.keys(prontos).length, latencia: ctx && ctx.baseLatency != null ? +(ctx.baseLatency * 1000).toFixed(1) : null, saidaMs: ctx && ctx.outputLatency != null ? +(ctx.outputLatency * 1000).toFixed(1) : null, mudo: muted, volume: mestre ? +mestre.gain.value.toFixed(3) : null, vozes, correcoes, acordado: !!acordado };
   }
   function anotar(ev) { try { NetLog.log(ev, estado()); } catch (e) {} }
   // Voltando para o navegador: refixa a sessão e retoma o áudio (o iOS pode ter interrompido)
@@ -138,7 +143,7 @@ const SoundEngine = (() => {
     muted = !muted;
     Store.set('sh_muted', String(muted));
     updateMuteButtons();
-    if (!muted) tocar(select);
+    if (!muted) tocar('select');
     else if (ctx) manterAcordado();
   }
 
@@ -191,14 +196,64 @@ const SoundEngine = (() => {
     }
     return g;
   }
-  // Toca um efeito: a única porta para um som sair (mudo, áudio pronto, volume geral)
-  function tocar(fn) {
+  // Toca um efeito pelo nome: a única porta para um som sair (mudo, áudio pronto, volume geral).
+  // Com a gravação pronta, toca a gravação; antes dela (os primeiros instantes), sintetiza.
+  function tocar(nome) {
     if (muted) return;
     fixarSessao();
     if (!garantir()) return;
-    fn();
+    if (!tocarPronto(nome)) EFEITOS[nome]();
   }
   const EFEITOS = { select, slide, playCard, power2, power7, burn10, jokerSwap, reverseOrder, pickupPile, invalidError, gameOver, gombra, alarm, heartbeat };
+
+  /* Sons prontos: cada efeito é sintetizado uma vez fora de tempo real (com o ajuste dele) e
+     guardado como gravação. Tocar a gravação não depende do relógio: começa quando o áudio
+     a recebe e sai inteira, do começo. A síntese troca ctx e destino só enquanto agenda (sem
+     espera no meio), então um som do jogo nunca cai no áudio de gravação. */
+  const prontos = {}; // nome → AudioBuffer
+  let gravou = false;
+  function gravarSons() {
+    const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (gravou || !Off) return;
+    gravou = true;
+    const real = ctx, taxa = ctx.sampleRate, fila = [];
+    try {
+      for (const [nome, fn] of Object.entries(EFEITOS)) {
+        const off = new Off(1, Math.ceil(taxa * 1.5), taxa); // o efeito mais longo tem ~1,3 s
+        ctx = off; destino = off.destination;
+        fn();
+        fila.push([nome, off]);
+      }
+    } catch (e) { anotar('audio_gravar_erro'); }
+    finally { ctx = real; destino = null; }
+    fila.forEach(([nome, off]) => {
+      new Promise((ok) => { off.oncomplete = (e) => ok(e.renderedBuffer); const p = off.startRendering(); if (p && p.then) p.then(ok); })
+        .then((b) => { prontos[nome] = aparar(b); }).catch(() => {});
+    });
+  }
+  // Corta o silêncio do fim da gravação (a voz se desliga assim que o som acaba)
+  function aparar(b) {
+    const d = b.getChannelData(0);
+    let fim = d.length;
+    while (fim > 0 && Math.abs(d[fim - 1]) < 1e-4) fim--;
+    const n = Math.max(1, fim + 64);
+    if (n >= d.length) return b;
+    const c = ctx.createBuffer(1, n, b.sampleRate);
+    c.getChannelData(0).set(d.subarray(0, n));
+    return c;
+  }
+  // Toca a gravação de um efeito direto no mestre (o ajuste já está nela); false se não há
+  function tocarPronto(nome) {
+    const b = prontos[nome];
+    if (!b || destino) return false;
+    const src = ctx.createBufferSource();
+    src.buffer = b;
+    src.connect(mestre);
+    vozes++;
+    src.onended = () => { try { src.disconnect(); } catch (e) {} vozes--; };
+    src.start();
+    return true;
+  }
   // Renderiza cada efeito fora de tempo real e devolve { nome: { rms, ajuste } } (ajuste = o que deixaria o efeito no ALVO_RMS)
   async function medir({ semAjuste = false } = {}) {
     const real = ctx, mudo = muted, salvo = { ...AJUSTE };
@@ -506,19 +561,8 @@ const SoundEngine = (() => {
     });
   }
 
-  function playByTag(tag) {
-    switch (tag) {
-      case 'BURN10': burn10(); break;
-      case 'JOKER': jokerSwap(); break;
-      case 'POWER2': power2(); break;
-      case 'POWER7': power7(); break;
-      case 'REVERSE': reverseOrder(); break;
-      case 'PICKUP': pickupPile(); break;
-      case 'GAMEOVER': gameOver(); break;
-      case 'SLIDE': slide(); break;
-      default: playCard(); break;
-    }
-  }
+  // O efeito de cada marca do jogo (sem marca conhecida: a carta jogada)
+  const POR_TAG = { BURN10: 'burn10', JOKER: 'jokerSwap', POWER2: 'power2', POWER7: 'power7', REVERSE: 'reverseOrder', PICKUP: 'pickupPile', GAMEOVER: 'gameOver', SLIDE: 'slide' };
 
   /* Volume ao longo de uma sessão, em tempo real e pelo caminho de sempre (mestre e
      limitador): mede cada efeito, toca uma "partida" de muitos efeitos seguidos e mede de
@@ -543,7 +587,7 @@ const SoundEngine = (() => {
     const buf = new Float32Array(2048);
     const nomes = Object.keys(EFEITOS);
     async function nivel(nome) {
-      tocar(EFEITOS[nome]);
+      tocar(nome);
       let pico = 0;
       const fim = performance.now() + 1500; // o efeito mais longo (alarme) tem ~1,3 s
       while (performance.now() < fim) {
@@ -569,7 +613,7 @@ const SoundEngine = (() => {
         if (k < rodadas - 1) {
           for (let i = 0; i < rajada; i++) {
             if (i % 50 === 0) aoAndar(`partida simulada: ${i} de ${rajada} sons`);
-            tocar(EFEITOS[nomes[i % 11]]);
+            tocar(nomes[i % 11]);
             await esperar(25);
           }
           await esperar(2000);
@@ -595,12 +639,13 @@ const SoundEngine = (() => {
   // Sem som nesta página, sem mudar a preferência guardada (cenas de teste)
   const silenciar = () => { muted = true; if (ctx) manterAcordado(); };
   // A API pública: cada som passa por tocar() (o efeito em si não confere mudo nem áudio)
-  const publico = (fn) => () => tocar(fn);
+  const publico = (fn) => () => tocar(fn.name);
   return {
     init, toggleMute, silenciar, estado, updateMuteButtons, medir, medirSessao,
     select: publico(select), slide: publico(slide), power2: publico(power2), power7: publico(power7),
     invalidError: publico(invalidError), gombra: publico(gombra), alarm: publico(alarm), heartbeat: publico(heartbeat),
-    playByTag: (tag) => tocar(() => playByTag(tag)),
+    playByTag: (tag) => tocar(POR_TAG[tag] || 'playCard'),
+    prontos: () => Object.keys(prontos).length,
     isReady: () => !!ctx && ctx.state === 'running'
   };
 })();
