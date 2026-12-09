@@ -9,7 +9,7 @@
    Script clássico carregado depois de js/jogo/ (usa startNewMatch, showView, askDialog,
    returnToLobbyScreen, regras salvas). Fluxograma da run: ARQUITETURA.md, seção 6. */
 (() => {
-  const { ROMANO, limpo, el, anexar, icone, botao, maiuscula, itemDaBuild, rico, palavrasEm, glossario } = window.EscUI;
+  const { ROMANO, limpo, el, anexar, icone, botao, maiuscula, itemDaBuild, rico, palavrasEm, glossario , explicaAfinidade } = window.EscUI;
   const { conviteInicio, abrirArvores, fecharArvores } = window.EscUI;
   const { blocoPortas, proximaMesa } = window.EscUI;
   const { listaPoderes, renderPoderes, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, virarFechada, perguntarNaJogada, opcoesJogada, desarmarPedidos } = window.EscUI;
@@ -263,8 +263,9 @@
       const doNaipe = ids.filter(id => Mods.porId(id).naipe === naipe);
       if (!doNaipe.length) return;
       const q = contagem ? contagem[naipe] : 0;
-      const afin = contagem ? el('span', { class: 'esc-afin' + (Mods.nivelAfinidade(q) ? ' ativa' : ''), title: `Afinidade de ${NOME_NAIPE[naipe]}: ${q} (acende com 2, sobe com 4)` },
-        `Afinidade ${q >= 4 ? '4/4' : `${q}/${q >= 2 ? 4 : 2}`}`) : null;
+      // tocar abre o balão com o que a afinidade dá (base.js, explicaAfinidade)
+      const afin = contagem ? el('button', { type: 'button', class: 'esc-afin' + (Mods.nivelAfinidade(q) ? ' ativa' : ''), ...explicaAfinidade(naipe, q),
+        'aria-label': `Afinidade de ${NOME_NAIPE[naipe]}: ${q}. Ver o que ela dá` }, `Afinidade ${q >= 4 ? '4/4' : `${q}/${q >= 2 ? 4 : 2}`}`) : null;
       anexar(box, el('div', { class: 'esc-naipe' }, el('span', { class: 'esc-naipe-sym', 'aria-label': NOME_NAIPE[naipe] }, naipe), ...doNaipe.map(pilula), afin));
     });
     const duos = ids.filter(id => Mods.porId(id).familia === 'duo');
@@ -319,7 +320,7 @@
     return objetivo.concat(Escalada.selosDaOferta(run, o).map(s => {
       if (s.tipo === 'novo') return el('span', { class: 'esc-selo esc-selo-novo' }, 'Nova');
       if (s.tipo === 'sobe') return el('span', { class: 'esc-selo esc-selo-sobe' }, `Sobe ${ROMANO[s.de]} → ${ROMANO[s.para]}`);
-      if (s.tipo === 'afinidade') return el('span', { class: 'esc-selo esc-selo-afinidade', title: `Com ${s.qtd} melhorias de ${NOME_NAIPE[s.naipe]}, a afinidade do naipe ${s.nivel === 2 ? 'sobe' : 'acende'}` }, `Afinidade ${s.naipe} ${s.qtd}/${s.nivel === 2 ? 4 : 2}`);
+      if (s.tipo === 'afinidade') return el('span', { class: 'esc-selo esc-selo-afinidade', ...explicaAfinidade(s.naipe, s.qtd) }, `Afinidade ${s.naipe} ${s.qtd}/${s.nivel === 2 ? 4 : 2}`);
       if (s.tipo === 'abre') return el('span', { class: 'esc-selo esc-selo-abre' }, `Abre ${nome(s.id)}`);
       if (s.tipo === 'andar2') return el('span', { class: 'esc-selo esc-selo-andar' }, `Abre o andar 2 de ${s.naipe}`);
       return el('span', { class: 'esc-selo' }, `Rumo a ${nome(s.id)} · falta ${s.faltam}`);

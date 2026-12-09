@@ -612,6 +612,41 @@ self.Cenas = (() => {
       ['toque', '.esc-porta'],
       ['estado', () => { $$('.esc-porta')[2].click(); $('.esc-confirmar').click(); return !!$('.esc-porta-escolhida.porta-elite') && !!$('.esc-comecar'); }, 'escolher a Elite não mostrou a mesa escolhida e o botão de jogar']]);
 
+  // Relato de 2026-12-09: na escolha da mesa, a mesa de um naipe mostra o tema, o que pode sair
+  // (as suas com o nível que sobem) e a afinidade, que explica no toque sem escolher a mesa
+  cena('portas-naipe', 'Escalada (Encosta): a mesa de um naipe mostra o tema, as melhorias que podem sair e a afinidade; tocar na afinidade explica sem escolher a mesa',
+    () => {
+      limpar();
+      gravarRun({ modo: 'encosta', partida: 9, build: { nove_ardente: 1, eco: 2 },
+        portas: { partida: 9, opcoes: [{ tipo: 'naipe', naipe: '♠' }, { tipo: 'calice' }, { tipo: 'elite', elite: 'ilusionista' }] } });
+      showView('run'); EscaladaTela.render('run');
+    },
+    [['visivel', '.esc-porta .esc-porta-naipe-info'],
+      ['estado', () => /Tema: queimar o monte/.test(textoDe($('.esc-porta-naipe-info'))), 'a mesa de Espadas não diz o tema'],
+      ['estado', () => $$('.esc-porta-poder.tem').some(x => /Nove Ardente I→II/.test(textoDe(x))), 'a mesa não mostra a sua melhoria do naipe com o nível que sobe'],
+      ['estado', () => $$('.esc-porta-poder').length >= 3, 'a mesa não lista as melhorias que podem sair'],
+      ['estado', () => {
+        if (!temLayout()) return true;
+        const a = $('.esc-porta .esc-selo-afinidade'), porta = a.closest('.esc-porta');
+        a.click();
+        const b = $('#esc-kw-balao');
+        const ok = !!b && /Com 2:/.test(textoDe(b)) && /Com 4:/.test(textoDe(b)) && !porta.classList.contains('esc-marcada') && $('.esc-confirmar').disabled;
+        document.body.click();
+        return ok;
+      }, 'tocar na afinidade não explicou o que ela dá, ou escolheu a mesa'],
+      ['estado', () => {
+        if (!temLayout()) return true;
+        $('.esc-portas-build .esc-afin').click();
+        const b = $('#esc-kw-balao'); const ok = !!b && /Afinidade de/.test(textoDe(b));
+        document.body.click(); return ok;
+      }, 'tocar na afinidade da sua build não explicou o que ela dá'],
+      ['estado', () => {
+        if (!temLayout()) return true;
+        $('.esc-porta-poder.tem').click();
+        const b = $('#esc-kw-balao'); const ok = !!b && /Nove Ardente II/.test(textoDe(b)) && $('.esc-confirmar').disabled;
+        document.body.click(); return ok;
+      }, 'tocar numa melhoria da mesa não explicou o nível que viria, ou escolheu a mesa']]);
+
   // Relato de 2026-12-08: Cálice com todas as melhorias no III. A mesa avisa que oferece outras
   // melhorias (regra do Cálice: mais uma entra junto), e a sua build aparece embaixo das mesas
   cena('portas-calice-iii', 'Escalada (Encosta): todas as melhorias no III. A Mesa do Cálice avisa que oferece outras melhorias (a de baixo entra junto); a sua build aparece embaixo das mesas',

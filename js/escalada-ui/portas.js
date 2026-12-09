@@ -6,7 +6,7 @@
    A regra das portas mora em js/nucleo/escalada/run/portas.js. Quem guarda a run é telas.js.
    Onde mexer: o texto e o ícone de cada porta (descreverPorta). */
 (() => {
-  const { el, anexar, icone, limpo, rico } = window.EscUI;
+  const { el, anexar, icone, limpo, rico, NAIPES, ROMANO, explicaAfinidade } = window.EscUI;
   const NOME_NAIPE = { '♠': 'Espadas', '♥': 'Copas', '♦': 'Ouros', '♣': 'Paus' };
 
   /* O que a porta mostra: { titulo, texto, icone ou sym (símbolo do naipe), cls, aviso }.
@@ -20,7 +20,7 @@
         return { sym: p.naipe, cls: 'porta-naipe', titulo: `Mesa de ${NOME_NAIPE[p.naipe]}`, aviso: true,
           texto: `Suas melhorias de ${NOME_NAIPE[p.naipe]} já estão todas no III: vença para escolher 1 melhoria de qualquer naipe, entre 3.` };
       }
-      return { sym: p.naipe, cls: 'porta-naipe', titulo: `Mesa de ${NOME_NAIPE[p.naipe]}`,
+      return { sym: p.naipe, cls: 'porta-naipe', titulo: `Mesa de ${NOME_NAIPE[p.naipe]}`, naipe: p.naipe,
         texto: `Vença para escolher 1 melhoria de ${NOME_NAIPE[p.naipe]}, entre 3.` };
     }
     if (p.tipo === 'calice') {
@@ -41,11 +41,29 @@
       texto: `${limpo(Mods.explicacao(p.elite))} Vença (sem ficar por último) para escolher 1 melhoria com +1 raridade.` };
   }
 
+  /* A mesa de um naipe por dentro (relato de 2026-12-09: "me senti meio perdido sobre os poderes
+     que tem em cada naipe"): o tema do naipe, as melhorias que podem sair (as suas com o nível)
+     e a afinidade, que explica no toque. */
+  function dentroDoNaipe(naipe, run) {
+    if (!run || !window.Escalada) return null;
+    const tema = (NAIPES.find(n => n[0] === naipe) || [])[2];
+    const podem = Escalada.elegiveis(run).filter(x => x.naipe === naipe && (run.build[x.id] || 0) < 3);
+    const perfil = Escalada.MODOS[run.modo];
+    const q = perfil && perfil.afinidade ? Mods.contarNaipes(run.build, run.reliquias)[naipe] : null;
+    return el('span', { class: 'esc-porta-naipe-info' },
+      tema ? el('em', {}, `Tema: ${tema}`) : null,
+      podem.length ? el('span', { class: 'esc-porta-podem' }, el('small', {}, 'Pode sair:'),
+        // cada uma explica no toque o nível que viria (I se nova, o próximo se já é sua)
+        ...podem.map(x => { const n = (run.build[x.id] || 0) + 1; return el('span', { class: 'esc-porta-poder' + (run.build[x.id] ? ' tem' : ''),
+          'data-explica-titulo': `${x.nome} ${ROMANO[n]}`, 'data-explica': limpo(Mods.textoNivel(x.id, n)) },
+          x.nome, run.build[x.id] ? ` ${ROMANO[n - 1]}→${ROMANO[n]}` : ''); })) : null,
+      q != null ? el('span', { class: 'esc-selo esc-selo-afinidade', ...explicaAfinidade(naipe, q) }, `Afinidade ${naipe} ${q >= 4 ? '4/4' : `${q}/${q >= 2 ? 4 : 2}`}`) : null);
+  }
   function cartaPorta(p, i, aoTocar, run) {
     const d = descreverPorta(p, run);
     return el('button', { type: 'button', class: 'esc-porta ' + d.cls + (d.aviso ? ' porta-aviso' : ''), style: { '--i': i }, 'aria-pressed': 'false', on: { click: () => aoTocar(i) } },
       el('span', { class: 'esc-porta-ico', 'aria-hidden': 'true' }, d.sym ? d.sym : icone(d.icone)),
-      el('span', { class: 'esc-porta-corpo' }, el('b', {}, d.titulo), el('span', {}, ...rico(d.texto))));
+      el('span', { class: 'esc-porta-corpo' }, el('b', {}, d.titulo), el('span', {}, ...rico(d.texto)), d.naipe && !d.aviso ? dentroDoNaipe(d.naipe, run) : null));
   }
 
   /* As portas da run (run.portas) em box. aoEscolher(i): telas.js aplica a escolha e redesenha.

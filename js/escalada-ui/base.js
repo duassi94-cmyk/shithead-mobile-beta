@@ -117,7 +117,11 @@ window.EscUI = (() => {
   function abrirBalao(alvo) {
     fecharBalao();
     const id = alvo.getAttribute('data-kw');
-    const b = el('div', { id: 'esc-kw-balao', class: 'esc-kw-balao', role: 'tooltip' }, glossario([id]));
+    // data-explica: um texto curto qualquer (linhas separadas por \n), com título em data-explica-titulo
+    const conteudo = id ? glossario([id]) : el('div', { class: 'esc-explica' },
+      alvo.getAttribute('data-explica-titulo') ? el('b', {}, alvo.getAttribute('data-explica-titulo')) : null,
+      ...alvo.getAttribute('data-explica').split('\n').map(l => el('span', {}, ...rico(l))));
+    const b = el('div', { id: 'esc-kw-balao', class: 'esc-kw-balao', role: 'tooltip' }, conteudo);
     anexar(document.body, b);
     const r = alvo.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight;
     const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
@@ -127,12 +131,29 @@ window.EscUI = (() => {
   }
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('click', (ev) => {
-      const alvo = ev.target && ev.target.closest ? ev.target.closest('.esc-kw[data-kw]') : null;
+      const alvo = ev.target && ev.target.closest ? ev.target.closest('.esc-kw[data-kw], [data-explica]') : null;
       if (alvo && !alvo.closest('#esc-kw-balao')) { ev.preventDefault(); ev.stopPropagation(); abrirBalao(alvo); return; }
       fecharBalao();
     }, true);
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') fecharBalao(); });
   }
 
-  return { NOME_VALOR, ROMANO, NAIPES, limpo, el, anexar, icone, botao, maiuscula, itemDaBuild, rico, palavrasEm, glossario, PALAVRAS };
+  /* A afinidade de um naipe explicada no balão (relato de 2026-12-09: "deixar clicável para
+     listar os poderes que se ganha"): o que vale com 2 e com 4, quanto você tem e o que conta.
+     Devolve os atributos para pôr no elemento (el(..., { ...explicaAfinidade(naipe, qtd) })). */
+  function explicaAfinidade(naipe, qtd) {
+    const a = Mods.REGISTRO.find(x => x.familia === 'afinidade' && x.naipe === naipe);
+    if (!a) return {};
+    const nome = (NAIPES.find(n => n[0] === naipe) || [])[1] || naipe;
+    const nv = Mods.nivelAfinidade(qtd);
+    return {
+      'data-explica-titulo': `Afinidade de ${nome}: ${qtd} ${qtd === 1 ? 'melhoria' : 'melhorias'}`,
+      'data-explica': [
+        `${nv >= 1 ? '✓' : '○'} Com 2: ${limpo(a.niveis[0])}`,
+        `${nv >= 2 ? '✓' : '○'} Com 4: ${limpo(a.niveis[1])}`,
+        `Contam as melhorias de ${naipe}, os Duos com ${naipe} e o Talismã de ${nome}.`].join('\n')
+    };
+  }
+
+  return { NOME_VALOR, ROMANO, NAIPES, limpo, el, anexar, icone, botao, maiuscula, itemDaBuild, rico, palavrasEm, glossario, PALAVRAS, explicaAfinidade };
 })();
