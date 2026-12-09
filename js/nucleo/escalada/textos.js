@@ -27,8 +27,8 @@ const AJUDA = {
     niveis: ['Você começa cada partida com 1 escudo.', 'Você começa cada partida com 2 escudos.', 'Você começa com 3 escudos (o máximo), e gastar um escudo também tira os seus estados (Gelado, Marcado, Desfalcado e Sobrecarregado).']
   },
   seguro_de_monte: {
-    explica: 'Ao recolher o monte, você pode levar só a metade de cima. A metade de baixo vai para a mão de quem jogou a carta de cima (se foi você, ela fica na mesa).',
-    niveis: ['1 vez por partida, ao recolher o monte, você leva só a metade de cima, e a de baixo vai para quem jogou a carta de cima.', '2 vezes por partida, como no nível I.', '3 vezes por partida, como no nível I.']
+    explica: 'Recolher pesa menos: você leva só a metade de cima do monte, e a metade de baixo vai para a mão de quem jogou a carta de cima (se foi você, ela fica na mesa). Ao recolher, você escolhe usar ou guardar.',
+    niveis: ['1 vez por partida: ao recolher, você leva só a metade de cima do monte; a de baixo vai para quem jogou a carta de cima.', '2 vezes por partida: ao recolher, você leva só a metade de cima do monte; a de baixo vai para quem jogou a carta de cima.', '3 vezes por partida: ao recolher, você leva só a metade de cima do monte; a de baixo vai para quem jogou a carta de cima.']
   },
   rede_de_seguranca: {
     explica: 'Protege a jogada às cegas: se a carta fechada que você virou não servir, ela volta para a mesa (agora você sabe qual é) e você escolhe outra.',
@@ -59,7 +59,7 @@ const AJUDA = {
     niveis: ['Se o próximo jogador recolher o monte logo depois da sua jogada, ele perde a próxima vez.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, ele perde a próxima vez, e fica Marcado se o monte tinha 6 cartas ou mais.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, ele perde a próxima vez e fica Marcado.']
   },
   eco: {
-    explica: 'Premia cobrir o topo com o mesmo valor (acontece em cerca de 1 a cada 8 jogadas): você se livra de mais cartas na mesma vez. A jogada extra é opcional: sem carta escolhida, o botão Jogar vira Passar a vez. Jogando as fechadas, se a fechada virada na jogada extra não servir, ela vai para a sua mão e a vez passa, sem recolher o monte (se você já conhecia a carta, vale a regra normal).',
+    explica: 'Cobrir o topo com o mesmo valor dá outra jogada na mesma vez: você se livra de mais cartas. A jogada extra é opcional (sem carta escolhida, Jogar vira Passar a vez). Nas fechadas, se a da jogada extra não servir, ela vai para a mão sem você recolher o monte.',
     niveis: ['Quando você joga o mesmo valor da carta do topo, joga de novo (a carta seguinte precisa servir no monte).', 'Quando você joga o mesmo valor da carta do topo, joga de novo, e essa jogada extra é livre: qualquer carta serve, como depois do 2.', 'Quando você joga o mesmo valor da carta do topo, joga de novo com jogada livre, e o próximo jogador fica Marcado.']
   },
   xeque: {
@@ -67,33 +67,33 @@ const AJUDA = {
     niveis: ['Se o próximo jogador recolher um monte de 6 cartas ou mais logo depois da sua jogada, você queima a sua menor carta.', 'Se o próximo jogador recolher um monte de 3 cartas ou mais logo depois da sua jogada, você queima a sua menor carta.', 'Se o próximo jogador recolher o monte logo depois da sua jogada, você queima a sua menor carta, ou as 2 menores se o monte tinha 8 cartas ou mais.']
   },
   revide: {
-    explica: 'Depois de recolher, você não espera a volta: joga logo em seguida, com o monte vazio, e pode se livrar do que acabou de pegar.',
+    explica: 'Depois de recolher, você não espera a volta: joga logo em seguida, com o monte vazio, e já se livra do que pegou. Ao recolher, você escolhe usar ou guardar.',
     niveis: ['1 vez por partida: depois de recolher o monte, você joga em seguida.', '2 vezes por partida: depois de recolher o monte, você joga em seguida.', '3 vezes por partida: depois de recolher o monte, você joga em seguida.']
   },
   // Andar 2 (Modo II em diante)
   mao_enxuta: {
-    explica: 'A saída para a mão cheia: com 6 cartas ou mais na mão, jogar cartas iguais juntas passa o monte inteiro (com as cartas que você jogou) para a mão do próximo jogador. Os usos são por partida, e na jogada você escolhe usar ou guardar. Se a jogada queimar o monte, nada passa.',
-    niveis: ['1 vez por partida: com 6 cartas ou mais na mão, jogar 2 cartas iguais ou mais passa o monte para a mão do próximo jogador.', '2 vezes por partida, como no nível I.', '3 vezes por partida, como no nível I.']
+    explica: 'A saída para a mão cheia: com 6 cartas ou mais, jogar cartas iguais juntas passa o monte inteiro para a mão do próximo jogador. Na jogada, você escolhe usar ou guardar. Se a jogada queimar o monte, nada passa.',
+    niveis: ['1 vez por partida: com 6 cartas ou mais na mão, jogar 2 cartas iguais ou mais passa o monte para a mão do próximo jogador.', '2 vezes por partida: com 6 cartas ou mais na mão, jogar 2 cartas iguais ou mais passa o monte para a mão do próximo jogador.', '3 vezes por partida: com 6 cartas ou mais na mão, jogar 2 cartas iguais ou mais passa o monte para a mão do próximo jogador.']
   },
   cinzas: {
     explica: 'Toda queima do monte, de qualquer jogador, leva junto uma carta baixa da sua mão.',
     niveis: ['Quando o monte é queimado, por qualquer um, você queima 1 carta sua de valor até 5.', 'Quando o monte é queimado, por qualquer um, você queima 1 carta sua de valor até 8.', 'Quando o monte é queimado, por qualquer um, você queima a sua carta mais baixa (de qualquer valor); e, quando o baralho acabou, também a aberta mais baixa da sua mesa.']
   },
   troco: {
-    explica: 'Recolher o monte também pesa para quem jogou a carta de cima: ele recebe as cartas mais baixas que você já tinha na mão (nunca as que você acabou de recolher). Os usos são por partida, e ao recolher você escolhe usar ou guardar.',
-    niveis: ['1 vez por partida: quando você recolhe o monte, quem jogou a carta de cima recebe 1 carta da sua mão (a mais baixa).', '2 vezes por partida, 1 carta em cada.', '3 vezes por partida, 2 cartas em cada (as mais baixas).']
+    explica: 'Quem faz você recolher leva o troco: ao recolher o monte, você dá as cartas mais baixas da sua mão para quem jogou a carta de cima (das que você já tinha, nunca as recolhidas). Ao recolher, você escolhe usar ou guardar.',
+    niveis: ['1 vez por partida: ao recolher o monte, você dá a sua carta mais baixa para quem jogou a carta de cima.', '2 vezes por partida: ao recolher o monte, você dá a sua carta mais baixa para quem jogou a carta de cima.', '3 vezes por partida: ao recolher o monte, você dá as suas 2 cartas mais baixas para quem jogou a carta de cima.']
   },
   folego_longo: {
     explica: 'Mais vidas ao longo da run.',
-    niveis: ['Vencer um boss de primeira (sem perder vida nele) recupera 1 vida a mais.', 'Vencer um boss de primeira recupera 1 vida a mais, e escapar em 1º tem 25% de chance de recuperar 1 vida.', 'Como no nível II, e você ganha +1 vida máxima.']
+    niveis: ['Vencer um boss de primeira (sem perder vida nele) recupera 1 vida a mais.', 'Vencer um boss de primeira recupera 1 vida a mais, e escapar em 1º tem 25% de chance de recuperar 1 vida.', 'Vencer um boss de primeira recupera 1 vida a mais, escapar em 1º tem 25% de chance de recuperar 1 vida, e você ganha +1 vida máxima.']
   },
   troca_ousada: {
     explica: 'Na preparação, você pega uma carta aberta de um adversário para uma das suas fechadas (agora você sabe qual é), e a sua fechada vai, aberta, para o lugar dela.',
     niveis: ['Na preparação, troca 1 fechada sua por uma aberta de um adversário.', 'Na preparação, troca até 2 fechadas suas por abertas de adversários.', 'Na preparação, troca até 3 fechadas suas por abertas de adversários.']
   },
   avalanche: {
-    explica: 'Jogar cartas iguais juntas manda um presente: a sua carta mais baixa da mão vai para o próximo jogador. Os usos são por partida, e na jogada você escolhe usar ou guardar.',
-    niveis: ['2 vezes por partida: jogar 2 cartas iguais ou mais entrega a sua menor carta da mão ao próximo jogador.', '3 vezes por partida, como no nível I.', '4 vezes por partida, como no nível I.']
+    explica: 'Jogar cartas iguais juntas manda um presente: a sua carta mais baixa da mão vai para o próximo jogador. Na jogada, você escolhe usar ou guardar.',
+    niveis: ['2 vezes por partida: jogar 2 cartas iguais ou mais entrega a sua carta mais baixa da mão ao próximo jogador.', '3 vezes por partida: jogar 2 cartas iguais ou mais entrega a sua carta mais baixa da mão ao próximo jogador.', '4 vezes por partida: jogar 2 cartas iguais ou mais entrega a sua carta mais baixa da mão ao próximo jogador.']
   },
   mao_do_ladrao: {
     explica: 'Na sua vez, sem gastar a vez: troque uma carta da sua mão por uma carta aberta da mesa de um adversário.',
@@ -116,6 +116,21 @@ const AJUDA = {
   cofre: { explica: 'Os montes grandes perdem as cartas baixas: você leva só o que presta.' },
   vinganca: { explica: 'Quem faz você recolher paga com a próxima vez dele.' },
   pagar_em_dobro: { explica: 'Cobrança: quem perde a vez pela sua Rasteira ainda recebe a sua carta mais baixa da mão.' },
+  // Truques (B3): uso único, na sua vez, antes de jogar (menu ⋯); o nível I é o texto do botão
+  // e da oferta (o registro tem a sigla T, que a tela não explica: relato de 2026-12-09, Jejum)
+  fosforo: { explica: 'Limpa a mesa na hora: o monte é queimado.', niveis: ['Queima o monte agora.'] },
+  lixa: { explica: 'Some com uma carta ruim: você escolhe 1 carta da sua mão e ela é queimada.', niveis: ['Queima 1 carta da sua mão, à sua escolha.'] },
+  espelhinho: { explica: 'Espia o próximo jogador: você vê a mão dele durante esta vez.', niveis: ['Mostra a mão do próximo jogador nesta vez.'] },
+  pinga: { explica: 'Mais opções: até o fim da partida, você completa a mão até 4 cartas, em vez de 3.', niveis: ['Até o fim da partida, você completa a mão com 1 carta a mais.'] },
+  jejum: { explica: 'Mão mais leve: até o fim da partida, você completa a mão só até 2 cartas, em vez de 3. Ajuda os poderes de mão pequena, como o Atalho.', niveis: ['Até o fim da partida, você completa a mão com 1 carta a menos.'] },
+  bola_de_neve: { explica: 'O próximo jogador fica Gelado: na vez dele, só 1 carta e sem 2 nem 10.', niveis: ['O próximo jogador fica Gelado.'] },
+  meia_volta: { explica: 'Inverte o sentido do jogo: quem era o anterior passa a jogar depois de você.', niveis: ['Inverte o sentido do jogo.'] },
+  isca: { explica: 'Troca uma das suas abertas da mesa por uma carta da sua mão, no meio da partida.', niveis: ['Troca uma das suas abertas por uma carta da sua mão.'] },
+  // Afinidades: o que vale com 2 e com 4 melhorias do naipe
+  afinidade_espadas: { explica: 'Com 2 ou 4 melhorias de Espadas.', niveis: ['Seus 10 deixam o próximo jogador Marcado.', 'Seus poderes de Espadas que valem 1 vez por partida ganham +1 uso.'] },
+  afinidade_copas: { explica: 'Com 2 ou 4 melhorias de Copas.', niveis: ['Você começa cada partida com 1 escudo.', '+1 vida máxima (uma vez por run).'] },
+  afinidade_ouros: { explica: 'Com 2 ou 4 melhorias de Ouros.', niveis: ['As recompensas de Ouros mostram 4 opções, em vez de 3.', 'Você completa a mão até 4 cartas, em vez de 3.'] },
+  afinidade_paus: { explica: 'Com 2 ou 4 melhorias de Paus.', niveis: ['Os estados que você aplica duram 1 vez a mais.', 'Todo boss começa a partida Gelado.'] },
   // Estados e escudo
   vulneravel: { explica: 'Com 2 estados ou mais ao mesmo tempo, o jogador fica Vulnerável: alguns Duos e Lendários só agem contra Vulneráveis.' },
   // Elites (B2): a habilidade inteira, sem abreviação (a porta da Elite e a aba Poderes)

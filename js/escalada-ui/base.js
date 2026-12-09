@@ -22,6 +22,7 @@ window.EscUI = (() => {
       .replace(/🛡️/g, 'escudo')
       .replace(/[🎯❄️✂️⚓⏳]️?/gu, '')
       .replace(/\*\*?/g, '')
+      .replace(/\bSeu T\b/g, 'Sua mão').replace(/\bT ([+−-]\d)/g, 'Mão $1') // a sigla T (tamanho da mão) não é explicada na tela
       .replace(/\s+/g, ' ').replace(/ ([,.:])/g, '$1').trim();
   }
   const el = (tag, attrs = {}, ...filhos) => {
@@ -149,8 +150,8 @@ window.EscUI = (() => {
     return {
       'data-explica-titulo': `Afinidade de ${nome}: ${qtd} ${qtd === 1 ? 'melhoria' : 'melhorias'}`,
       'data-explica': [
-        `${nv >= 1 ? '✓' : '○'} Com 2: ${limpo(a.niveis[0])}`,
-        `${nv >= 2 ? '✓' : '○'} Com 4: ${limpo(a.niveis[1])}`,
+        `${nv >= 1 ? '✓' : '○'} Com 2: ${limpo(Mods.textoNivel(a.id, 1))}`,
+        `${nv >= 2 ? '✓' : '○'} Com 4: ${limpo(Mods.textoNivel(a.id, 2))}`,
         `Contam as melhorias de ${naipe}, os Duos com ${naipe} e o Talismã de ${nome}.`].join('\n')
     };
   }

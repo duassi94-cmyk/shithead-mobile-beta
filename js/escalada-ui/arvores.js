@@ -119,7 +119,7 @@
     const nv = Mods.nivelAfinidade(qtd);
     return el('div', { class: 'esc-afinidade', 'aria-label': `Afinidade: ${qtd} de ${naipe}` },
       el('b', {}, `Afinidade · ${qtd} ${qtd === 1 ? 'melhoria' : 'melhorias'}`),
-      ...[2, 4].map((k, i) => el('span', { class: nv > i ? 'ativa' : null }, nv > i ? icone('i-check') : null, ...rico(`Com ${k}: ${limpo(a.niveis[i])}`))));
+      ...[2, 4].map((k, i) => el('span', { class: nv > i ? 'ativa' : null }, nv > i ? icone('i-check') : null, ...rico(`Com ${k}: ${limpo(Mods.textoNivel(a.id, i + 1))}`))));
   }
 
   // As 4 árvores para a run (o que vale vem do perfil do modo e das regras da run), e os Duos
