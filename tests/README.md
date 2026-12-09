@@ -142,6 +142,8 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `mesa-boss-intencao` | B3: partida de boss da Encosta (Rainha do Gelo) com a contagem da intenção no assento dele |
 | `oferta-pacto` | B3: relíquias depois do boss com um Pacto (borda de brasa, o ganho e o preço) |
 | `mesa-truques` | B3: truques como botões no começo da faixa dos seus efeitos (fora do menu ⋯): o Fósforo queima o monte e a vez continua; a Lixa pergunta qual carta |
+| `objetivo-oferta` | Proposta 4: com um Lendário fixado, a oferta que leva até ele ganha o selo "Objetivo" e a linha diz quanto falta |
+| `objetivo-arvores` | Proposta 4: fixar e desfazer o objetivo pelas árvores |
 | `build-painel` | Proposta 5: build com pontos de nível e afinidade por naipe; tocar numa melhoria ou relíquia abre a ficha curta, tocar de novo fecha |
 | `palavras-chave` | Proposta 7: Marcado, Gelado e queima com cor e ícone na oferta; o "Como funcionam" traz o glossário delas; tocar dentro do cartão não abre balão |
 | `palavras-chave-balao` | Proposta 7: nas árvores, tocar numa palavra-chave abre o balão com a explicação, dentro da tela; o glossário completo fica no fim da folha |

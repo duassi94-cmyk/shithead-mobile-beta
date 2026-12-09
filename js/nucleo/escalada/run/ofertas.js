@@ -254,4 +254,24 @@ function selosDaOferta(run, o) {
   return selos;
 }
 
-export { TABELA_RARIDADE, CHANCE_ESPECIAL, AZAR_MAX, elegiveis, especiaisDisponiveis, sortearOferta, abaixoDoIII, ofertaCalice, juntoDoCalice, escolherMelhoria, selosDaOferta };
+/* O objetivo fixado (proposta 4 da pesquisa de 2026-12-08, ideia do Hades II): um Lendário ou
+   Duo que você quer abrir, guardado em run.objetivo pela tela (as árvores). Só leitura aqui.
+   faltamParaObjetivo: quantos grupos de pré-requisito ainda faltam (0 = já pode aparecer nas
+   ofertas; null = sem objetivo). ajudaObjetivo: a opção cumpre um grupo que faltava, ou é ele. */
+const gruposCumpridos = (x, build, regras) => (x.requisitos || []).map(g => requisitosCumpridos({ requisitos: [g] }, build, regras));
+function faltamParaObjetivo(run, id = run && run.objetivo) {
+  const x = id && Mods.porId(id);
+  if (!x) return null;
+  return gruposCumpridos(x, run.build || {}, run.regras).filter(ok => !ok).length;
+}
+function ajudaObjetivo(run, o, id = run && run.objetivo) {
+  const x = id && Mods.porId(id);
+  if (!x || !o) return false;
+  if (o.id === id) return true;
+  const antes = run.build || {};
+  const depois = { ...antes, [o.id]: Math.max(antes[o.id] || 0, o.nivel || 1) };
+  const g0 = gruposCumpridos(x, antes, run.regras), g1 = gruposCumpridos(x, depois, run.regras);
+  return g1.some((ok, i) => ok && !g0[i]);
+}
+
+export { TABELA_RARIDADE, CHANCE_ESPECIAL, AZAR_MAX, elegiveis, especiaisDisponiveis, sortearOferta, abaixoDoIII, ofertaCalice, juntoDoCalice, escolherMelhoria, selosDaOferta, faltamParaObjetivo, ajudaObjetivo };

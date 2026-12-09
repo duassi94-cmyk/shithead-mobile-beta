@@ -55,6 +55,31 @@
     Store.set(Escalada.CHAVE_META, JSON.stringify(meta));
   }
   const emAndamento = () => !!(run && !run.fim);
+  /* O objetivo fixado nas árvores (proposta 4): fica na run (run.objetivo), que o núcleo copia
+     de partida em partida. Fixar ou desfazer redesenha a run e reabre as árvores. */
+  window.EscUI.fixarObjetivo = (id) => {
+    if (!emAndamento()) return;
+    if (id) run.objetivo = id; else delete run.objetivo;
+    const folha = document.querySelector('#esc-arvores .esc-folha');
+    const rolagem = folha ? folha.scrollTop : 0; // reabre no mesmo ponto, com o botão à vista
+    const foco = id || (document.activeElement && document.activeElement.getAttribute('data-objetivo'));
+    salvar(); render('run'); abrirArvores(run);
+    const nova = document.querySelector('#esc-arvores .esc-folha');
+    if (nova) nova.scrollTop = rolagem;
+    const btn = foco && document.querySelector(`#esc-arvores [data-objetivo="${foco}"]`);
+    if (btn) btn.focus({ preventScroll: true });
+  };
+  // A linha do objetivo (na run e na oferta): quanto falta, ou que já pode aparecer
+  function linhaObjetivo() {
+    const x = run && run.objetivo && Mods.porId(run.objetivo);
+    if (!x) return null;
+    const faltam = Escalada.faltamParaObjetivo(run);
+    const tem = !!run.build[x.id];
+    const det = tem ? 'cumprido: já está na sua build'
+      : faltam === 0 ? 'pré-requisitos cumpridos: já pode aparecer nas ofertas'
+      : `falta${faltam === 1 ? '' : 'm'} ${faltam} ${faltam === 1 ? 'pré-requisito' : 'pré-requisitos'} (${limpo(Mods.textoRequisitos(x.id)).replace(/^Precisa de /, '')})`;
+    return el('p', { class: 'esc-objetivo' + (tem || faltam === 0 ? ' pronto' : '') }, icone('i-target'), el('b', {}, `Objetivo: ${x.nome}`), ' · ', det);
+  }
 
 
   /* ---- Estilos de regras (os mesmos da mesa: prontos e os seus) ------------------- */
@@ -289,14 +314,16 @@
   // Os selos de ligação com a build (proposta 3): Nova/Sobe, Afinidade, Abre, Rumo a
   function selosDoCartao(o) {
     const nome = (id) => Mods.porId(id).nome;
-    return Escalada.selosDaOferta(run, o).map(s => {
+    // O selo do objetivo fixado vem primeiro (proposta 4)
+    const objetivo = Escalada.ajudaObjetivo(run, o) ? [el('span', { class: 'esc-selo esc-selo-objetivo' }, icone('i-target'), 'Objetivo')] : [];
+    return objetivo.concat(Escalada.selosDaOferta(run, o).map(s => {
       if (s.tipo === 'novo') return el('span', { class: 'esc-selo esc-selo-novo' }, 'Nova');
       if (s.tipo === 'sobe') return el('span', { class: 'esc-selo esc-selo-sobe' }, `Sobe ${ROMANO[s.de]} → ${ROMANO[s.para]}`);
       if (s.tipo === 'afinidade') return el('span', { class: 'esc-selo esc-selo-afinidade', title: `Com ${s.qtd} melhorias de ${NOME_NAIPE[s.naipe]}, a afinidade do naipe ${s.nivel === 2 ? 'sobe' : 'acende'}` }, `Afinidade ${s.naipe} ${s.qtd}/${s.nivel === 2 ? 4 : 2}`);
       if (s.tipo === 'abre') return el('span', { class: 'esc-selo esc-selo-abre' }, `Abre ${nome(s.id)}`);
       if (s.tipo === 'andar2') return el('span', { class: 'esc-selo esc-selo-andar' }, `Abre o andar 2 de ${s.naipe}`);
       return el('span', { class: 'esc-selo' }, `Rumo a ${nome(s.id)} · falta ${s.faltam}`);
-    });
+    }));
   }
   // Os pontos de nível (●●○): cheios até o nível oferecido; os que esta escolha acrescenta, em dourado
   const pontosNivel = (o) => el('span', { class: 'esc-niveis', 'aria-hidden': 'true' },
@@ -420,7 +447,7 @@
     }
     anexar(box, el('h2', { class: 'esc-titulo' }, titulo), el('p', { class: 'esc-intro' }, intro), verMais, lista, verMais ? glossBox : null, linhaJunto,
       temBuild ? el('h3', { class: 'esc-sub' }, 'Suas melhorias ativas') : null,
-      buildBox,
+      buildBox, tipo === 'melhoria' ? linhaObjetivo() : null,
       el('div', { class: 'esc-oferta-rodape' },
         opcoes.length ? confirmar : null,
         botao('Pular', () => aplicar(null), 'btn btn-secondary w-full')));
@@ -464,7 +491,7 @@
       inicio ? conviteInicio(run) : null,
       proximaMesa(run),
       proximoBoss() || el('span'),
-      el('h3', { class: 'esc-sub' }, 'Sua build'), listaBuild(),
+      el('h3', { class: 'esc-sub' }, 'Sua build'), listaBuild(), linhaObjetivo(),
       inicio ? null : botao('Ver as árvores de poderes', () => abrirArvores(run), 'btn btn-secondary w-full esc-ver-arvores', 'i-book'),
       Object.keys(run.build).length || run.reliquias.length ? el('details', { class: 'esc-detalhes' }, el('summary', {}, 'Como funciona cada poder'), listaPoderes(run)) : null,
       botao(boss ? `Enfrentar ${boss.nome}` : `Jogar partida ${run.partida}`, jogar, 'btn btn-success w-full esc-comecar', 'i-play'),

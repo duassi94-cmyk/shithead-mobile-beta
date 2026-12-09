@@ -454,6 +454,22 @@ self.Cenas = (() => {
       ['estado', () => { $('.esc-build button.esc-item[data-id="pa_do_coveiro"]').click(); return /Pá do Coveiro/.test(textoDe($('.esc-build .esc-ficha'))); }, 'a relíquia não abre a ficha'],
       ['dentroDe', '.esc-build .esc-naipe', '.esc-build', 2]]);
 
+  /* ---- Proposta 4: objetivo fixado (Inverno pede Sete Afiado + Gelo Fino) --------------- */
+  cena('objetivo-oferta', 'Escalada (proposta 4): com o Inverno fixado, o Gelo Fino da oferta ganha o selo "Objetivo" e a linha diz quanto falta',
+    () => { limpar(); gravarRun({ modo: 'encosta', build: { sete_afiado: 1 }, objetivo: 'inverno', oferta: OFERTA_KW }); showView('run'); EscaladaTela.render('run'); },
+    [['visivel', '.esc-oferta .esc-selo-objetivo'],
+      ['estado', () => $$('.esc-oferta').some(o => /Gelo Fino/.test(textoDe(o)) && o.querySelector('.esc-selo-objetivo')), 'o Gelo Fino não tem o selo "Objetivo"'],
+      // só o Gelo Fino leva ao Inverno: um selo por cartão do Gelo Fino (na bancada a tela sai em dobro)
+      ['estado', () => $$('.esc-oferta .esc-selo-objetivo').length === $$('.esc-oferta').filter(o => /Gelo Fino/.test(textoDe(o))).length, 'o selo "Objetivo" apareceu em opção que não leva ao Inverno'],
+      ['estado', () => /Objetivo: Inverno/.test(textoDe($('.esc-objetivo'))) && /falta 1 pré-requisito/.test(textoDe($('.esc-objetivo'))), 'a linha do objetivo não diz "falta 1 pré-requisito"']]);
+  cena('objetivo-arvores', 'Escalada (proposta 4): nas árvores, fixar um Lendário salva na run e mostra a linha do objetivo; tocar de novo desfaz',
+    () => { limpar(); gravarRun({ modo: 'encosta', build: { sete_afiado: 1 } }); showView('run'); EscaladaTela.render('run'); $('.esc-ver-arvores').click(); },
+    [['visivel', '#esc-arvores .esc-objetivo-btn[data-objetivo="inverno"]'],
+      ['estado', () => !$('.esc-objetivo'), 'já tem objetivo sem fixar'],
+      ['estado', () => { if (!temLayout()) return true; $('#esc-arvores .esc-objetivo-btn[data-objetivo="inverno"]').scrollIntoView({ block: 'center' }); $('#esc-arvores .esc-objetivo-btn[data-objetivo="inverno"]').click(); return $('#esc-arvores .esc-folha').scrollTop > 200; }, 'fixar reabriu as árvores no topo (perdeu o ponto da lista)'],
+      ['estado', () => { if (temLayout()) $('#esc-arvores .esc-objetivo-btn[data-objetivo="inverno"]').click(); $('#esc-arvores .esc-objetivo-btn[data-objetivo="inverno"]').click(); return /Objetivo: Inverno/.test(textoDe($('.esc-objetivo'))) && $('#esc-arvores .esc-objetivo-btn[data-objetivo="inverno"]').getAttribute('aria-pressed') === 'true'; }, 'fixar não mostrou a linha do objetivo nem marcou o botão'],
+      ['estado', () => { $('#esc-arvores .esc-objetivo-btn[data-objetivo="inverno"]').click(); return !JSON.parse(Store.get(Escalada.chaveRun('encosta'))).objetivo; }, 'tocar de novo não desfez o objetivo']]);
+
   cena('arvores-encosta', 'Escalada (B1): árvores no perfil da Encosta, com afinidade, Duos, Lendário na build e itens trancados',
     () => {
       limpar();

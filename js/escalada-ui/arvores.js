@@ -35,7 +35,19 @@
       el('span', {}, ...rico(prefixo + it.texto)),
       Mods.explicacao(x.id) ? el('small', {}, ...rico(limpo(Mods.explicacao(x.id)))) : null,
       !tem && precisa ? el('small', { class: 'esc-arvore-precisa' }, estado === 'trancado' ? icone('i-lock') : icone('i-check'), ' ', precisa) : null,
-      estado === 'fora' ? el('small', { class: 'esc-arvore-fora' }, 'Não aparece com as regras desta run.') : null);
+      estado === 'fora' ? el('small', { class: 'esc-arvore-fora' }, 'Não aparece com as regras desta run.') : null,
+      botaoObjetivo(x, tem, estado));
+  }
+  /* O objetivo (proposta 4): um Lendário ou Duo que você ainda não tem pode ser fixado. A tela
+     da run guarda (EscUI.fixarObjetivo, telas.js) e as ofertas que levam até ele ganham o selo. */
+  let runAberta = null;
+  function botaoObjetivo(x, tem, estado) {
+    const semNivel = x.familia === 'lendario' || x.familia === 'duo';
+    if (!semNivel || tem || estado === 'fora' || !runAberta || typeof window.EscUI.fixarObjetivo !== 'function') return null;
+    const fixado = runAberta.objetivo === x.id;
+    return el('button', { type: 'button', class: 'esc-objetivo-btn' + (fixado ? ' fixado' : ''), 'aria-pressed': String(fixado), 'data-objetivo': x.id,
+      on: { click: () => window.EscUI.fixarObjetivo(fixado ? null : x.id) } },
+      icone(fixado ? 'i-check' : 'i-target'), fixado ? 'Objetivo fixado (tocar desfaz)' : 'Fixar como objetivo');
   }
   const estadoDe = (x, run, nivel) => (nivel > 0 ? 'tem'
     : !Mods.compativel(x, run.regras) ? 'fora'
@@ -92,6 +104,7 @@
   function abrirArvores(run) {
     fecharArvores();
     if (!run) return;
+    runAberta = run;
     const fechar = botao('Fechar', fecharArvores, 'btn btn-secondary esc-folha-fechar', 'i-close');
     const folha = el('div', { id: 'esc-arvores', class: 'esc-folha-fundo', on: { click: (ev) => { if (ev.target === folha) fecharArvores(); } } },
       el('div', { class: 'esc-folha', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Árvores de poderes' },

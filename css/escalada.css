@@ -428,3 +428,18 @@ button .esc-kw[data-kw] { cursor: inherit; text-decoration: none; }
   border-radius: 12px; background: rgba(14, 11, 8, 0.97); color: #f3ead8;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.12);
 }
+
+/* ---- Objetivo fixado (proposta 4 da pesquisa de 2026-12-08) ----------------------------- */
+.esc-objetivo-btn {
+  font: inherit; font-size: 12px; justify-self: start; display: inline-flex; align-items: center; gap: 5px;
+  min-height: 36px; margin-top: 4px; padding: 4px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px dashed var(--esc-ouro); background: transparent; color: var(--esc-ouro);
+}
+.esc-objetivo-btn .ico { width: 14px; height: 14px; }
+.esc-objetivo-btn.fixado { border-style: solid; background: rgba(232, 184, 92, 0.16); font-weight: 700; }
+.esc-selo-objetivo { color: var(--esc-ouro); border-color: var(--esc-ouro); font-weight: 800; display: inline-flex; align-items: center; gap: 3px; }
+.esc-selo-objetivo .ico { width: 12px; height: 12px; }
+.esc-objetivo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 6px 0 2px; font-size: 13px; color: var(--esc-fraco); }
+.esc-objetivo .ico { width: 15px; height: 15px; color: var(--esc-ouro); }
+.esc-objetivo b { color: var(--esc-texto); }
+.esc-objetivo.pronto b { color: var(--esc-ouro); }
