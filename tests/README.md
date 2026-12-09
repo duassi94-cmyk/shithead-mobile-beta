@@ -91,6 +91,15 @@ do iOS nem as barras mudando de tamanho. Primeira vez: `(cd tests/ferramentas/we
 `docker pull mcr.microsoft.com/playwright:v1.65.2-noble`. Só alguns: `sh tests/ferramentas/webkit/webkit-cenas.sh troca-mao,resumo`;
 outro perfil: `PERFIS="iPhone 13" sh …`.
 
+**Os testes de design de uma vez, locais e com saída curta:** `sh tests/ferramentas/webkit/design.sh` roda, no
+mesmo container, as cenas (iPhone 13 e SE), o `layout-test.js` (`__lobby` e `__run` em 8 tamanhos, de 320 a 1440 px)
+e a regressão visual (`Regressao.compare()` em 390×844 e 844×390). Sobe o servidor local se a porta 8765 estiver
+livre. Imprime só as falhas (com o caminho da captura) e uma linha de resumo; cerca de 4 a 5 minutos. É o caminho
+padrão para conferir uma mudança de tela sem abrir o navegador do painel (economiza tokens: nenhuma captura entra
+na conversa, a não ser a que você abrir de propósito). Partes: `design.sh cenas|layout|regressao`; só algumas
+cenas: `CENAS=oferta-camadas,arvores`; foto de uma cena que passou: `FOTOS=oferta-camadas` (o caminho sai na
+saída com `VERBOSO=1`); outro motor: `MOTOR=chromium`.
+
 O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduzir-relato.md`. Quadros de um vídeo:
 `sh tests/ferramentas/quadros.sh VIDEO saida [início duração]`.
 

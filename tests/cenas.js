@@ -497,8 +497,11 @@ self.Cenas = (() => {
       Mods.aplicarEstado(G, bot, 'gelado', {}, null); Mods.aplicarEstado(G, bot, 'desfalcado', {}, null);
       renderGame();
     },
+    // O assento exato: o Interrogatório marca também os vizinhos, então há selos em mais de um
+    // assento, e o dentroDe compara com o 1º elemento do seletor pai
     [['visivel', '.seat .estado-vulneravel'], ['visivel', '.seat .estado-mostra'],
-      ['dentroDe', '.seat .estado-pill', '.seat', 2]]);
+      ['dentroDe', '.seat[data-seat-id="b1"] .estado-pill', '.seat[data-seat-id="b1"]', 2],
+      ['dentroDe', '.seat[data-seat-id="b2"] .estado-pill', '.seat[data-seat-id="b2"]', 2]]);
 
   cena('portas', 'Escalada (B2): a escolha da próxima mesa na Encosta (3 antes do boss: naipe, Cálice e Elite); tocar marca, Ir para confirma',
     () => {
