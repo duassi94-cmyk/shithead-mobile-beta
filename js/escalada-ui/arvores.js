@@ -8,6 +8,7 @@
    Onde mexer: como as árvores e as dicas são desenhadas. */
 (() => {
   const { ROMANO, NAIPES, limpo, el, anexar, icone, botao, itemDaBuild, rico, glossario, PALAVRAS } = window.EscUI;
+  const T = Mods.TELA.arvores; // as frases desta tela (js/nucleo/escalada/textos-tela.js)
 
   // O 1º modo (na ordem da escalada) cujo perfil traz isto: um andar (1, 2, 3 = Lendário) ou um sistema ('duos', 'afinidade')
   function modoQueTraz(o) {
@@ -29,13 +30,13 @@
     const grupos = x.andar === 2 ? null : x.requisitos;
     if (!grupos || !grupos.length) return el('small', { class: 'esc-arvore-precisa' }, ic, ' ', precisa);
     const opcao = (op) => {
-      if (NAIPES.some(([n]) => n === op)) return el('span', {}, `qualquer melhoria de ${op}`);
+      if (NAIPES.some(([n]) => n === op)) return el('span', {}, T.qualquerDe(op));
       const [id, min] = op.split(':');
       const y = Mods.porId(id);
       if (!y) return el('span', {}, id);
       const tem = (run.build[id] || 0) >= (+min || 1);
       return el('button', { type: 'button', class: 'esc-req' + (tem ? ' cumprido' : ''), 'data-vai': id,
-        'aria-label': `${y.nome}${min ? ` nível ${ROMANO[+min]}` : ''}${tem ? ' (já tem)' : ''}: ir até ela`,
+        'aria-label': T.irAte(y.nome, min ? ROMANO[+min] : '', tem),
         on: { click: () => irAte(id) } }, tem ? icone('i-check') : null, `${y.nome}${min ? ` ${ROMANO[+min]}+` : ''}`);
     };
     const partes = [];
@@ -43,7 +44,7 @@
       if (i) partes.push(el('span', { class: 'esc-req-sep' }, '+'));
       g.forEach((op, k) => { if (k) partes.push(el('span', { class: 'esc-req-sep' }, 'ou')); partes.push(opcao(op)); });
     });
-    return el('div', { class: 'esc-arvore-precisa' }, ic, el('span', {}, 'Precisa de'), ...partes);
+    return el('div', { class: 'esc-arvore-precisa' }, ic, el('span', {}, T.precisaDe), ...partes);
   }
   // Vai até um poder na folha das árvores: mostra todos, rola até ele e pisca
   function irAte(id) {
@@ -57,7 +58,7 @@
 
   /* Filtros da folha (proposta 6): "Minhas" (o que você tem), "Posso pegar" (o que tem e o que
      já pode aparecer nas ofertas) e "Todas". Esconde itens e as seções que ficam vazias. */
-  const FILTROS = [['minhas', 'Minhas'], ['posso', 'Posso pegar'], ['todas', 'Todas']];
+  const FILTROS = Object.entries(T.filtros);
   let filtroAtual = 'todas';
   function aplicarFiltro(f) {
     filtroAtual = f;
@@ -80,22 +81,22 @@
   function itemArvore(x, nivel, estado) {
     const tem = nivel > 0;
     const semNivel = x.familia === 'lendario' || x.familia === 'duo';
-    const pips = semNivel ? null : el('span', { class: 'esc-pips', 'aria-label': tem ? `nível ${ROMANO[nivel]}` : 'ainda não tem' },
+    const pips = semNivel ? null : el('span', { class: 'esc-pips', 'aria-label': tem ? T.nivel(ROMANO[nivel]) : T.naoTem },
       ...[1, 2, 3].map(k => el('i', { class: k <= nivel ? 'cheio' : null })));
     const it = itemDaBuild(x.id, tem ? nivel : 1);
     const prefixo = semNivel ? '' : (tem ? `${ROMANO[nivel]}: ` : 'I: ');
-    const precisa = x.andar === 2 ? `Abre com uma melhoria do andar 1 de ${x.naipe}.` : it.requisitos;
+    const precisa = x.andar === 2 ? T.abreCom(x.naipe) : it.requisitos;
     // A explicação longa fica recolhida (proposta 6): o botão "Como funciona" abre e fecha
     const exp = Mods.explicacao(x.id) ? el('small', { class: 'esc-arvore-exp', hidden: true }, ...rico(limpo(Mods.explicacao(x.id)))) : null;
     if (exp) exp.hidden = true;
-    const abrir = exp ? el('button', { type: 'button', class: 'esc-arvore-mais', 'aria-expanded': 'false', 'aria-label': `Como funciona ${x.nome}` }, '?') : null;
+    const abrir = exp ? el('button', { type: 'button', class: 'esc-arvore-mais', 'aria-expanded': 'false', 'aria-label': T.comoFunciona(x.nome) }, '?') : null;
     if (abrir) abrir.addEventListener('click', () => { exp.hidden = !exp.hidden; abrir.setAttribute('aria-expanded', String(!exp.hidden)); });
     return el('li', { class: 'esc-arvore-item ' + estado + (semNivel ? ' rar-' + x.familia : ''), 'data-arvore-id': x.id },
       el('div', { class: 'esc-arvore-nome' }, el('b', {}, x.familia === 'duo' ? `${it.naipe} ${x.nome}` : x.nome), pips, abrir),
       el('span', { class: 'esc-arvore-efeito' }, ...rico(prefixo + it.texto)),
       exp,
       !tem && precisa ? linhaPrecisa(x, precisa, estado, runAberta || { build: {} }) : null,
-      estado === 'fora' ? el('small', { class: 'esc-arvore-fora' }, 'Não aparece com as regras desta run.') : null,
+      estado === 'fora' ? el('small', { class: 'esc-arvore-fora' }, T.fora) : null,
       botaoObjetivo(x, tem, estado));
   }
   /* O objetivo (proposta 4): um Lendário ou Duo que você ainda não tem pode ser fixado. A tela
@@ -107,7 +108,7 @@
     const fixado = runAberta.objetivo === x.id;
     return el('button', { type: 'button', class: 'esc-objetivo-btn' + (fixado ? ' fixado' : ''), 'aria-pressed': String(fixado), 'data-objetivo': x.id,
       on: { click: () => window.EscUI.fixarObjetivo(fixado ? null : x.id) } },
-      icone(fixado ? 'i-check' : 'i-target'), fixado ? 'Objetivo fixado (tocar desfaz)' : 'Fixar como objetivo');
+      icone(fixado ? 'i-check' : 'i-target'), fixado ? T.fixado : T.fixar);
   }
   const estadoDe = (x, run, nivel) => (nivel > 0 ? 'tem'
     : !Mods.compativel(x, run.regras) ? 'fora'
@@ -119,7 +120,7 @@
     const nv = Mods.nivelAfinidade(qtd);
     return el('div', { class: 'esc-afinidade', 'aria-label': `Afinidade: ${qtd} de ${naipe}` },
       el('b', {}, `Afinidade · ${qtd} ${qtd === 1 ? 'melhoria' : 'melhorias'}`),
-      ...[2, 4].map((k, i) => el('span', { class: nv > i ? 'ativa' : null }, nv > i ? icone('i-check') : null, ...rico(`Com ${k}: ${limpo(Mods.textoNivel(a.id, i + 1))}`))));
+      ...[2, 4].map((k, i) => el('span', { class: nv > i ? 'ativa' : null }, nv > i ? icone('i-check') : null, ...rico(Mods.TELA.afinidade.com(k, limpo(Mods.textoNivel(a.id, i + 1)))))));
   }
 
   // As 4 árvores para a run (o que vale vem do perfil do modo e das regras da run), e os Duos
@@ -129,11 +130,11 @@
     const naipes = Mods.contarNaipes(run.build, run.reliquias);
     const duos = Mods.REGISTRO.filter(x => x.familia === 'duo');
     const secaoDuos = el('section', { class: 'esc-arvore esc-arvore-duos', 'aria-label': 'Duos: dois naipes' },
-      el('h4', {}, 'Duos', el('small', {}, 'dois naipes juntos')),
+      el('h4', {}, T.duos, el('small', {}, T.duosSub)),
       perfil.duos ? el('ul', { class: 'esc-arvore-lista' }, ...duos.map(x => itemArvore(x, run.build[x.id] ? 1 : 0, estadoDe(x, run, run.build[x.id] ? 1 : 0))))
         : trancado(`Duos: ${duos.length} poderes`, 'duos'));
     return el('div', { class: 'esc-arvores' },
-      perfil.afinidade ? null : trancado('Afinidade (bônus por juntar melhorias de um naipe)', 'afinidade'),
+      perfil.afinidade ? null : trancado(T.afinidadeTrancada, 'afinidade'),
       ...NAIPES.map(([nn, nome, tema]) => {
       const todos = PODERES_DO_NAIPE(nn);
       const andares = [...new Set(todos.map(andarDe))].sort((a, b) => a - b);
@@ -167,14 +168,14 @@
     runAberta = run;
     const fechar = botao('Fechar', fecharArvores, 'btn btn-secondary esc-folha-fechar', 'i-close');
     const folha = el('div', { id: 'esc-arvores', class: 'esc-folha-fundo', on: { click: (ev) => { if (ev.target === folha) fecharArvores(); } } },
-      el('div', { class: 'esc-folha', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Árvores de poderes' },
-        el('div', { class: 'esc-folha-cab' }, el('h3', {}, 'Árvores de poderes'), fechar),
-        el('p', { class: 'esc-nota' }, 'Cada naipe é uma escola. Depois de cada partida vencida você escolhe 1 melhoria entre 3; escolher uma que já tem a evolui (I → II → III).'),
+      el('div', { class: 'esc-folha', role: 'dialog', 'aria-modal': 'true', 'aria-label': T.titulo },
+        el('div', { class: 'esc-folha-cab' }, el('h3', {}, T.titulo), fechar),
+        el('p', { class: 'esc-nota' }, T.intro),
         barraFiltros(),
-        el('p', { class: 'esc-nota esc-filtro-vazio', hidden: true }, 'Nada aqui ainda: vença uma partida para escolher a primeira melhoria.'),
+        el('p', { class: 'esc-nota esc-filtro-vazio', hidden: true }, T.vazio),
         arvores(run),
         // Palavras-chave (proposta 7): o mesmo glossário dos balões, todo junto
-        el('details', { class: 'esc-detalhes' }, el('summary', {}, 'Palavras-chave (toque numa para ver)'), glossario(PALAVRAS.map(p => p[0])))));
+        el('details', { class: 'esc-detalhes' }, el('summary', {}, T.palavras), glossario(PALAVRAS.map(p => p[0])))));
     anexar(document.body, folha);
     aplicarFiltro(filtroAtual);
     document.addEventListener('keydown', aoTeclar);
@@ -188,10 +189,10 @@
      Nada é obrigatório: "Jogar partida 1" continua logo abaixo. */
   function conviteInicio(run) {
     return el('div', { class: 'card-box esc-inicio-run' },
-      el('h3', {}, 'Antes de começar'),
+      el('h3', {}, T.antesDeComecar),
       el('p', { class: 'esc-nota' }, 'Opcional: veja as árvores de poderes e as dicas desta run.'),
-      botao('Ver as árvores de poderes', () => abrirArvores(run), 'btn btn-secondary w-full esc-ver-arvores', 'i-book'),
-      el('details', { class: 'esc-detalhes esc-dicas-box' }, el('summary', {}, 'Dicas da run'), dicas()));
+      botao(T.verArvores, () => abrirArvores(run), 'btn btn-secondary w-full esc-ver-arvores', 'i-book'),
+      el('details', { class: 'esc-detalhes esc-dicas-box' }, el('summary', {}, T.dicas), dicas()));
   }
 
   Object.assign(window.EscUI, { arvores, abrirArvores, fecharArvores, conviteInicio });

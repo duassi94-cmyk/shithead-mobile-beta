@@ -19,6 +19,7 @@ rodar 7 ganchos.mjs
 rodar 9 poderes.mjs
 rodar b modos.mjs
 rodar t textos.mjs
+rodar s frases-soltas.mjs
 rodar 8 docs.mjs
 rodar a audio.mjs
 rodar ar1 arvores.mjs 400 4242
@@ -30,7 +31,7 @@ rodar z digitais.mjs 100
 for c in cenarios/*.mjs; do case $c in */comum.mjs) ;; *) rodar "c$(basename "$c" .mjs)" "$c";; esac; done
 falhou=0
 for p in $PIDS; do wait "$p" || falhou=1; done
-cat "$T"/1 "$T"/2 "$T"/3 "$T"/4 "$T"/5 "$T"/6 "$T"/7 "$T"/8 "$T"/9 "$T"/b "$T"/t "$T"/a "$T"/ar* "$T"/f* "$T"/c* "$T"/z
+cat "$T"/1 "$T"/2 "$T"/3 "$T"/4 "$T"/5 "$T"/6 "$T"/7 "$T"/8 "$T"/9 "$T"/b "$T"/t "$T"/s "$T"/a "$T"/ar* "$T"/f* "$T"/c* "$T"/z
 rm -rf "$T"
 if [ "$falhou" -ne 0 ]; then echo "FALHOU"; exit 1; fi
 echo "TUDO OK"

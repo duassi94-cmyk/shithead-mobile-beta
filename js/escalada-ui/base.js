@@ -8,10 +8,7 @@ window.EscUI = (() => {
   const NOME_VALOR = Mods.nomeValor; // um lugar só: js/nucleo/escalada/textos.js
   const ROMANO = ['', 'I', 'II', 'III'];
   // Os naipes da Escalada, cada um uma escola com o seu tema (aba Poderes e árvores)
-  const NAIPES = [
-    ['♠', 'Espadas', 'queimar o monte'], ['♥', 'Copas', 'aguentar o tranco'],
-    ['♦', 'Ouros', 'mão cheia'], ['♣', 'Paus', 'atrapalhar os bots']
-  ];
+  const NAIPES = Object.entries(Mods.TELA.naipes).map(([s, n]) => [s, n.nome, n.tema]); // textos em textos-tela.js
 
   /* ---- Textos ---------------------------------------------------------------------
      Os textos do registro vêm da spec (com ** e emoji de abreviação). Na tela: sem
@@ -22,7 +19,7 @@ window.EscUI = (() => {
       .replace(/🛡️/g, 'escudo')
       .replace(/[🎯❄️✂️⚓⏳]️?/gu, '')
       .replace(/\*\*?/g, '')
-      .replace(/\bSeu T\b/g, 'Sua mão').replace(/\bT ([+−-]\d)/g, 'Mão $1') // a sigla T (tamanho da mão) não é explicada na tela
+      .replace(/\bSeu T\b/g, Mods.TELA.sigla.seuT).replace(/\bT ([+−-]\d)/g, `${Mods.TELA.sigla.t} $1`) // a sigla T (tamanho da mão) não é explicada na tela
       .replace(/\s+/g, ' ').replace(/ ([,.:])/g, '$1').trim();
   }
   const el = (tag, attrs = {}, ...filhos) => {
@@ -148,11 +145,11 @@ window.EscUI = (() => {
     const nome = (NAIPES.find(n => n[0] === naipe) || [])[1] || naipe;
     const nv = Mods.nivelAfinidade(qtd);
     return {
-      'data-explica-titulo': `Afinidade de ${nome}: ${qtd} ${qtd === 1 ? 'melhoria' : 'melhorias'}`,
+      'data-explica-titulo': Mods.TELA.afinidade.titulo(nome, qtd),
       'data-explica': [
-        `${nv >= 1 ? '✓' : '○'} Com 2: ${limpo(Mods.textoNivel(a.id, 1))}`,
-        `${nv >= 2 ? '✓' : '○'} Com 4: ${limpo(Mods.textoNivel(a.id, 2))}`,
-        `Contam as melhorias de ${naipe}, os Duos com ${naipe} e o Talismã de ${nome}.`].join('\n')
+        `${nv >= 1 ? '✓' : '○'} ${Mods.TELA.afinidade.com(2, limpo(Mods.textoNivel(a.id, 1)))}`,
+        `${nv >= 2 ? '✓' : '○'} ${Mods.TELA.afinidade.com(4, limpo(Mods.textoNivel(a.id, 2)))}`,
+        Mods.TELA.afinidade.contam(naipe, nome)].join('\n')
     };
   }
 

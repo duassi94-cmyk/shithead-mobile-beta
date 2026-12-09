@@ -20,6 +20,7 @@
    ========================================================================== */
 import * as catalogo from './escalada/catalogo.js';
 import * as textos from './escalada/textos.js';
+import { TELA } from './escalada/textos-tela.js';
 import * as jogador from './escalada/jogador.js';
 import * as estados from './escalada/estados.js';
 import * as bosses from './escalada/bosses.js';
@@ -48,7 +49,7 @@ const Mods = {
   ecoAplica: efeitos.ecoAplica, revideAplica: efeitos.revideAplica,
   // textos para quem joga
   textoNivel: textos.textoNivel, textoRequisitos: textos.textoRequisitos, textoUsoExtra: textos.textoUsoExtra, explicacao: textos.explicacao, textoMuda: textos.textoMuda,
-  textoAposRecolher: textos.textoAposRecolher, nomeValor: textos.nomeValor, nomeCarta: textos.nomeCarta, DICAS: textos.DICAS,
+  textoAposRecolher: textos.textoAposRecolher, nomeValor: textos.nomeValor, nomeCarta: textos.nomeCarta, DICAS: textos.DICAS, TELA,
   // tela da mesa: botões de quem recolhe e do menu ⋯ (cada poder põe o seu)
   opcoesRecolher: efeitos.opcoesRecolher, opcoesFechada: efeitos.opcoesFechada,
   completarFechada: efeitos.completarFechada, naoUsarNaFechada: efeitos.naoUsarNaFechada, perguntasNaJogada: efeitos.perguntasNaJogada, perguntasNoRecolher: efeitos.perguntasNoRecolher,

@@ -42,6 +42,7 @@ const ASSETS = [
   './js/nucleo/modificadores.js',
   './js/nucleo/escalada/catalogo.js',
   './js/nucleo/escalada/textos.js',
+  './js/nucleo/escalada/textos-tela.js',
   './js/nucleo/escalada/jogador.js',
   './js/nucleo/escalada/estados.js',
   './js/nucleo/escalada/bosses.js',

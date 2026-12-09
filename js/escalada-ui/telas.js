@@ -15,8 +15,9 @@
   const { listaPoderes, renderPoderes, estadosDoAssento, aposDesenhar, limparMeusEstados, aoPegarMonte, virarFechada, perguntarNaJogada, opcoesJogada, desarmarPedidos } = window.EscUI;
   const NOME_RARIDADE = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', mitico: 'Mítico', lendario: 'Lendário', duo: 'Duo', pacto: 'Pacto' };
   // O texto de uma relíquia (o Pacto tem ganho e preço)
-  const textoReliquia = (d) => (d.familia === 'pacto' ? `${limpo(d.ganho)}. Preço: ${limpo(d.preco)}.` : limpo(d.efeito));
-  const NOME_NAIPE = { '♠': 'Espadas', '♥': 'Copas', '♦': 'Ouros', '♣': 'Paus' };
+  const textoReliquia = (d) => (d.familia === 'pacto' ? TO.preco(limpo(d.ganho), limpo(d.preco)) : limpo(d.efeito));
+  const NOME_NAIPE = Object.fromEntries(Object.entries(Mods.TELA.naipes).map(([s, n]) => [s, n.nome]));
+  const TI = Mods.TELA.inicio, TR = Mods.TELA.run, TO = Mods.TELA.oferta, TF = Mods.TELA.fim, TS = Mods.TELA.resultado; // as frases (textos-tela.js)
   const disponivel = () => AppConfig.ENV !== 'prod';
 
   let run = null;
@@ -33,9 +34,7 @@
   let melhoriaInicial = null;
   // Uma frase do que cada modo traz (a tabela "Sistema × modo" fica na spec)
   const DESC_MODO = {
-    trilha: 'Partidas em sequência: uma melhoria a cada vitória e uma relíquia a cada boss.',
-    encosta: 'Você escolhe a mesa de cada partida. Elites, intenções dos bosses, Pactos, truques e um Apostador.',
-    cume: 'O mapa do ciclo, com paradas, economia e eventos.'
+    ...TI.modos
   };
 
   /* ---- Armazenamento (uma run por modo; recordes e modos liberados à parte) ---- */
@@ -76,8 +75,8 @@
     const faltam = Escalada.faltamParaObjetivo(run);
     const tem = !!run.build[x.id];
     const det = tem ? 'cumprido: já está na sua build'
-      : faltam === 0 ? 'pré-requisitos cumpridos: já pode aparecer nas ofertas'
-      : `falta${faltam === 1 ? '' : 'm'} ${faltam} ${faltam === 1 ? 'pré-requisito' : 'pré-requisitos'} (${limpo(Mods.textoRequisitos(x.id)).replace(/^Precisa de /, '')})`;
+      : faltam === 0 ? TR.objetivoCumprido
+      : TR.objetivoFalta(faltam, limpo(Mods.textoRequisitos(x.id)).replace(/^Precisa de /, ''));
     return el('p', { class: 'esc-objetivo' + (tem || faltam === 0 ? ' pronto' : '') }, icone('i-target'), el('b', {}, `Objetivo: ${x.nome}`), ' · ', det);
   }
 
@@ -85,14 +84,14 @@
   /* ---- Estilos de regras (os mesmos da mesa: prontos e os seus) ------------------- */
   function estilos() {
     const prontos = RULE_PRESETS.map(p => ({ id: p.id, nome: p.name, desc: p.desc, rules: rulesFromOption(p, 1) }));
-    const meus = loadMyRules().map(p => ({ id: p.id, nome: '★ ' + p.name, desc: 'Regra própria', rules: rulesFromOption(p, p.rules && p.rules.decks ? p.rules.decks : 1), mine: true }));
+    const meus = loadMyRules().map(p => ({ id: p.id, nome: '★ ' + p.name, desc: TI.regraPropria, rules: rulesFromOption(p, p.rules && p.rules.decks ? p.rules.decks : 1), mine: true }));
     return [...prontos, ...meus];
   }
   const nomeEstilo = (id) => { const e = estilos().find(x => x.id === id); return e ? e.nome : 'Personalizado'; };
 
   /* ---- Vidas como velas ------------------------------------------------------------ */
   function velas(r) {
-    const box = el('span', { class: 'esc-velas', role: 'img', 'aria-label': r.vidas > r.vidasMax ? `${r.vidas} vidas (a ${r.vidas}ª não volta)` : `${r.vidas} de ${r.vidasMax} vidas` });
+    const box = el('span', { class: 'esc-velas', role: 'img', 'aria-label': TR.vidas(r.vidas, r.vidasMax) });
     for (let i = 0; i < Math.max(r.vidas, r.vidasMax); i++) anexar(box, icone('i-life', 'ico' + (i < r.vidas ? '' : ' apagada')));
     return box;
   }
@@ -103,13 +102,13 @@
     box.textContent = '';
     anexar(box, 
       el('h2', { class: 'esc-titulo' }, 'Escalada'),
-      el('p', { class: 'esc-intro' }, 'Partidas seguidas contra bots cada vez mais fortes. Ficar por último custa 1 das 3 vidas. A cada 5 partidas vem um boss, e é preciso escapar antes dele. Cada vitória dá uma melhoria, e cada boss vencido, uma relíquia.')
+      el('p', { class: 'esc-intro' }, TI.intro)
     );
     if (run && run.fim) { run = null; salvar(); }
     if (emAndamento()) {
       anexar(box, el('div', { class: 'card-box esc-continuar' },
-        el('h3', {}, 'Run em andamento'),
-        el('p', {}, velas(run), ` Partida ${run.partida} · ${run.pontos} ${run.pontos === 1 ? 'ponto' : 'pontos'} · ${nomeEstilo(run.estilo)}`),
+        el('h3', {}, TI.emAndamento),
+        el('p', {}, velas(run), TI.resumoRun(run.partida, run.pontos, nomeEstilo(run.estilo))),
         el('div', { class: 'row gap-6' },
           botao('Continuar', () => showView('run'), 'btn btn-success flex-1', 'i-play'),
           botao('Abandonar', abandonar, 'btn btn-secondary'))
@@ -123,18 +122,18 @@
       const jogavel = m.implementado && lib.includes(id);
       const rec = Object.entries(meta.recordes).filter(([k]) => k.startsWith(id + '|')).sort((a, b) => b[1].pontos - a[1].pontos)[0];
       const situacao = jogavel
-        ? (rec ? `Recorde: ${rec[1].pontos} pontos, ${rec[1].bossMaisAlto} ${rec[1].bossMaisAlto === 1 ? 'boss' : 'bosses'}` : 'Sem recorde ainda')
-        : (!lib.includes(id) ? 'Vença o boss 10 no modo anterior' : 'Em construção');
+        ? (rec ? TI.recorde(rec[1].pontos, rec[1].bossMaisAlto) : TI.semRecorde)
+        : (!lib.includes(id) ? TI.trancado : TI.emConstrucao);
       anexar(modos, el(jogavel ? 'button' : 'div', {
         type: jogavel ? 'button' : null, role: 'radio', 'aria-checked': String(id === modo), 'aria-disabled': jogavel ? null : 'true',
         class: 'esc-modo' + (jogavel ? ' ativo' : ' trancado') + (id === modo ? ' sel' : ''),
         on: jogavel ? { click: () => { if (modo === id) return; modo = id; guardarModo(); apostador = null; melhoriaInicial = null; carregar(); renderInicio(); } } : null
-      }, el('b', {}, `Modo ${ROMANO[i + 1]} · ${m.nome}`), el('small', {}, DESC_MODO[id] || ''), el('small', {}, situacao)));
+      }, el('b', {}, TI.modo(ROMANO[i + 1], m.nome)), el('small', {}, DESC_MODO[id] || ''), el('small', {}, situacao)));
     });
     anexar(box, el('h3', { class: 'esc-sub' }, 'Modo'), modos);
     if (Escalada.MODOS[modo].apostadores) anexar(box, blocoApostador());
 
-    const lista = el('div', { class: 'esc-estilos', role: 'radiogroup', 'aria-label': 'Estilo de regras' });
+    const lista = el('div', { class: 'esc-estilos', role: 'radiogroup', 'aria-label': TI.estilo });
     const todos = estilos();
     if (!todos.some(e => e.id === estilo)) estilo = 'casa';
     todos.forEach(e => {
@@ -143,9 +142,9 @@
         on: { click: () => { estilo = e.id; renderInicio(); } }
       }, el('b', {}, e.nome), el('small', {}, e.desc)));
     });
-    anexar(box, el('h3', { class: 'esc-sub' }, 'Estilo de regras'), lista,
-      el('p', { class: 'esc-nota' }, 'O estilo fica fixo até o fim da run. O recorde é separado por estilo.'),
-      botao(emAndamento() ? 'Começar outra run' : 'Começar run', comecar, 'btn btn-success w-full esc-comecar', 'i-play'));
+    anexar(box, el('h3', { class: 'esc-sub' }, TI.estilo), lista,
+      el('p', { class: 'esc-nota' }, TI.estiloNota),
+      botao(emAndamento() ? TI.comecarOutra : TI.comecar, comecar, 'btn btn-success w-full esc-comecar', 'i-play'));
   }
 
   /* A escolha do Apostador e da melhoria inicial (modos com Apostadores, spec 7): os liberados
@@ -160,14 +159,14 @@
     const lista = el('div', { class: 'esc-estilos', role: 'radiogroup', 'aria-label': 'Apostador' });
     todos.forEach(a => {
       const livre = lib.includes(a.id);
-      const como = a.liberadoPor ? `Vença o boss 10 com ${Mods.porId(a.liberadoPor).nome}` : '';
+      const como = a.liberadoPor ? TI.apostadorTrancado(Mods.porId(a.liberadoPor).nome) : '';
       anexar(lista, el(livre ? 'button' : 'div', {
         type: livre ? 'button' : null, role: 'radio', 'aria-checked': String(a.id === apostador), 'aria-disabled': livre ? null : 'true',
         class: 'esc-estilo' + (a.id === apostador ? ' sel' : '') + (livre ? '' : ' trancado'),
         on: livre ? { click: () => { apostador = a.id; melhoriaInicial = null; renderInicio(); } } : null
-      }, el('b', {}, `${a.naipe} ${a.nome}`), el('small', {}, livre ? maiuscula(limpo(a.passiva)) + `. Naipe favorito: ${a.naipe}.` : como)));
+      }, el('b', {}, `${a.naipe} ${a.nome}`), el('small', {}, livre ? maiuscula(limpo(a.passiva)) + '. ' + TI.naipeFavorito(a.naipe) : como)));
     });
-    const mels = el('div', { class: 'esc-estilos', role: 'radiogroup', 'aria-label': 'Melhoria inicial' });
+    const mels = el('div', { class: 'esc-estilos', role: 'radiogroup', 'aria-label': TI.melhoriaInicial });
     iniciais.forEach(id => {
       const it = itemDaBuild(id, 1);
       anexar(mels, el('button', {
@@ -176,11 +175,11 @@
       }, el('b', {}, `${it.naipe} ${it.rotulo}`), el('small', {}, it.texto)));
     });
     return anexar(box, el('h3', { class: 'esc-sub' }, 'Apostador'), lista,
-      el('h3', { class: 'esc-sub' }, 'Melhoria inicial'), mels);
+      el('h3', { class: 'esc-sub' }, TI.melhoriaInicial), mels);
   }
 
   async function comecar() {
-    if (emAndamento() && !(await askDialog({ text: 'Começar outra run? A run em andamento será perdida.', ok: 'Começar', danger: true }))) return;
+    if (emAndamento() && !(await askDialog({ text: TI.confirmarOutra, ok: 'Começar', danger: true }))) return;
     const e = estilos().find(x => x.id === estilo) || estilos()[0];
     const escolha = Escalada.MODOS[modo].apostadores ? { apostador, melhoriaInicial } : {};
     run = Escalada.novaRun({ modo, estilo: e.id, regras: e.rules, nome: (lobbySlots[0] && lobbySlots[0].name) || 'Você', agora: Date.now(), ...escolha });
@@ -188,7 +187,7 @@
     showView('run');
   }
   async function abandonar() {
-    if (!(await askDialog({ text: 'Abandonar a run? O progresso dela será perdido (o recorde continua).', ok: 'Abandonar', danger: true }))) return;
+    if (!(await askDialog({ text: TI.confirmarAbandonar, ok: 'Abandonar', danger: true }))) return;
     meta = Escalada.registrarFim(meta, run);
     run = null;
     salvar();
@@ -199,7 +198,7 @@
   function cabecalhoRun() {
     return el('div', { class: 'esc-cab' },
       velas(run),
-      el('span', { class: 'esc-partida' }, Escalada.ehBoss(run.partida) ? `Partida ${run.partida} · boss` : `Partida ${run.partida}`),
+      el('span', { class: 'esc-partida' }, TR.partida(run.partida, Escalada.ehBoss(run.partida))),
       el('span', { class: 'esc-pontos' }, `${run.pontos} ${run.pontos === 1 ? 'ponto' : 'pontos'}`));
   }
 
@@ -213,10 +212,10 @@
     const P = Escalada.pressao(run, N);
     const extra = Math.floor(P / 5);
     return el('div', { class: 'card-box esc-boss' + (agora ? ' agora' : '') },
-      el('div', { class: 'esc-boss-nome' }, icone('i-crown'), el('b', {}, b.nome), el('small', {}, agora ? 'agora' : `na partida ${N}`)),
+      el('div', { class: 'esc-boss-nome' }, icone('i-crown'), el('b', {}, b.nome), el('small', {}, agora ? 'agora' : TR.bossNa(N))),
       el('p', {}, limpo(b.regra)),
-      el('p', { class: 'esc-nota' }, 'Para vencer, escape antes do boss.'),
-      P > 0 ? el('p', { class: 'esc-nota' }, `Sua build está forte (pressão ${P}): ${extra ? `o boss ganha +${extra} ${extra === 1 ? 'traço' : 'traços'}, e ` : ''}as recompensas vêm mais raras.`) : null);
+      el('p', { class: 'esc-nota' }, TR.bossVencer),
+      P > 0 ? el('p', { class: 'esc-nota' }, TR.pressao(P, extra)) : null);
   }
 
   /* A build como painel compacto (proposta 5 da pesquisa de 2026-12-08): uma linha por naipe,
@@ -227,7 +226,7 @@
     const box = el('div', { class: 'esc-build' });
     const ids = Object.keys(run.build);
     if (!ids.length && !run.reliquias.length && !(run.truques || []).length) {
-      anexar(box, el('p', { class: 'esc-nota' }, 'Nenhuma melhoria ainda. Vença uma partida para escolher a primeira.'));
+      anexar(box, el('p', { class: 'esc-nota' }, TR.semMelhoria));
       return box;
     }
     const ficha = el('div', { class: 'esc-ficha', hidden: true, 'aria-live': 'polite' });
@@ -246,7 +245,7 @@
     // Uma peça da build: botão com o nome (e os pontos, se tiver nível) que abre a ficha
     const peca = (cls, nome, nivel, titulo, linhas, dataId) => {
       const b = el('button', { type: 'button', class: 'esc-item ' + cls, 'aria-expanded': 'false', 'data-id': dataId || null,
-        'aria-label': `${nome}${nivel ? `, nível ${ROMANO[nivel]}` : ''}: ver o que faz` }, nome, nivel ? pips(nivel) : null);
+        'aria-label': TR.verPeca(nome, nivel ? ROMANO[nivel] : '') }, nome, nivel ? pips(nivel) : null);
       b.addEventListener('click', () => abrirFicha(b, titulo, linhas));
       return b;
     };
@@ -265,7 +264,7 @@
       const q = contagem ? contagem[naipe] : 0;
       // tocar abre o balão com o que a afinidade dá (base.js, explicaAfinidade)
       const afin = contagem ? el('button', { type: 'button', class: 'esc-afin' + (Mods.nivelAfinidade(q) ? ' ativa' : ''), ...explicaAfinidade(naipe, q),
-        'aria-label': `Afinidade de ${NOME_NAIPE[naipe]}: ${q}. Ver o que ela dá` }, `Afinidade ${q >= 4 ? '4/4' : `${q}/${q >= 2 ? 4 : 2}`}`) : null;
+        'aria-label': Mods.TELA.afinidade.verOQueDa(NOME_NAIPE[naipe], q) }, Mods.TELA.afinidade.rotulo(q)) : null;
       anexar(box, el('div', { class: 'esc-naipe' }, el('span', { class: 'esc-naipe-sym', 'aria-label': NOME_NAIPE[naipe] }, naipe), ...doNaipe.map(pilula), afin));
     });
     const duos = ids.filter(id => Mods.porId(id).familia === 'duo');
@@ -273,11 +272,11 @@
     if (run.apostador) { // o Apostador da run (B3)
       const a = Mods.porId(run.apostador);
       anexar(box, el('div', { class: 'esc-naipe esc-apostador-linha' }, el('span', { class: 'esc-naipe-sym' }, a.naipe),
-        peca('', a.nome, 0, `${a.nome} (Apostador)`, [maiuscula(limpo(a.passiva)) + '.', `Naipe favorito: ${a.naipe}.`]), el('small', {}, ...rico(maiuscula(limpo(a.passiva))))));
+        peca('', a.nome, 0, TR.apostador(a.nome), [maiuscula(limpo(a.passiva)) + '.', TI.naipeFavorito(a.naipe)]), el('small', {}, ...rico(maiuscula(limpo(a.passiva))))));
     }
     if ((run.truques || []).length) { // os truques guardados (B3)
       anexar(box, el('div', { class: 'esc-naipe esc-truques' }, icone('i-flask'),
-        ...run.truques.map(id => { const d = Mods.porId(id); return peca('rar-' + (d.raro ? 'raro' : 'comum'), d.nome, 0, `${d.nome} (truque)`, [maiuscula(limpo(d.efeito)) + '.', 'Use na sua vez, pelo menu ⋯ da mesa.']); })));
+        ...run.truques.map(id => { const d = Mods.porId(id); return peca('rar-' + (d.raro ? 'raro' : 'comum'), d.nome, 0, TR.truque(d.nome), [maiuscula(limpo(d.efeito)) + '.', TR.truqueComo]); })));
     }
     if (run.reliquias.length) {
       anexar(box, el('div', { class: 'esc-naipe' }, icone('i-relic'),
@@ -287,7 +286,7 @@
     // A mesa aprende os seus truques (spec 2): da partida 11, nas partidas comuns
     const copia = Math.floor(ids.length / 3);
     if (nota && run.partida >= Escalada.COPIA_DESDE && !Escalada.ehBoss(run.partida) && copia > 0) {
-      anexar(box, el('p', { class: 'esc-nota' }, `A mesa aprendeu seus truques: nesta partida, cada bot copia ${copia} das suas melhorias.`));
+      anexar(box, el('p', { class: 'esc-nota' }, TR.copia(copia)));
     }
     return box;
   }
@@ -319,11 +318,11 @@
     const objetivo = Escalada.ajudaObjetivo(run, o) ? [el('span', { class: 'esc-selo esc-selo-objetivo' }, icone('i-target'), 'Objetivo')] : [];
     return objetivo.concat(Escalada.selosDaOferta(run, o).map(s => {
       if (s.tipo === 'novo') return el('span', { class: 'esc-selo esc-selo-novo' }, 'Nova');
-      if (s.tipo === 'sobe') return el('span', { class: 'esc-selo esc-selo-sobe' }, `Sobe ${ROMANO[s.de]} → ${ROMANO[s.para]}`);
-      if (s.tipo === 'afinidade') return el('span', { class: 'esc-selo esc-selo-afinidade', ...explicaAfinidade(s.naipe, s.qtd) }, `Afinidade ${s.naipe} ${s.qtd}/${s.nivel === 2 ? 4 : 2}`);
-      if (s.tipo === 'abre') return el('span', { class: 'esc-selo esc-selo-abre' }, `Abre ${nome(s.id)}`);
-      if (s.tipo === 'andar2') return el('span', { class: 'esc-selo esc-selo-andar' }, `Abre o andar 2 de ${s.naipe}`);
-      return el('span', { class: 'esc-selo' }, `Rumo a ${nome(s.id)} · falta ${s.faltam}`);
+      if (s.tipo === 'sobe') return el('span', { class: 'esc-selo esc-selo-sobe' }, TO.sobe(ROMANO[s.de], ROMANO[s.para]));
+      if (s.tipo === 'afinidade') return el('span', { class: 'esc-selo esc-selo-afinidade', ...explicaAfinidade(s.naipe, s.qtd) }, TO.afinidade(s.naipe, s.qtd, s.nivel === 2 ? 4 : 2));
+      if (s.tipo === 'abre') return el('span', { class: 'esc-selo esc-selo-abre' }, TO.abre(nome(s.id)));
+      if (s.tipo === 'andar2') return el('span', { class: 'esc-selo esc-selo-andar' }, TO.andar2(s.naipe));
+      return el('span', { class: 'esc-selo' }, TO.rumo(nome(s.id), s.faltam));
     }));
   }
   // Os pontos de nível (●●○): cheios até o nível oferecido; os que esta escolha acrescenta, em dourado
@@ -342,9 +341,9 @@
     // Lendário e Duo (Modo II em diante): sem nível; mostram os pré-requisitos que você cumpriu
     const especial = it && (it.familia === 'lendario' || it.familia === 'duo');
     const melhoria = tipo === 'melhoria' && !especial;
-    const bonus = [o.bonusLimpa ? 'bônus de vitória limpa' : o.bonusPrimeiro ? 'bônus de 1º lugar' : '', o.bonusElite ? 'bônus da elite' : o.bonusSangue ? 'Pacto de Sangue' : ''].filter(Boolean);
-    const sub = especial ? (it.familia === 'duo' ? `Junta ${d.naipesLista.join(' e ')}` : `Topo da árvore de ${NOME_NAIPE[d.naipe]}`)
-      : melhoria ? '' : pacto ? 'Vale até o fim da run, com o preço' : (d.boss ? `Do ${Mods.porId(d.boss).nome}` : 'Geral');
+    const bonus = [o.bonusLimpa ? TO.bonus.limpa : o.bonusPrimeiro ? TO.bonus.primeiro : '', o.bonusElite ? TO.bonus.elite : o.bonusSangue ? TO.bonus.sangue : ''].filter(Boolean);
+    const sub = especial ? (it.familia === 'duo' ? TO.junta(d.naipesLista.join(' e ')) : TO.topo(NOME_NAIPE[d.naipe]))
+      : melhoria ? '' : pacto ? TO.pactoSub : (d.boss ? TO.doBoss(Mods.porId(d.boss).nome) : TO.geral);
     const linhaSub = [sub, ...bonus].filter(Boolean).join(' · ');
     // Evolução: o que muda em destaque, e o antes/depois (pedido do Eduardo: deixar claro o que é adicionado)
     const evolui = tipo === 'melhoria' && o.evoluir > 0;
@@ -352,18 +351,18 @@
     const antes = evolui ? limpo(Mods.textoNivel(o.id, o.evoluir)) : '';
     const corpo = evolui
       ? [muda ? el('span', { class: 'esc-oferta-muda' }, icone('i-plus'), el('span', {}, ...rico(muda))) : null,
-        el('span', { class: 'esc-oferta-txt' }, el('em', {}, `Com ${ROMANO[o.nivel]}: `), ...textoComNovidade(antes, texto)),
-        el('span', { class: 'esc-oferta-antes esc-mais' }, el('em', {}, `Agora (${ROMANO[o.evoluir]}): `), ...rico(antes)),
+        el('span', { class: 'esc-oferta-txt' }, el('em', {}, TO.com(ROMANO[o.nivel])), ...textoComNovidade(antes, texto)),
+        el('span', { class: 'esc-oferta-antes esc-mais' }, el('em', {}, TO.agora(ROMANO[o.evoluir])), ...rico(antes)),
         exp ? el('span', { class: 'esc-oferta-exp esc-mais' }, ...rico(exp)) : null]
       : [el('span', { class: 'esc-oferta-txt' }, ...rico(texto)), exp ? el('span', { class: 'esc-oferta-exp esc-mais' }, ...rico(exp)) : null,
         pacto ? el('span', { class: 'esc-oferta-preco' }, el('em', {}, 'Preço: '), maiuscula(limpo(d.preco))) : null,
-        especial && it.requisitos ? el('span', { class: 'esc-oferta-req' }, icone('i-check'), el('span', {}, it.requisitos.replace(/^Precisa de/, 'Você cumpriu:'))) : null];
+        especial && it.requisitos ? el('span', { class: 'esc-oferta-req' }, icone('i-check'), el('span', {}, it.requisitos.replace(/^Precisa de/, TO.cumpriu))) : null];
     const selos = tipo === 'melhoria' ? selosDoCartao(o) : [];
     const naipe = it ? it.naipe : d.naipe || '';
     const vermelho = naipe === '♥' || naipe === '♦';
     return el('button', { type: 'button', class: 'esc-oferta rar-' + o.raridade + (evolui ? ' esc-evolui' : ''), style: { '--i': i }, 'aria-pressed': 'false', 'data-id': o.id, on: { click: () => aoTocar(i) },
-      'aria-label': evolui ? `${d.nome}, evoluir do nível ${ROMANO[o.evoluir]} para ${ROMANO[o.nivel]}. ${muda}. Com ${ROMANO[o.nivel]}: ${texto}`
-        : melhoria ? `${d.nome}, ${o.evoluir ? '' : 'nova, '}nível ${ROMANO[o.nivel]}. ${texto}` : null },
+      'aria-label': evolui ? TO.evoluirAria(d.nome, ROMANO[o.evoluir], ROMANO[o.nivel], muda, texto)
+        : melhoria ? TO.novaAria(d.nome, !o.evoluir, ROMANO[o.nivel], texto) : null },
       el('span', { class: 'esc-oferta-topo' },
         naipe ? el('span', { class: 'esc-oferta-naipe' + (vermelho ? ' vermelho' : '') + (naipe.length > 2 ? ' duo' : ''), 'aria-hidden': 'true' }, naipe) : null,
         el('span', { class: 'esc-oferta-nome' },
@@ -396,23 +395,23 @@
       if (junto) showInfoToast(novas ? `Entraram: ${nomeNivel(o.id, o.nivel)} e, junto, ${nomeNivel(junto.id, junto.nivel)}.`
         : `Subiram: ${nomeNivel(o.id, o.nivel)} e, junto, ${nomeNivel(junto.id, junto.evoluir + 1)}.`);
     };
-    const linhaJunto = calice && opcoes.length > 1 ? el('p', { class: 'esc-junto', 'aria-live': 'polite' }, novas ? 'Toque numa melhoria para ver qual entra junto.' : 'Toque numa melhoria para ver qual sobe junto.') : null;
-    const confirmar = botao('Escolha uma opção', () => { if (marcada != null) aplicar(marcada); }, 'btn btn-success w-full esc-confirmar', 'i-check');
+    const linhaJunto = calice && opcoes.length > 1 ? el('p', { class: 'esc-junto', 'aria-live': 'polite' }, novas ? TO.toqueEntra : TO.toqueSobe) : null;
+    const confirmar = botao(TO.escolha, () => { if (marcada != null) aplicar(marcada); }, 'btn btn-success w-full esc-confirmar', 'i-check');
     confirmar.disabled = true;
-    const lista = el('div', { class: 'esc-ofertas' + (novas ? ' esc-novas' : ''), role: 'group', 'aria-label': tipo === 'melhoria' ? 'Melhorias oferecidas' : 'Relíquias oferecidas' });
+    const lista = el('div', { class: 'esc-ofertas' + (novas ? ' esc-novas' : ''), role: 'group', 'aria-label': tipo === 'melhoria' ? TO.grupoMelhorias : TO.grupoReliquias });
     const marcar = (i) => {
       marcada = i;
       [...lista.children].forEach((c, k) => { c.classList.toggle('esc-marcada', k === i); c.setAttribute('aria-pressed', String(k === i)); });
       const d = Mods.porId(opcoes[i].id);
       confirmar.disabled = false;
-      confirmar.lastChild.textContent = `Confirmar: ${d.nome}`;
+      confirmar.lastChild.textContent = TO.confirmar(d.nome);
       // a pílula dela na sua build acende (proposta 2): mostra o que sobe
       pilulas.forEach(p => p.classList.toggle('esc-acende', p.getAttribute('data-id') === opcoes[i].id));
       if (linhaJunto) {
         const j = Escalada.juntoDoCalice(oferta, opcoes[i]);
         [...lista.children].forEach((c, k) => c.classList.toggle('esc-sobe-junto', !!j && opcoes[k] === j));
-        linhaJunto.textContent = !j ? '' : novas ? `Entra junto: ${nomeNivel(j.id, j.nivel)}`
-          : `Sobe junto: ${Mods.porId(j.id).nome} ${ROMANO[j.evoluir]} → ${ROMANO[Math.min(3, j.evoluir + 1)]}`;
+        linhaJunto.textContent = !j ? '' : novas ? TO.entraJunto(nomeNivel(j.id, j.nivel))
+          : TO.sobeJunto(Mods.porId(j.id).nome, ROMANO[j.evoluir], ROMANO[Math.min(3, j.evoluir + 1)]);
       }
     };
     opcoes.forEach((x, i) => anexar(lista, cartaOferta(x, i, tipo, marcar)));
@@ -430,12 +429,12 @@
       : textoReliquia(d); };
     const gloss = glossario(palavrasEm(...opcoes.map(textosDe)));
     const glossBox = gloss ? el('div', { class: 'esc-oferta-gloss', hidden: true }, el('h3', { class: 'esc-sub' }, 'Palavras-chave'), gloss) : null;
-    const verMais = temMais ? botao('Como funcionam', () => {
+    const verMais = temMais ? botao(TO.comoFuncionam, () => {
       const aberto = !lista.classList.contains('esc-abertas');
       lista.classList.toggle('esc-abertas', aberto);
       if (glossBox) glossBox.hidden = !aberto;
       verMais.setAttribute('aria-expanded', String(aberto));
-      verMais.lastChild.textContent = aberto ? 'Esconder detalhes' : 'Como funcionam';
+      verMais.lastChild.textContent = aberto ? TO.esconder : TO.comoFuncionam;
       try { localStorage.setItem(CHAVE_DETALHES, aberto ? '1' : '0'); } catch (e) { /* só conveniência */ }
     }, 'esc-ver-mais', 'i-book') : null;
     if (verMais) {
@@ -444,10 +443,10 @@
       lista.classList.toggle('esc-abertas', aberto);
       if (glossBox) glossBox.hidden = !aberto;
       verMais.setAttribute('aria-expanded', String(aberto));
-      verMais.lastChild.textContent = aberto ? 'Esconder detalhes' : 'Como funcionam';
+      verMais.lastChild.textContent = aberto ? TO.esconder : TO.comoFuncionam;
     }
     anexar(box, el('h2', { class: 'esc-titulo' }, titulo), el('p', { class: 'esc-intro' }, intro), verMais, lista, verMais ? glossBox : null, linhaJunto,
-      temBuild ? el('h3', { class: 'esc-sub' }, 'Suas melhorias ativas') : null,
+      temBuild ? el('h3', { class: 'esc-sub' }, TO.ativas) : null,
       buildBox, tipo === 'melhoria' ? linhaObjetivo() : null,
       el('div', { class: 'esc-oferta-rodape' },
         opcoes.length ? confirmar : null,
@@ -462,27 +461,27 @@
     anexar(box, cabecalhoRun());
     if (run.ofertaReliquias) {
       const o = run.ofertaReliquias;
-      blocoOferta(box, `${Mods.porId(o.boss) ? Mods.porId(o.boss).nome : 'O boss'} foi vencido!`,
-        'Escolha 1 relíquia. Elas são mais fortes que as melhorias e valem até o fim da run.', o.opcoes, 'reliquia');
+      blocoOferta(box, TO.bossVencido(Mods.porId(o.boss) && Mods.porId(o.boss).nome),
+        TO.reliquiaIntro, o.opcoes, 'reliquia');
       return;
     }
     if (run.oferta) {
       const o = run.oferta;
       // A oferta vem da mesa (Encosta): do Cálice, da elite, de um naipe; ou a aberta
-      const titulo = o.tipo === 'calice' ? 'Mesa do Cálice' : o.tipo === 'elite' ? 'Você venceu a elite!' : 'Você escapou!';
-      const intro = !o.opcoes.length ? 'Todas as melhorias já estão no nível III.'
-        : o.novas ? 'Suas melhorias já estão todas no nível III. Escolha 1 entre estas outras; a de nível mais baixo entre as demais entra junto.'
-        : o.semDoNaipe ? `Suas melhorias de ${NOME_NAIPE[o.semDoNaipe]} já estão todas no III: escolha 1 melhoria de qualquer naipe.`
-        : o.tipo === 'calice' ? 'Escolha 1 melhoria sua para subir um nível.' + (o.opcoes.length > 2 ? ' A de nível mais baixo entre as outras duas sobe junto.' : o.opcoes.length === 2 ? ' A outra sobe junto.' : '')
-          : o.tipo === 'elite' ? 'Escolha 1 melhoria. Cada opção vem com +1 raridade.'
-            : o.naipe ? `Escolha 1 melhoria de ${NOME_NAIPE[o.naipe]}.` : 'Escolha 1 melhoria.';
+      const titulo = o.tipo === 'calice' ? TO.titulo.calice : o.tipo === 'elite' ? TO.titulo.elite : TO.titulo.escapou;
+      const intro = !o.opcoes.length ? TO.intro.vazia
+        : o.novas ? TO.intro.novas
+        : o.semDoNaipe ? TO.intro.semDoNaipe(NOME_NAIPE[o.semDoNaipe])
+        : o.tipo === 'calice' ? TO.intro.calice(o.opcoes.length)
+          : o.tipo === 'elite' ? TO.intro.elite
+            : o.naipe ? TO.intro.naipe(NOME_NAIPE[o.naipe]) : TO.intro.qualquer;
       blocoOferta(box, titulo, intro, o.opcoes, 'melhoria', o);
       return;
     }
     // Encosta: depois da recompensa, a mesa da próxima partida
     if (run.portas) {
       // a sua build embaixo das mesas, para ajudar na escolha (pedido do Eduardo, 2026-12-08)
-      const suaBuild = el('div', { class: 'esc-portas-build' }, el('h3', { class: 'esc-sub' }, 'Sua build'), listaBuild({ nota: false }));
+      const suaBuild = el('div', { class: 'esc-portas-build' }, el('h3', { class: 'esc-sub' }, TR.suaBuild), listaBuild({ nota: false }));
       blocoPortas(box, run, (i) => { run = Escalada.escolherPorta(run, i); salvar(); render('run'); }, suaBuild);
       return;
     }
@@ -492,25 +491,25 @@
       inicio ? conviteInicio(run) : null,
       proximaMesa(run),
       proximoBoss() || el('span'),
-      el('h3', { class: 'esc-sub' }, 'Sua build'), listaBuild(), linhaObjetivo(),
-      inicio ? null : botao('Ver as árvores de poderes', () => abrirArvores(run), 'btn btn-secondary w-full esc-ver-arvores', 'i-book'),
-      Object.keys(run.build).length || run.reliquias.length ? el('details', { class: 'esc-detalhes' }, el('summary', {}, 'Como funciona cada poder'), listaPoderes(run)) : null,
-      botao(boss ? `Enfrentar ${boss.nome}` : `Jogar partida ${run.partida}`, jogar, 'btn btn-success w-full esc-comecar', 'i-play'),
+      el('h3', { class: 'esc-sub' }, TR.suaBuild), listaBuild(), linhaObjetivo(),
+      inicio ? null : botao(TR.verArvores, () => abrirArvores(run), 'btn btn-secondary w-full esc-ver-arvores', 'i-book'),
+      Object.keys(run.build).length || run.reliquias.length ? el('details', { class: 'esc-detalhes' }, el('summary', {}, TR.comoCadaPoder), listaPoderes(run)) : null,
+      botao(boss ? TR.enfrentar(boss.nome) : TR.jogar(run.partida), jogar, 'btn btn-success w-full esc-comecar', 'i-play'),
       el('div', { class: 'row gap-6 esc-rodape' },
         botao('Início', () => showView('home'), 'btn btn-secondary flex-1', 'i-back'),
-        botao('Abandonar run', abandonar, 'btn btn-secondary flex-1')));
+        botao(TR.abandonar, abandonar, 'btn btn-secondary flex-1')));
   }
 
   function renderFim(box) {
     const chave = `${run.modo}|${run.estilo}`;
     const rec = meta.recordes[chave];
     const novo = rec && rec.semente === run.semente;
-    anexar(box, el('h2', { class: 'esc-titulo' }, 'Fim da run'),
-      el('p', { class: 'esc-intro' }, `Você chegou à partida ${run.partida} com ${run.pontos} ${run.pontos === 1 ? 'ponto' : 'pontos'} e venceu ${run.bossesVencidos} ${run.bossesVencidos === 1 ? 'boss' : 'bosses'}.`),
-      novo ? el('p', { class: 'esc-recorde' }, icone('i-trophy'), ' Novo recorde no estilo ' + nomeEstilo(run.estilo) + '!') : null,
-      el('h3', { class: 'esc-sub' }, 'Build final'), listaBuild(),
+    anexar(box, el('h2', { class: 'esc-titulo' }, TF.titulo),
+      el('p', { class: 'esc-intro' }, TF.resumo(run.partida, run.pontos, run.bossesVencidos)),
+      novo ? el('p', { class: 'esc-recorde' }, icone('i-trophy'), TF.recorde(nomeEstilo(run.estilo))) : null,
+      el('h3', { class: 'esc-sub' }, TF.build), listaBuild(),
       el('div', { class: 'row gap-6 esc-rodape' },
-        botao('Nova run', () => { run = null; salvar(); showView('escalada', { replace: true }); }, 'btn btn-success flex-1', 'i-play'),
+        botao(TF.nova, () => { run = null; salvar(); showView('escalada', { replace: true }); }, 'btn btn-success flex-1', 'i-play'),
         botao('Início', () => { run = null; salvar(); showView('home'); }, 'btn btn-secondary flex-1')));
   }
 
@@ -538,20 +537,20 @@
     aplicarResultado(G);
     if (!run || !run.historico.length) return '';
     const h = run.historico[run.historico.length - 1];
-    if (run.fim) return 'Sem vidas: a run acabou.';
-    const limpa = h.limpa ? 'Vitória limpa! Ninguém tirou uma carta da mesa: +2 pontos e ' : '';
-    const truqueBoss = h.truque ? ` Caiu um truque: ${Mods.porId(h.truque).nome}.` : '';
-    if (G.boss) return h.venceu ? (limpa ? limpa + 'uma relíquia Mítica garantida. Recupera 1 vida.' : 'Você escapou antes do boss! Recupera 1 vida e escolhe uma relíquia.') + truqueBoss : 'O boss escapou antes de você: perdeu 1 vida. Ele espera você de novo.';
-    const folego = h.folego ? ' O Fôlego Longo devolveu 1 vida.' : ''; // II e III: 25% ao escapar em 1º
-    if (!h.venceu) return 'Você ficou por último e perdeu 1 vida.';
+    if (run.fim) return TS.semVidas;
+    const limpa = h.limpa ? TS.limpa : '';
+    const truqueBoss = h.truque ? TS.truque(Mods.porId(h.truque).nome) : '';
+    if (G.boss) return h.venceu ? (limpa ? limpa + TS.bossLimpa : TS.bossVenceu) + truqueBoss : TS.bossPerdeu;
+    const folego = h.folego ? TS.folego : ''; // II e III: 25% ao escapar em 1º
+    if (!h.venceu) return TS.ultimo;
     // Encosta: a recompensa é a da mesa escolhida
     const p = h.porta;
-    const ganho = h.mesaDoFolego ? (h.limpa ? 'Vitória limpa! Ninguém tirou uma carta da mesa: +2 pontos. ' : 'Você escapou! ') + 'A Mesa do Fôlego devolveu 1 vida.'
-      : run.oferta && run.oferta.novas ? (limpa ? limpa + 'o Cálice oferece outras melhorias (as suas já estão no III).' : 'Você escapou! Suas melhorias já estão no III: escolha uma entre outras; mais uma entra junto.')
-      : p && p.tipo === 'calice' ? (limpa ? limpa + 'a evolução sobe mais um nível.' : 'Você escapou! Escolha uma melhoria para subir de nível; outra sobe junto.')
-        : p && p.tipo === 'elite' ? (limpa ? limpa + 'as melhorias sobem ainda mais.' : 'Você venceu a elite! Escolha uma melhoria com +1 raridade.')
-          : (limpa ? limpa + 'as 3 melhorias sobem um nível.' : p && p.tipo === 'naipe' ? `Você escapou! Escolha uma melhoria de ${NOME_NAIPE[p.naipe]}.` : 'Você escapou! Escolha uma melhoria.');
-    const truque = h.truque ? ` Caiu um truque: ${Mods.porId(h.truque).nome}.` : '';
+    const ganho = h.mesaDoFolego ? (h.limpa ? TS.limpaFolego : TS.escapou) + TS.mesaFolego
+      : run.oferta && run.oferta.novas ? (limpa ? limpa + TS.novasLimpa : TS.novas)
+      : p && p.tipo === 'calice' ? (limpa ? limpa + TS.caliceLimpa : TS.calice)
+        : p && p.tipo === 'elite' ? (limpa ? limpa + TS.eliteLimpa : TS.elite)
+          : (limpa ? limpa + TS.naipeLimpa : p && p.tipo === 'naipe' ? TS.naipe(NOME_NAIPE[p.naipe]) : TS.qualquer);
+    const truque = h.truque ? TS.truque(Mods.porId(h.truque).nome) : '';
     return ganho + folego + truque;
   }
   // Vitória limpa: o motor marca no momento em que você escapa

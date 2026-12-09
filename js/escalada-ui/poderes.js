@@ -5,6 +5,7 @@
    cada poder") e na aba Poderes da partida. Onde mexer: como os poderes são listados. */
 (() => {
   const { ROMANO, NAIPES, limpo, el, anexar, maiuscula, itemDaBuild, rico, glossario, PALAVRAS } = window.EscUI;
+  const T = Mods.TELA.poderes; // as frases desta tela (js/nucleo/escalada/textos-tela.js)
   /* ---- Poderes explicados: na tela da run ("Como funciona cada poder") e na aba Poderes
      da mesa. Cada um com o texto completo do nível atual e para que serve. ------------- */
   function itemPoder(titulo, texto, explica, cls = '') {
@@ -33,14 +34,14 @@
       const fontes = Mods.ganhaUsoExtra(daPartida, id, n);
       const usoExtra = fontes.length ? ' ' + Mods.textoUsoExtra(fontes) : '';
       return { id, naipe: d.naipe, n, nome: d.nome,
-        li: itemPoder(`${d.naipe} ${it.rotulo}` + (n > r.build[id] ? ' (elevada por relíquia)' : ''), it.texto + usoExtra, Mods.explicacao(id), 'rar-' + it.rar) };
+        li: itemPoder(`${d.naipe} ${it.rotulo}` + (n > r.build[id] ? T.elevada : ''), it.texto + usoExtra, Mods.explicacao(id), 'rar-' + it.rar) };
     });
     const rel = r.reliquias.map(id => {
       const d = Mods.porId(id);
       return { id, mitico: d.raridade === 'mitico', nome: d.nome,
         li: d.familia === 'pacto'
-          ? itemPoder(d.nome, `${maiuscula(limpo(d.ganho))}.`, `Pacto. Preço: ${limpo(d.preco)}.`, 'rar-pacto')
-          : itemPoder(d.nome, maiuscula(limpo(d.efeito)), d.raridade === 'mitico' ? 'Relíquia mítica' : 'Relíquia épica', 'rar-' + d.raridade) };
+          ? itemPoder(d.nome, `${maiuscula(limpo(d.ganho))}.`, T.pacto(limpo(d.preco)), 'rar-pacto')
+          : itemPoder(d.nome, maiuscula(limpo(d.efeito)), d.raridade === 'mitico' ? T.reliquia.mitico : T.reliquia.epico, 'rar-' + d.raridade) };
     });
     return { mel, rel };
   }
@@ -59,34 +60,34 @@
       const grupos = [];
       if (ordem === 'forca') {
         const mit = rel.filter(x => x.mitico).sort(nomeOrd), epi = rel.filter(x => !x.mitico).sort(nomeOrd);
-        if (mit.length) grupos.push(grupoPoderes('Relíquias míticas', null, mit));
-        if (epi.length) grupos.push(grupoPoderes('Relíquias épicas', null, epi));
+        if (mit.length) grupos.push(grupoPoderes(T.reliquias.mitico, null, mit));
+        if (epi.length) grupos.push(grupoPoderes(T.reliquias.epico, null, epi));
         const ordNaipe = (x) => NAIPES.findIndex(nn => nn[0] === x.naipe);
         const esp = mel.filter(x => x.n === 4).sort(nomeOrd);
-        if (esp.length) grupos.push(grupoPoderes('Lendários e Duos', null, esp));
+        if (esp.length) grupos.push(grupoPoderes(T.especiais, null, esp));
         [3, 2, 1].forEach(n => {
           const it = mel.filter(x => x.n === n).sort((a, b) => ordNaipe(a) - ordNaipe(b) || nomeOrd(a, b));
-          if (it.length) grupos.push(grupoPoderes(`Nível ${ROMANO[n]}`, it.length === 1 ? '1 melhoria' : `${it.length} melhorias`, it));
+          if (it.length) grupos.push(grupoPoderes(T.nivel(ROMANO[n]), T.melhorias(it.length), it));
         });
       } else {
         NAIPES.forEach(([nn, nome, tema]) => {
           const it = mel.filter(x => x.naipe === nn).sort((a, b) => b.n - a.n || nomeOrd(a, b));
           if (!it.length) return;
-          grupos.push(grupoPoderes(`${nn} ${nome} · ${tema}`, r.reliquias.includes(Mods.talismaDoNaipe(nn)) ? 'Talismã: +1 nível' : null, it));
+          grupos.push(grupoPoderes(T.grupoNaipe(nn, nome, tema), r.reliquias.includes(Mods.talismaDoNaipe(nn)) ? T.talisma : null, it));
         });
         const duos = mel.filter(x => x.naipe === 'duo').sort(nomeOrd);
-        if (duos.length) grupos.push(grupoPoderes('Duos · dois naipes', null, duos));
+        if (duos.length) grupos.push(grupoPoderes(T.duos, null, duos));
         if (rel.length) grupos.push(grupoPoderes('Relíquias', null, rel.sort((a, b) => (b.mitico - a.mitico) || nomeOrd(a, b))));
       }
       lista.replaceChildren(...grupos);
       botoes.forEach(([v, b]) => b.setAttribute('aria-pressed', String(v === ordem)));
     };
-    const botoes = [['naipe', 'Por naipe'], ['forca', 'Por força']].map(([v, txt]) => [v,
+    const botoes = [['naipe', T.porNaipe], ['forca', T.porForca]].map(([v, txt]) => [v,
       el('button', { type: 'button', class: 'esc-seg-btn', 'aria-pressed': 'false', on: { click: () => { gravarOrdem(v); desenhar(v); } } }, txt)]);
     anexar(sec, el('div', { class: 'esc-seus-cab' },
-      el('h4', { class: 'esc-sub' }, 'Seus poderes', total ? el('span', { class: 'esc-conta' }, ` · ${total}`) : null),
-      total > 1 ? el('div', { class: 'esc-seg', role: 'group', 'aria-label': 'Ordenar os poderes' }, ...botoes.map(x => x[1])) : null));
-    if (!total) { anexar(sec, el('p', { class: 'esc-nota' }, 'Nenhum poder ainda. Vença uma partida para escolher o primeiro.')); return sec; }
+      el('h4', { class: 'esc-sub' }, T.seus, total ? el('span', { class: 'esc-conta' }, ` · ${total}`) : null),
+      total > 1 ? el('div', { class: 'esc-seg', role: 'group', 'aria-label': T.ordenar }, ...botoes.map(x => x[1])) : null));
+    if (!total) { anexar(sec, el('p', { class: 'esc-nota' }, T.nenhum)); return sec; }
     anexar(sec, lista);
     desenhar(lerOrdem());
     return sec;
@@ -96,21 +97,21 @@
     anexar(box, seusPoderes(r));
     if (G && me) {
       const agora = el('ul', { class: 'esc-poderes-lista' });
-      if (me.escudos) anexar(agora, itemPoder(`Escudos: ${me.escudos}`, Mods.explicacao('escudo')));
-      Object.keys(me.estados || {}).forEach(id => { const d = Mods.porId(id); if (d) anexar(agora, itemPoder(`Você está ${d.nome}`, Mods.explicacao(id))); });
+      if (me.escudos) anexar(agora, itemPoder(T.escudos(me.escudos), Mods.explicacao('escudo')));
+      Object.keys(me.estados || {}).forEach(id => { const d = Mods.porId(id); if (d) anexar(agora, itemPoder(T.voceEsta(d.nome), Mods.explicacao(id))); });
       // quando vem a próxima intenção (do boss ou da elite)
       const proxima = (donoId) => {
         const it = G.intencoes && G.intencoes[donoId];
         if (!it) return null;
         const c = Mods.porId(it.id).contagem;
-        return `Próxima: ${c.nome} (${c.texto}), daqui a ${it.faltam} ${it.faltam === 1 ? 'vez' : 'vezes'}.`;
+        return T.proxima(c.nome, c.texto, it.faltam);
       };
-      if (G.boss) { const b = Mods.porId(G.boss.id); anexar(agora, itemPoder(`Boss: ${b.nome}`, b.regra, [proxima(G.boss.bossId), 'Para vencer, escape antes dele.'].filter(Boolean).join(' '))); }
+      if (G.boss) { const b = Mods.porId(G.boss.id); anexar(agora, itemPoder(T.boss(b.nome), b.regra, [proxima(G.boss.bossId), T.bossVencer].filter(Boolean).join(' '))); }
       // os seus truques ainda não usados nesta partida (B3): estão no menu ⋯
-      if (me.truques && me.truques.length) anexar(agora, itemPoder(`Truques: ${me.truques.map(id => Mods.porId(id).nome).join(', ')}`, 'Uso único, na sua vez, antes de jogar: toque em ⋯. Usar não gasta a vez.'));
+      if (me.truques && me.truques.length) anexar(agora, itemPoder(T.truques(me.truques.map(id => Mods.porId(id).nome).join(', ')), T.truquesComo));
       if (G.elite) { // a elite (B2)
         const d = Mods.porId(G.elite.id);
-        anexar(agora, itemPoder(`Elite: ${d.nome}`, Mods.explicacao(d.id), proxima(G.elite.eliteId)));
+        anexar(agora, itemPoder(T.elite(d.nome), Mods.explicacao(d.id), proxima(G.elite.eliteId)));
       }
       G.players.forEach(p => { const v = window.EscUI.cartasQueVejo(p); if (v.length) anexar(agora, itemPoder(`${p.name} mostra`, v.map(c => Mods.nomeCarta(c)).join(', ') + '.')); });
       const m = Escalada.montarPartida(r, { euId: myPlayerId });
@@ -118,11 +119,11 @@
         const j = m.escalada.jogadores[sl.id] || {};
         const cop = (j.copiadas || []).map(id => `${Mods.porId(id).nome} ${ROMANO[r.build[id]] || ''}`.trim());
         const tr = (j.tracos || []).map(id => `${Mods.porId(id).nome} (${Mods.porId(id).igualA})`);
-        if (cop.length || tr.length) anexar(agora, itemPoder(sl.name, [cop.length ? 'Copiou de você: ' + cop.join(', ') : '', tr.length ? 'Traços: ' + tr.join(', ') : ''].filter(Boolean).join('. ') + '.'));
+        if (cop.length || tr.length) anexar(agora, itemPoder(sl.name, [cop.length ? T.copiou(cop.join(', ')) : '', tr.length ? T.tracos(tr.join(', ')) : ''].filter(Boolean).join('. ') + '.'));
       });
-      if (agora.children.length) anexar(box, el('h4', { class: 'esc-sub' }, 'Nesta mesa'), agora);
+      if (agora.children.length) anexar(box, el('h4', { class: 'esc-sub' }, T.nestaMesa), agora);
     }
-    anexar(box, el('details', { class: 'esc-detalhes' }, el('summary', {}, 'Palavras-chave: estados, escudo e queima'), glossario(PALAVRAS.map(p => p[0]))));
+    anexar(box, el('details', { class: 'esc-detalhes' }, el('summary', {}, T.palavras), glossario(PALAVRAS.map(p => p[0]))));
     return box;
   }
   // Aba Poderes do painel da mesa (o jogo chama ao abrir a aba: js/jogo/81-regras-ui.js)
@@ -130,7 +131,7 @@
   function renderPoderes(alvo, run) {
     if (!alvo) return;
     const me = G && G.players ? G.players.find(p => p.id === myPlayerId) : null;
-    alvo.replaceChildren(run ? listaPoderes(run, { me, G }) : el('p', { class: 'esc-nota' }, 'Sem run em andamento.'));
+    alvo.replaceChildren(run ? listaPoderes(run, { me, G }) : el('p', { class: 'esc-nota' }, T.semRun));
   }
 
   Object.assign(window.EscUI, { itemPoder, listaPoderes, renderPoderes });

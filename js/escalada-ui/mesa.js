@@ -8,6 +8,7 @@
    Onde mexer: como o que aparece do Escalada durante a partida é desenhado. */
 (() => {
   const { limpo, el, anexar, icone, botao, maiuscula } = window.EscUI;
+  const T = Mods.TELA.mesa; // as frases desta tela (js/nucleo/escalada/textos-tela.js)
   const ICONE_ESTADO = { marcado: 'i-target', gelado: 'i-frost', desfalcado: 'i-cut', sobrecarregado: 'i-anchor' };
   const armados = new Set(); // pedidos do menu ⋯ armados para a próxima jogada (ex.: Coroa Gelada)
   /* ---- Peças na mesa ---------------------------------------------------------------------- */
@@ -30,16 +31,16 @@
     const it = G && G.intencoes && G.intencoes[p.id];
     if (it && !p.escaped) {
       const d = Mods.porId(it.id);
-      out.unshift({ id: 'intencao', icone: 'i-clock', n: it.faltam, titulo: `${d.contagem.nome} daqui a ${it.faltam} ${it.faltam === 1 ? 'vez' : 'vezes'}: ${d.contagem.texto}` });
+      out.unshift({ id: 'intencao', icone: 'i-clock', n: it.faltam, titulo: T.intencao(d.contagem.nome, it.faltam, d.contagem.texto) });
     }
     // Vulnerável (2 estados ou mais), nos modos que o têm (a mesa marca G.vulneravel)
-    if (G && G.vulneravel && Mods.vulneravel(p)) out.unshift({ id: 'vulneravel', icone: 'i-crack', n: null, nome: 'Vulnerável', titulo: `Vulnerável: ${limpo(Mods.explicacao('vulneravel'))}` });
-    if (p.escudos) out.push({ id: 'escudo', icone: 'i-relic', n: p.escudos, titulo: `${p.escudos} ${p.escudos === 1 ? 'escudo' : 'escudos'}` });
+    if (G && G.vulneravel && Mods.vulneravel(p)) out.unshift({ id: 'vulneravel', icone: 'i-crack', n: null, nome: T.vulneravel, titulo: T.vulneravelTitulo(limpo(Mods.explicacao('vulneravel'))) });
+    if (p.escudos) out.push({ id: 'escudo', icone: 'i-relic', n: p.escudos, titulo: T.escudos(p.escudos) });
     const vejo = cartasQueVejo(p);
     if (vejo.length) {
       const nomes = vejo.map(c => Mods.nomeCarta(c));
       // na pastilha cabem 2 (o resto e a lista inteira: no título e na aba Poderes, "Nesta mesa")
-      out.push({ id: 'mostra', icone: 'i-eye', n: nomes.slice(0, 2).join('') + (nomes.length > 2 ? '…' : ''), titulo: `Na mão: ${nomes.join(', ')}` });
+      out.push({ id: 'mostra', icone: 'i-eye', n: nomes.slice(0, 2).join('') + (nomes.length > 2 ? '…' : ''), titulo: T.naMao(nomes.join(', ')) });
     }
     return out;
   }
@@ -48,10 +49,10 @@
      do resumo, cada estado com ícone, nome e o que muda para você agora. Tocar explica.
      Com 2 ou mais, só ícone e nome (o detalhe fica no toque e na aba Poderes). */
   const DETALHE_ESTADO = {
-    marcado: () => 'evite recolher',
-    gelado: () => '1 carta, sem 2 e 10',
-    desfalcado: (me) => `mão de ${Mods.tamanhoMao(me)}` + vezesTxt(me, 'desfalcado'),
-    sobrecarregado: (me) => `mão de ${Mods.tamanhoMao(me)}`
+    marcado: () => T.detalhe.marcado,
+    gelado: () => T.detalhe.gelado,
+    desfalcado: (me) => T.detalhe.mao(Mods.tamanhoMao(me)) + vezesTxt(me, 'desfalcado'),
+    sobrecarregado: (me) => T.detalhe.mao(Mods.tamanhoMao(me))
   };
   // duração em vezes (Desfalcado da Rasteira I); "até o baralho acabar" não mostra número
   const vezesTxt = (me, id) => { const v = me.estados && me.estados[id] && me.estados[id].vezes; return v && v < 99 ? ` · ${v} ${v === 1 ? 'vez' : 'vezes'}` : ''; };
@@ -64,8 +65,8 @@
     const nome = d ? d.nome : id;
     const explica = limpo(Mods.explicacao(id) || (d && d.efeito) || '');
     return el('button', { type: 'button', class: 'meu-estado estado-truque' + (vale ? '' : ' apagado'), 'data-truque': id,
-      'aria-label': `Truque ${nome}: ${explica}` + (vale ? '' : ' (agora não)'),
-      on: { click: (ev) => { ev.stopPropagation(); if (vale) usarBotao(id); else showInfoToast(`Truque ${nome}: ${explica} Use na sua vez, antes de jogar.`); } } },
+      'aria-label': T.truque(nome, explica) + (vale ? '' : T.agoraNao),
+      on: { click: (ev) => { ev.stopPropagation(); if (vale) usarBotao(id); else showInfoToast(T.truqueQuando(nome, explica)); } } },
       el('span', { class: 'meu-estado-pill' }, icone('i-flask'), el('b', {}, nome)));
   }
   function desenharMeusEstados(me) {
@@ -83,7 +84,7 @@
         const n = e.n || 0;
         const txt = `${n} ${n === 1 ? 'escudo' : 'escudos'}`;
         return el('button', { type: 'button', class: 'meu-estado estado-escudo' + (novos.includes(e.id) ? ' novo' : ''),
-          'aria-label': `Você tem ${txt}. ${limpo(Mods.explicacao('escudo'))}`,
+          'aria-label': T.voceTem(txt, limpo(Mods.explicacao('escudo'))),
           on: { click: (ev) => { ev.stopPropagation(); showInfoToast(`${maiuscula(txt)}: ${limpo(Mods.explicacao('escudo'))}`); } } },
           el('span', { class: 'meu-estado-pill' }, icone(e.icone), el('b', {}, varios ? String(n) : maiuscula(txt))));
       }
@@ -92,7 +93,7 @@
       const det = !varios && DETALHE_ESTADO[e.id] ? DETALHE_ESTADO[e.id](me) : null;
       const explica = Mods.explicacao(e.id);
       return el('button', { type: 'button', class: 'meu-estado estado-' + e.id + (novos.includes(e.id) ? ' novo' : ''),
-        'aria-label': `Você está ${nome}. ${limpo(explica)}`,
+        'aria-label': T.voceEsta(nome, limpo(explica)),
         on: { click: (ev) => { ev.stopPropagation(); showInfoToast(`${nome}: ${limpo(explica)}`); } } },
         el('span', { class: 'meu-estado-pill' }, icone(e.icone), el('b', {}, nome), det ? el('small', {}, det) : null));
     };
@@ -110,7 +111,7 @@
       if (!camada) return;
       let box = document.getElementById(id);
       if (!tem) { if (box) box.remove(); return; }
-      if (!box) box = el('div', { id, class: 'meus-estados', role: 'group', 'aria-label': 'Seus efeitos' });
+      if (!box) box = el('div', { id, class: 'meus-estados', role: 'group', 'aria-label': T.seusEfeitos });
       const cab = id === 'meus-estados-leque' && !soMesa ? camada.querySelector('.hand-layer-head') : null;
       const slot = cab && cab.querySelector('.layer-table-slot');
       if (slot) { if (box.previousElementSibling !== slot) slot.after(box); }
@@ -139,11 +140,11 @@
       chip.classList.add('esc-chip');
       // seus estados e escudos ficam junto da mão (desenharMeusEstados); aqui, vidas e mão
       const pills = [];
-      const T = me ? Mods.tamanhoMao(me) : 3;
+      const Tm = me ? Mods.tamanhoMao(me) : 3;
       chip.replaceChildren(icone('i-life'), ` ${run.vidas} · P${run.partida}`, ...pills,
-        T !== 3 ? el('span', { class: 'esc-t', title: `Você completa a mão até ${T} cartas` }, `Mão ${T}`) : '');
+        Tm !== 3 ? el('span', { class: 'esc-t', title: T.maoAte(Tm) }, T.mao(Tm)) : '');
       const nomes = pills.map(p => p.title).join('; ');
-      chip.setAttribute('aria-label', `${run.vidas} vidas, partida ${run.partida}` + (nomes ? `; ${nomes}` : '') + (T !== 3 ? `; mão de ${T}` : ''));
+      chip.setAttribute('aria-label', T.chip(run.vidas, run.partida, nomes, Tm));
     }
     // Aba Poderes e item "Seus poderes" no menu ⋯ (só na Escalada; o jogo (js/jogo/60-desenho.js) esconde nas outras mesas)
     const tab = document.querySelector('[data-overlay-tab="powers"]');
@@ -189,7 +190,7 @@
       if (b.naMao && mao && !me.hand.length) mao.prepend(botao(b.txt, () => usarBotao(b.id), 'btn btn-secondary esc-na-mao', 'i-plus')); // como a faixa de efeitos: fora do que a mesa redesenha
       // um aviso por botão (ou por grupo: os truques avisam uma vez só)
       const chave = b.aviso || b.id;
-      if (!avisados.has(chave) && !b.naMao) { avisados.add(chave); showInfoToast(b.aviso === 'truques' ? 'Seus truques: toque em ⋯ para usar.' : `${b.txt}: toque em ⋯ para usar.`); }
+      if (!avisados.has(chave) && !b.naMao) { avisados.add(chave); showInfoToast(b.aviso === 'truques' ? T.avisoTruques : T.avisoMenu(b.txt)); }
     });
   }
   function usarBotao(id) {
@@ -232,7 +233,7 @@
     const recolher = (acao) => perguntarUsos(acao.queimarMonte || acao.reflexo || acao.noLugar ? [] : perguntas,
       (guardar) => sendOrExecuteAction({ type: 'PICKUP_PILE', ...acao, ...(guardar.length ? { guardar } : {}) }));
     if (!ops.length) recolher({});
-    else abrirEscolha('Pegar o monte', [...ops, { txt: 'Recolher tudo', acao: {} }], recolher);
+    else abrirEscolha(T.pegarMonte, [...ops, { txt: T.recolherTudo, acao: {} }], recolher);
     return true;
   }
   /* Virar uma carta fechada: se ela não servir, você recolhe na hora. Antes era tudo
@@ -246,7 +247,7 @@
     const semRecolher = (card.espiada && RulesEngine.isCardPlayable(G, card, me)) || (G.ecoPendente === me.id && !card.espiada);
     const ops = semRecolher ? [] : Mods.opcoesFechada(G, me, card);
     if (!ops.length) return enviar(semRecolher ? {} : Mods.completarFechada(G, me));
-    abrirEscolha('Se a fechada não servir', [...ops, Mods.naoUsarNaFechada(G, me, card)], (acao) => enviar(Mods.completarFechada(G, me, acao)));
+    abrirEscolha(T.seFechadaNaoServir, [...ops, Mods.naoUsarNaFechada(G, me, card)], (acao) => enviar(Mods.completarFechada(G, me, acao)));
   }
   /* Antes de jogar: um poder de uso limitado que esta jogada dispararia (Nove Ardente, Mão Enxuta)
      pergunta "usar ou guardar" (regra "sempre há escolha", 2026-12-06). As perguntas vêm dos
