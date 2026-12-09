@@ -4,7 +4,7 @@
 1. A spec (`docs/modo-escalada-mvp.md`, privado): a linha do poder na seção 5. `tests/node/catalogo.mjs` compara a spec com o código.
 2. `js/nucleo/escalada/catalogo.js`: o poder em `MELHORIAS`, com `m(id, naipe, andar, nome, [textos dos níveis], etapa, precisa, peso)` (andar 3 = Lendário), ou em `DUOS`. Enquanto estiver em teste, use `EXPERIMENTAIS`.
    - Lendário e Duo: os pré-requisitos em `REQUISITOS` (grupos de opções: `'id'`, `'id:2'` ou um naipe `'♠'`). Quem lê é `arvores.js` (oferta e árvores); o andar 2 abre sozinho com uma do andar 1 do naipe.
-3. `js/nucleo/escalada/textos.js`: a explicação em `AJUDA[id]` (oferta, aba Poderes, "Como funciona cada poder").
+3. `js/nucleo/escalada/textos.js`: a explicação em `AJUDA[id]` (oferta, aba Poderes, "Como funciona cada poder"), e o texto completo de cada nível em `AJUDA[id].niveis` (sem "como no nível I"; `textos.mjs` confere). Depois, `node docs/ferramentas/textos.mjs` atualiza o documento de revisão.
 4. **Tudo o que o poder faz fica num lugar só:** `js/nucleo/escalada/poderes/<naipe>.js` (relíquias em `reliquias.js`), um objeto
    `{ id, momentos: { … } }` com os momentos da partida em que ele age. A lista dos momentos, com o que cada um recebe e devolve,
    está em `MOMENTOS` de `poderes/registro.js`. Ali entram também:

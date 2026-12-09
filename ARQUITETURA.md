@@ -230,7 +230,7 @@ flowchart TD
 ```
 
 - A run fica no aparelho (`Store`, chave `Escalada.chaveRun(modo)`); os recordes, em `Escalada.CHAVE_META`.
-- Conteúdo (poderes, relíquias, traços, bosses): `catalogo.js`; textos: `textos.js`; o que fazem na partida: `efeitos.js`, `estados.js` e `bosses.js`, ligados ao motor por `ganchos.js`.
+- Conteúdo (poderes, relíquias, traços, bosses): `catalogo.js`; textos dos poderes: `textos.js`; frases das telas: `textos-tela.js` (`Mods.TELA`; nenhuma frase escrita direto em `js/escalada-ui/`, `frases-soltas.mjs` confere); o que fazem na partida: `efeitos.js`, `estados.js` e `bosses.js`, ligados ao motor por `ganchos.js`.
 - Árvores da build (contagem por naipe, afinidade, pré-requisitos do andar 2, dos Lendários e dos Duos): `arvores.js`.
 - Elites (Modo II): a porta põe `run.porta`; `run/inimigos.js` troca o último bot pela elite; a habilidade e a contagem da intenção (`state.intencoes`) moram em `poderes/elites.js`; a tela mostra a contagem no assento (`estadosDoAssento`).
 

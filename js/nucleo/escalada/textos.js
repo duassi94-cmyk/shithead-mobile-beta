@@ -3,7 +3,12 @@
 
 /* Modo Escalada · TEXTOS para quem joga: explicação de cada poder (AJUDA), o texto completo de
    cada nível, o que muda ao evoluir (MUDA) e o aviso do Xeque. Só texto: nada aqui muda regra.
-   Onde mexer: qualquer frase que aparece na oferta, na aba Poderes, nos avisos e nos botões da mesa. */
+   Onde mexer: o texto de cada poder (explicação, níveis, o que muda), os botões da mesa e as dicas.
+   As frases das telas (títulos, avisos, rótulos) ficam em textos-tela.js.
+   Uma fonte só por texto: o catálogo (catalogo.js) guarda o texto da spec; a tela usa o daqui
+   quando existe (explicacao, textoNivel) e só cai no do catálogo quando não há. Melhorias,
+   truques e afinidades têm de ter texto aqui (tests/node/textos.mjs). Revisar tudo de uma vez:
+   node docs/ferramentas/textos.mjs (gera docs/escalada-textos.md). */
 import { POR_ID } from './catalogo.js';
 
 /* ---- Textos para quem joga (teste jogado, 2026-12-01: "explicar melhor os poderes") ----

@@ -119,6 +119,7 @@ if (temDocs) {
 }
 if (temDocs && existe('docs/ferramentas/indice.mjs')) rodar(['docs/ferramentas/indice.mjs', '--conferir'], 'sumários');
 if (temDocs && existe('docs/ferramentas/catalogo.mjs')) rodar(['docs/ferramentas/catalogo.mjs', '--conferir'], 'catálogo atual (docs/escalada-catalogo-atual.md)');
+if (temDocs && existe('docs/ferramentas/textos.mjs')) rodar(['docs/ferramentas/textos.mjs', '--conferir'], 'textos da Escalada (docs/escalada-textos.md)');
 
 const ok = !problemas.length;
 console.log(JSON.stringify({ teste: 'docs', ok, documentos: DOCS.length, problemas }));
