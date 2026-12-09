@@ -109,6 +109,8 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `troca-escalada` | troca na Escalada com 3 escudos e 5 cartas na mão: mesa e mão não se cobrem, nem em tela baixa |
 | `troca-mao-cheia` | a mesma troca com 6 cartas na mão |
 | `leque-selecionada` | sua vez, leque de 3 cartas, a do meio selecionada |
+| `flip-leque-fileira` | FLIP: a mão passa de leque para fileira e volta animando (Web Animations), e a transição do CSS volta depois |
+| `flip-mesa-troca` | FLIP: ao sair da troca, as cartas da mesa crescem animando |
 | `fileira-selecionada` | mão em fileira (11 cartas): a selecionada não cobre a da direita |
 | `resumo` | resumo da mão (11 cartas): o tamanho das cartas fica estável |
 | `resumo-sem-grade` | o mesmo resumo desenhado sem a grade (como o Safari do iPhone pode fazer) |

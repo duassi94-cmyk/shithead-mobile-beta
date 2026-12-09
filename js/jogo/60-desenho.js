@@ -265,22 +265,65 @@
       felt.style.setProperty('--pile-cw', cw + 'px');
       felt.style.setProperty('--deck-cw', (baseDeck * cw / base).toFixed(1) + 'px');
     }
+    /* FLIP (docs/redesenho-ui.md, "Movimento das cartas entre disposições"): mede cada carta
+       antes de trocar a disposição (posição na tela, largura e transform), troca, e anima cada
+       uma do lugar antigo para o novo só com transform. Usado em leque ↔ fileira e no tamanho
+       das cartas da mesa (troca, mão vazia). Sem animação com "reduzir movimento" e no acelerado.
+       Durante o voo a transição do CSS fica desligada (ela teria prioridade sobre a animação). */
+    const podeFlip = () => !REDUCED_MOTION.matches && !turboMode && !(G && G.turbo);
+    function medirFlip(cartas) {
+      if (!podeFlip()) return null;
+      const m = new Map();
+      for (const c of cartas) {
+        if (typeof c.animate !== 'function' || !c.offsetWidth) continue;
+        const r = c.getBoundingClientRect();
+        m.set(c, { x: r.left + r.width / 2, y: r.top + r.height / 2, w: c.offsetWidth, t: getComputedStyle(c).transform });
+        c.style.transition = 'none';
+      }
+      return m.size ? m : null;
+    }
+    function animarFlip(antes, dur = 320) {
+      if (!antes) return;
+      antes.forEach((a, c) => {
+        const solta = () => c.style.removeProperty('transition');
+        const p = c.offsetParent;
+        if (!c.isConnected || !p || !c.offsetWidth || typeof DOMMatrix !== 'function') { solta(); return; }
+        const cs = getComputedStyle(c);
+        const [ox, oy] = cs.transformOrigin.split(' ').map(parseFloat);
+        const pr = p.getBoundingClientRect();
+        // a origem do transform na tela, no lugar novo (offsetLeft/Top não contam o transform)
+        const O = { x: pr.left + p.clientLeft + c.offsetLeft - p.scrollLeft + ox, y: pr.top + p.clientTop + c.offsetTop - p.scrollTop + oy };
+        const s = a.w / c.offsetWidth;
+        const antesT = a.t === 'none' ? '' : a.t;
+        const fim = cs.transform;
+        const r = c.getBoundingClientRect();
+        if (Math.abs(r.left + r.width / 2 - a.x) < 1 && Math.abs(r.top + r.height / 2 - a.y) < 1 && Math.abs(s - 1) < 0.02 && a.t === fim) { solta(); return; }
+        // começa com o giro de antes, no tamanho de antes, com o centro onde estava
+        const v = new DOMMatrix(antesT || undefined).transformPoint({ x: c.offsetWidth / 2 - ox, y: c.offsetHeight / 2 - oy });
+        const tx = a.x - O.x - s * v.x, ty = a.y - O.y - s * v.y;
+        const anim = c.animate([{ transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${s.toFixed(3)}) ${antesT}` }, { transform: fim }],
+          { duration: dur, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+        anim.onfinish = solta; anim.oncancel = solta;
+      });
+    }
     function layoutHandFan() {
       const el = document.getElementById('my-hand-cards');
       if (!el) return;
       const cards = [...el.querySelectorAll('.playing-card')];
       const n = cards.length;
       const cw = tamanhoDaMao(el, n);
-      el.style.setProperty('--card-w', cw + 'px');
-      el.style.setProperty('--card-h', (cw * 1.43).toFixed(1) + 'px');
       // folga para as cartas das pontas: inclinadas (até ~12°, girando em torno de um ponto
       // abaixo delas) elas ocupam quase uma carta a mais de largura
       const W = el.clientWidth - 12 - cw * 0.9;
       const step = n > 1 ? Math.min(cw * 0.78, (W - cw) / (n - 1)) : 0;
       const dense = n > 1 && step < cw * 0.3;
+      // leque ↔ fileira: mede antes de trocar, para a troca animar (FLIP) em vez de pular
+      const antes = n > 0 && dense !== el.classList.contains('hand-dense') ? medirFlip(cards) : null;
+      el.style.setProperty('--card-w', cw + 'px');
+      el.style.setProperty('--card-h', (cw * 1.43).toFixed(1) + 'px');
       el.classList.toggle('hand-dense', dense);
       // fileira: cada carta cobre a da esquerda (ordem do HTML); limpa o empilhamento do leque
-      if (dense) { cards.forEach((c, i) => { c.style.removeProperty('--fx'); c.style.removeProperty('--fr'); c.style.removeProperty('--fy'); c.style.setProperty('--i', String(i)); c.style.zIndex = ''; }); return; }
+      if (dense) { cards.forEach((c, i) => { c.style.removeProperty('--fx'); c.style.removeProperty('--fr'); c.style.removeProperty('--fy'); c.style.setProperty('--i', String(i)); c.style.zIndex = ''; }); animarFlip(antes); return; }
       const rot = Math.min(5, 24 / Math.max(1, n - 1));
       // queda das pontas: no máximo 6 px no total (o resto do espaço é da carta escolhida subir)
       const dip = Math.min(3, 6 / Math.max(1, ((n - 1) / 2) ** 2));
@@ -288,10 +331,15 @@
         const k = i - (n - 1) / 2;
         c.style.setProperty('--fx', (k * step).toFixed(1) + 'px');
         c.style.setProperty('--fr', (k * rot).toFixed(2) + 'deg');
-        c.style.setProperty('--fy', (k * k * dip).toFixed(1) + 'px');
+        // o giro (em torno de um ponto abaixo da carta, css/mesa.css) já afunda o canto de fora:
+        // a queda desconta isso, para o canto não passar da linha da carta do meio (cena flip-leque-fileira)
+        const th = Math.abs(k * rot) * Math.PI / 180;
+        const canto = (cw / 2) * Math.sin(th) - 0.6 * cw * 1.43 * (1 - Math.cos(th));
+        c.style.setProperty('--fy', Math.max(0, k * k * dip - canto).toFixed(1) + 'px');
         c.style.zIndex = String(10 + i);
         c.style.setProperty('--i', String(i));
       });
+      animarFlip(antes);
     }
 
     // Resumo (fora da sua vez): todas as cartas agrupadas por valor com ×N, e suas cartas da
@@ -492,11 +540,15 @@
       const tableOnly = !spectator && !me.escaped && me.hand.length === 0 && me.open.length + me.closed.length > 0;
       if (tableOnly) handOpen = true;
       if (hideHand || me.escaped) handOpen = false;
+      // O tamanho das cartas da mesa muda com a classe (normal, troca, mão vazia): FLIP para não pular
+      const mudaMesa = zone.classList.contains('table-only') !== tableOnly || zone.classList.contains('table-swap') !== (G.phase === 'SWAP');
+      const antesMesa = mudaMesa ? medirFlip([...document.querySelectorAll('#my-table-cards .playing-card')]) : null;
       zone.classList.toggle('table-only', tableOnly);
       zone.classList.toggle('table-swap', G.phase === 'SWAP');
       document.getElementById('screen-game').classList.toggle('em-troca', G.phase === 'SWAP' && !spectator); // a sua área cresce na troca (css/mesa.css)
       zone.classList.toggle('spectating', spectator);
       zone.classList.toggle('escaped', !!me.escaped);
+      animarFlip(antesMesa, 280);
       const toggle = document.getElementById('btn-hand-close');
       toggle.hidden = tableOnly || hideHand || me.escaped || me.hand.length === 0;
       setHandOpen(handOpen);

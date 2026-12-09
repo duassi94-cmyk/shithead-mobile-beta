@@ -25,7 +25,7 @@ valor pode mudar. **Sessão** (papel do aparelho): só as transições de `Sessa
 | `speedLock` | jogo/00-estado | jogo/40-partida | — |
 | `toastTimer` | jogo/00-estado | — | — |
 | `HOME_TAGLINE` (const) | jogo/00-estado | — | jogo/80-telas |
-| `REDUCED_MOTION` (const) | jogo/00-estado | — | — |
+| `REDUCED_MOTION` (const) | jogo/00-estado | — | jogo/60-desenho |
 | `isHost` · sessão | jogo/05-sessao | — | jogo/00-estado, jogo/10-reacoes, jogo/15-limpeza-visual, jogo/20-placar, jogo/30-rede-conexao, jogo/31-rede-host, jogo/40-partida, jogo/60-desenho, jogo/80-telas, jogo/81-regras-ui, jogo/90-eventos |
 | `myPlayerId` · sessão | jogo/05-sessao | — | jogo/00-estado, jogo/10-reacoes, jogo/15-limpeza-visual, jogo/20-placar, jogo/31-rede-host, jogo/32-rede-sala, jogo/40-partida, jogo/60-desenho, jogo/80-telas, jogo/82-paineis, jogo/90-eventos, escalada-ui/mesa, escalada-ui/poderes, escalada-ui/telas |
 | `roomCode` · sessão | jogo/05-sessao | — | jogo/20-placar, jogo/30-rede-conexao, jogo/31-rede-host, jogo/40-partida, jogo/60-desenho, jogo/80-telas, jogo/81-regras-ui, jogo/90-eventos |
@@ -106,6 +106,7 @@ valor pode mudar. **Sessão** (papel do aparelho): só as transições de `Sessa
 | `LANDSCAPE_MQ` (const) | jogo/60-desenho | — | jogo/50-toque |
 | `lugarDaCarta` (const) | jogo/60-desenho | — | — |
 | `relayout` (const) | jogo/60-desenho | — | — |
+| `podeFlip` (const) | jogo/60-desenho | — | — |
 | `lastTipTurn` | jogo/70-tutorial | jogo/90-eventos | — |
 | `COACH_TARGET` (const) | jogo/70-tutorial | — | — |
 | `LOBBY_VIEWS` (const) | jogo/80-telas | — | — |

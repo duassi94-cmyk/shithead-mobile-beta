@@ -255,6 +255,23 @@ self.Cenas = (() => {
     () => { mesaLocal(); suaVez(); selecionarMeio(); },
     [['vizinhaPorCima'], ['estado', () => selectedHandIds.size === 1, 'nenhuma carta selecionada']]);
 
+  /* ---- FLIP: leque ↔ fileira e cartas da mesa mudam de lugar animando, sem pular ---------- */
+  // Animações do FLIP (Web Animations) rodando nas cartas; as transições do CSS não contam
+  const voando = (sel) => $$(sel).filter(c => typeof c.getAnimations === 'function' &&
+    c.getAnimations().some(a => a.playState === 'running' && !(window.CSSTransition && a instanceof CSSTransition) && !(window.CSSAnimation && a instanceof CSSAnimation))).length;
+  cena('flip-leque-fileira', 'FLIP (redesenho-ui.md): a mão passa de leque para fileira e volta animando; a mesa muda de tamanho ao sair da troca animando',
+    () => { mesaLocal(); suaVez(); maoCom(5); },
+    [['estado', () => !$('#my-hand-cards').classList.contains('hand-dense'), 'com 5 cartas a mão já está em fileira'],
+      ['estado', () => { if (!temLayout()) return true; maoCom(16); return $('#my-hand-cards').classList.contains('hand-dense') && voando('#my-hand-cards .playing-card') >= 5; }, 'leque → fileira não animou as cartas que já estavam na mão'],
+      ['estado', () => { if (!temLayout()) return true; eu().hand.splice(5); renderGame(); return !$('#my-hand-cards').classList.contains('hand-dense') && voando('#my-hand-cards .playing-card') >= 3; }, 'fileira → leque não animou'],
+      // o fim do voo (assíncrono) devolve a transição do CSS: toda animação do FLIP tem quem a devolva
+      ['estado', () => { if (!temLayout()) return true; const flip = $$('#my-hand-cards .playing-card').flatMap(c => c.getAnimations().filter(a => !(window.CSSAnimation && a instanceof CSSAnimation) && !(window.CSSTransition && a instanceof CSSTransition)));
+        const ok = flip.length > 0 && flip.every(a => typeof a.onfinish === 'function' && typeof a.oncancel === 'function'); flip.forEach(a => a.finish()); return ok; }, 'o voo não devolve a transição do CSS ao terminar']]);
+  cena('flip-mesa-troca', 'FLIP: na troca as cartas da mesa são menores; ao sair da troca elas crescem animando, sem pular',
+    () => { mesaLocal(); },
+    [['estado', () => G.phase === 'SWAP' && (!temLayout() || document.querySelector('.player-zone.table-swap') !== null), 'não começou na troca'],
+      ['estado', () => { if (!temLayout()) return true; G.phase = 'PLAY'; renderGame(); return voando('#my-table-cards .playing-card') >= 3; }, 'as cartas da mesa mudaram de tamanho sem animar']]);
+
   cena('fileira-selecionada', 'Mão em fileira (11 cartas), a do meio selecionada: não cobre a da direita (vídeo do iPhone, 2026-12-01)',
     () => { mesaLocal(); suaVez(); maoCom(11); selecionarMeio(); },
     [['vizinhaPorCima']]); // (no tablet, 11 cartas ainda cabem no leque: vale a mesma conferência)

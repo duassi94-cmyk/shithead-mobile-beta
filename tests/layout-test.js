@@ -51,6 +51,9 @@
   // Mesa nova (fase 1): blocos de altura fixa — painel de vez, fileira de adversários, mesa,
   // sua área (leque ou resumo) e botões; reações numa coluna ao lado.
   window.__check = () => {
+    // Os voos do FLIP (leque ↔ fileira, tamanho das cartas da mesa; js/jogo/60-desenho.js) vão
+    // para o fim: aqui se mede a disposição parada, não o meio do voo
+    if (document.getAnimations) document.getAnimations().filter(a => !(window.CSSAnimation && a instanceof CSSAnimation) && !(window.CSSTransition && a instanceof CSSTransition)).forEach(a => a.finish());
     const vw = innerWidth, vh = innerHeight, out = [];
     const inV = (e, name) => { const r = R(e); if (!r.width) return; if (r.left < -0.5 || r.right > vw + 0.5 || r.top < -0.5 || r.bottom > vh + 0.5) out.push(name + ' fora da tela'); };
     if (document.documentElement.scrollWidth > vw) out.push('página rola na horizontal');
