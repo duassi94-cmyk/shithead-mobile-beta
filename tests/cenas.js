@@ -305,11 +305,12 @@ self.Cenas = (() => {
       ['semSobreposicao', '#meus-estados-leque .meu-estado', '#my-table-cards .playing-card', 2, true],
       ['estado', () => {
         if (!temLayout()) return true;
-        const com = $('#my-table-cards .playing-card').getBoundingClientRect().width;
+        const larg = (s) => $(s).getBoundingClientRect().width;
+        const com = [larg('#my-table-cards .playing-card'), larg('#my-hand-cards .playing-card')];
         const me = eu(); me.escudos = 0; me.truques = []; me.estados = {}; renderGame();
-        const sem = $('#my-table-cards .playing-card').getBoundingClientRect().width;
-        return com >= sem - 1;
-      }, 'com efeitos no leque, as cartas da mesa ficam menores que sem efeito']]);
+        const sem = [larg('#my-table-cards .playing-card'), larg('#my-hand-cards .playing-card')];
+        return com[0] >= sem[0] - 1 && com[1] >= sem[1] - 1;
+      }, 'com efeitos no leque, as cartas da mesa ou da mão ficam menores que sem efeito']]);
 
   cena('recolher-troco', 'Escalada: Troco II. Pegar o monte pergunta se usa ou guarda o Troco; guardar não gasta (regra "sempre há escolha", balanço B4)',
     () => {
