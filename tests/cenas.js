@@ -439,6 +439,21 @@ self.Cenas = (() => {
       ['estado', () => { if (!temLayout()) return true; document.body.click(); return !$('#esc-kw-balao'); }, 'o balão não fechou com outro toque'],
       ['estado', () => $$('#esc-arvores .esc-detalhes .esc-glossario-item').length === 7, 'faltou o glossário completo nas árvores']]);
 
+  /* ---- Proposta 5: a build como painel compacto (pontos de nível, afinidade, ficha) ------- */
+  cena('build-painel', 'Escalada (proposta 5): build com pontos de nível e afinidade por naipe; tocar numa melhoria abre a ficha curta e tocar de novo fecha',
+    () => { limpar(); gravarRun({ modo: 'encosta', build: { nove_ardente: 2, trinca_fatal: 1, gelo_fino: 1 }, reliquias: ['pa_do_coveiro'] }); showView('run'); EscaladaTela.render('run'); },
+    [['visivel', '.esc-build button.esc-item[data-id="nove_ardente"]'],
+      // (na bancada a tela é desenhada duas vezes: conta por botão)
+      ['estado', () => $$('.esc-build button.esc-item[data-id="nove_ardente"] .esc-pips-mini i.cheio').length === 2 * $$('.esc-build button.esc-item[data-id="nove_ardente"]').length, 'Nove Ardente II sem 2 pontos de nível'],
+      ['estado', () => $$('.esc-build .esc-afin').some(e => /^Afinidade 2\/4$/.test(textoDe(e)) && e.classList.contains('ativa')), 'faltou "Afinidade 2/4" acesa em Espadas'],
+      ['estado', () => $('.esc-build .esc-ficha').hidden, 'a ficha já vem aberta'],
+      ['toque', '.esc-build button.esc-item[data-id="gelo_fino"]'],
+      ['estado', () => { $('.esc-build button.esc-item[data-id="gelo_fino"]').click(); const f = $('.esc-build .esc-ficha'); return !f.hidden && /Gelo Fino I/.test(textoDe(f)) && $$('.esc-build .esc-ficha .esc-kw[data-kw="gelado"]').length > 0; }, 'a ficha do Gelo Fino não abriu com o efeito e o Gelado em destaque'],
+      ['estado', () => $('.esc-build button.esc-item[data-id="gelo_fino"]').getAttribute('aria-expanded') === 'true', 'o botão aberto não diz aria-expanded'],
+      ['estado', () => { $('.esc-build button.esc-item[data-id="gelo_fino"]').click(); return $('.esc-build .esc-ficha').hidden; }, 'tocar de novo não fechou a ficha'],
+      ['estado', () => { $('.esc-build button.esc-item[data-id="pa_do_coveiro"]').click(); return /Pá do Coveiro/.test(textoDe($('.esc-build .esc-ficha'))); }, 'a relíquia não abre a ficha'],
+      ['dentroDe', '.esc-build .esc-naipe', '.esc-build', 2]]);
+
   cena('arvores-encosta', 'Escalada (B1): árvores no perfil da Encosta, com afinidade, Duos, Lendário na build e itens trancados',
     () => {
       limpar();

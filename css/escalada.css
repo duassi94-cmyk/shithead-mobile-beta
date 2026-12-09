@@ -66,6 +66,20 @@
   font-size: 12px; padding: 3px 8px; border-radius: 999px;
   border: 1px solid var(--rar, var(--esc-borda)); color: var(--esc-texto); background: var(--esc-fundo);
 }
+/* Proposta 5: as peças da build são botões (toque de 44 px de altura pela área, a pílula fica pequena) */
+button.esc-item {
+  font: inherit; font-size: 12px; line-height: 1.2; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  min-height: 30px; padding: 4px 10px; position: relative;
+}
+button.esc-item::after { content: ''; position: absolute; inset: -7px -2px; } /* área de toque maior que a pílula */
+button.esc-item[aria-expanded="true"] { background: rgba(255, 255, 255, 0.1); }
+.esc-pips-mini { display: inline-flex; gap: 2px; }
+.esc-pips-mini i { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--rar, var(--esc-fraco)); }
+.esc-pips-mini i.cheio { background: var(--rar, var(--esc-fraco)); }
+.esc-afin { font-size: 11px; color: var(--esc-fraco); margin-left: auto; white-space: nowrap; }
+.esc-afin.ativa { color: var(--esc-ouro); font-weight: 700; }
+.esc-ficha { display: grid; gap: 3px; padding: 8px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--esc-borda); font-size: 13px; line-height: 1.35; }
+.esc-ficha small { color: var(--esc-fraco); font-size: 12px; }
 
 /* Cor da raridade em qualquer peça (nunca a única pista: o nome também aparece) */
 .rar-comum { --rar: var(--esc-comum); }

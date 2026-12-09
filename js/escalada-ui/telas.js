@@ -194,6 +194,10 @@
       P > 0 ? el('p', { class: 'esc-nota' }, `Sua build está forte (pressão ${P}): ${extra ? `o boss ganha +${extra} ${extra === 1 ? 'traço' : 'traços'}, e ` : ''}as recompensas vêm mais raras.`) : null);
   }
 
+  /* A build como painel compacto (proposta 5 da pesquisa de 2026-12-08): uma linha por naipe,
+     cada melhoria com os pontos de nível (●●○) e, nos modos com afinidade, a contagem do naipe.
+     Tudo é botão: tocar abre logo abaixo uma ficha curta (o efeito, com as palavras-chave, e
+     para que serve); tocar de novo fecha. É a mesma na run, na oferta, nas mesas e no fim. */
   function listaBuild({ nota = true } = {}) {
     const box = el('div', { class: 'esc-build' });
     const ids = Object.keys(run.build);
@@ -201,28 +205,59 @@
       anexar(box, el('p', { class: 'esc-nota' }, 'Nenhuma melhoria ainda. Vença uma partida para escolher a primeira.'));
       return box;
     }
+    const ficha = el('div', { class: 'esc-ficha', hidden: true, 'aria-live': 'polite' });
+    ficha.hidden = true; // a propriedade também (o DOM falso da bancada não liga o atributo a ela)
+    let aberta = null;
+    const abrirFicha = (botaoEl, titulo, linhas) => {
+      if (aberta) aberta.setAttribute('aria-expanded', 'false');
+      if (aberta === botaoEl) { aberta = null; ficha.hidden = true; return; }
+      aberta = botaoEl;
+      botaoEl.setAttribute('aria-expanded', 'true');
+      ficha.textContent = '';
+      anexar(ficha, el('b', {}, titulo), ...linhas.filter(Boolean).map((t, k) => el(k ? 'small' : 'span', {}, ...rico(t))));
+      ficha.hidden = false;
+    };
+    const pips = (n) => el('span', { class: 'esc-pips esc-pips-mini', 'aria-hidden': 'true' }, ...[1, 2, 3].map(k => el('i', { class: k <= n ? 'cheio' : null })));
+    // Uma peça da build: botão com o nome (e os pontos, se tiver nível) que abre a ficha
+    const peca = (cls, nome, nivel, titulo, linhas, dataId) => {
+      const b = el('button', { type: 'button', class: 'esc-item ' + cls, 'aria-expanded': 'false', 'data-id': dataId || null,
+        'aria-label': `${nome}${nivel ? `, nível ${ROMANO[nivel]}` : ''}: ver o que faz` }, nome, nivel ? pips(nivel) : null);
+      b.addEventListener('click', () => abrirFicha(b, titulo, linhas));
+      return b;
+    };
+    const pilula = (id) => {
+      const it = itemDaBuild(id, run.build[id]);
+      const semNivel = it.familia === 'lendario' || it.familia === 'duo';
+      return peca('rar-' + it.rar, Mods.porId(id).nome, semNivel ? 0 : run.build[id],
+        semNivel ? it.rotulo : `${Mods.porId(id).nome} ${ROMANO[run.build[id]]}`, [it.texto, limpo(Mods.explicacao(id))], id);
+    };
     // Melhorias e Lendários na linha do naipe; os Duos (dois naipes) numa linha própria
-    const pilula = (id) => { const it = itemDaBuild(id, run.build[id]); return el('span', { class: 'esc-item rar-' + it.rar, title: it.texto, 'data-id': id }, it.rotulo); };
+    const perfil = Escalada.MODOS[run.modo];
+    const contagem = perfil && perfil.afinidade ? Mods.contarNaipes(run.build, run.reliquias) : null;
     ['♠', '♥', '♦', '♣'].forEach(naipe => {
       const doNaipe = ids.filter(id => Mods.porId(id).naipe === naipe);
       if (!doNaipe.length) return;
-      anexar(box, el('div', { class: 'esc-naipe' }, el('span', { class: 'esc-naipe-sym', 'aria-label': NOME_NAIPE[naipe] }, naipe), ...doNaipe.map(pilula)));
+      const q = contagem ? contagem[naipe] : 0;
+      const afin = contagem ? el('span', { class: 'esc-afin' + (Mods.nivelAfinidade(q) ? ' ativa' : ''), title: `Afinidade de ${NOME_NAIPE[naipe]}: ${q} (acende com 2, sobe com 4)` },
+        `Afinidade ${q >= 4 ? '4/4' : `${q}/${q >= 2 ? 4 : 2}`}`) : null;
+      anexar(box, el('div', { class: 'esc-naipe' }, el('span', { class: 'esc-naipe-sym', 'aria-label': NOME_NAIPE[naipe] }, naipe), ...doNaipe.map(pilula), afin));
     });
     const duos = ids.filter(id => Mods.porId(id).familia === 'duo');
     if (duos.length) anexar(box, el('div', { class: 'esc-naipe' }, el('span', { class: 'esc-naipe-sym esc-naipe-duo' }, 'Duos'), ...duos.map(pilula)));
     if (run.apostador) { // o Apostador da run (B3)
       const a = Mods.porId(run.apostador);
       anexar(box, el('div', { class: 'esc-naipe esc-apostador-linha' }, el('span', { class: 'esc-naipe-sym' }, a.naipe),
-        el('span', { class: 'esc-item', title: limpo(a.passiva) }, a.nome), el('small', {}, maiuscula(limpo(a.passiva)))));
+        peca('', a.nome, 0, `${a.nome} (Apostador)`, [maiuscula(limpo(a.passiva)) + '.', `Naipe favorito: ${a.naipe}.`]), el('small', {}, ...rico(maiuscula(limpo(a.passiva))))));
     }
     if ((run.truques || []).length) { // os truques guardados (B3)
       anexar(box, el('div', { class: 'esc-naipe esc-truques' }, icone('i-flask'),
-        ...run.truques.map(id => { const d = Mods.porId(id); return el('span', { class: 'esc-item rar-' + (d.raro ? 'raro' : 'comum'), title: limpo(d.efeito) }, d.nome); })));
+        ...run.truques.map(id => { const d = Mods.porId(id); return peca('rar-' + (d.raro ? 'raro' : 'comum'), d.nome, 0, `${d.nome} (truque)`, [maiuscula(limpo(d.efeito)) + '.', 'Use na sua vez, pelo menu ⋯ da mesa.']); })));
     }
     if (run.reliquias.length) {
       anexar(box, el('div', { class: 'esc-naipe' }, icone('i-relic'),
-        ...run.reliquias.map(id => { const d = Mods.porId(id); return el('span', { class: 'esc-item rar-' + d.raridade, title: textoReliquia(d) }, d.nome); })));
+        ...run.reliquias.map(id => { const d = Mods.porId(id); return peca('rar-' + d.raridade, d.nome, 0, d.nome, [maiuscula(textoReliquia(d))], id); })));
     }
+    anexar(box, ficha);
     // A mesa aprende os seus truques (spec 2): da partida 11, nas partidas comuns
     const copia = Math.floor(ids.length / 3);
     if (nota && run.partida >= Escalada.COPIA_DESDE && !Escalada.ehBoss(run.partida) && copia > 0) {
