@@ -215,6 +215,10 @@ window.EscaladaArvores = (() => {
     // ♣ Interrogatório: adversários Gelados, Desfalcados ou Marcados mostram cartas
     {
       const S = mesa({ jogadores: { eu: { mods: { interrogatorio: 2 } }, b1: { estados: { gelado: { vezes: 1 } } } } });
+      ok(Mods.temEstado(P(S, 'b2'), 'marcado') && Mods.temEstado(P(S, 'b1'), 'marcado'), 'Interrogatório II: os dois vizinhos começam Marcados');
+      const S1 = mesa(comMods({ interrogatorio: 1 }));
+      ok(['b1', 'b2'].filter(id => Mods.temEstado(P(S1, id), 'marcado')).length === 1, 'Interrogatório I: só o próximo começa Marcado');
+      delete P(S, 'b2').estados.marcado;
       ok(Mods.cartasMostradas(S, P(S, 'eu'), P(S, 'b1')) === 2 && Mods.cartasMostradas(S, P(S, 'eu'), P(S, 'b2')) === 0, 'Interrogatório II: o Gelado mostra 2; quem não tem estado, nada');
       const S3 = mesa({ jogadores: { eu: { mods: { interrogatorio: 3 } }, b1: { estados: { desfalcado: { vezes: 2 } } } } });
       ok(Mods.cartasMostradas(S3, P(S3, 'eu'), P(S3, 'b1')) === Infinity, 'Interrogatório III: a mão inteira');
@@ -416,7 +420,9 @@ window.EscaladaArvores = (() => {
       run = { ...run, partida: 5, vidas: 1, build: { folego_longo: 1 } };
       const m = Escalada.montarPartida(run);
       const r = Escalada.resultado(run, { escapeOrder: ['eu', m.boss.bossId], loserId: m.slots[2].id }, 'eu');
-      ok(r.vidas === 3, 'Fôlego Longo I: vencer o boss recupera 2 vidas', r.vidas);
+      ok(r.vidas === 3, 'Fôlego Longo I: vencer o boss de primeira recupera 2 vidas', r.vidas);
+      const r2 = Escalada.resultado({ ...run, tentativa: 2 }, { escapeOrder: ['eu', m.boss.bossId], loserId: m.slots[2].id }, 'eu');
+      ok(r2.vidas === 2, 'Fôlego Longo I: vencer o boss na 2ª tentativa recupera só 1 vida', r2.vidas);
       let run3 = { ...Escalada.novaRun({ estilo: 'casa', regras: CASA, semente: '0123456789abcdef0123456789abcdef' }), oferta: { partida: 2, opcoes: [{ id: 'folego_longo', nivel: 3 }] } };
       run3 = Escalada.escolherMelhoria(run3, 0);
       ok(run3.vidasMax === 4 && run3.bonusVida.includes('folego_longo'), 'Fôlego Longo III: +1 vida máxima');

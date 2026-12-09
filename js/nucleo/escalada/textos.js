@@ -20,7 +20,7 @@ const AJUDA = {
   },
   ponta_de_faca: {
     explica: 'Cada queima sua deixa adversários Marcados: se um Marcado recolher o monte, você queima a carta mais baixa da sua mão.',
-    niveis: ['Quando você queima o monte, o próximo jogador fica Marcado.', 'Quando você queima o monte, o próximo e o anterior ficam Marcados.', 'Quando você queima o monte, todos os adversários ficam Marcados.']
+    niveis: ['Quando você queima o monte, o próximo jogador fica Marcado.', 'Quando você queima o monte, o próximo e o anterior ficam Marcados.', 'Quando você queima o monte, todos os adversários ficam Marcados, e quando um deles recolhe você queima 2 cartas.']
   },
   coracao_quente: {
     explica: 'Escudos protegem quando você recolhe o monte: gastando 1, todas as cartas dos 2 menores valores recolhidos são queimadas (por exemplo, todos os 3 e todos os 4).',
@@ -44,7 +44,7 @@ const AJUDA = {
   },
   olho_magico: {
     explica: 'Você conhece cartas fechadas antes de virar: elas ficam de frente, com a borda tracejada.',
-    niveis: ['Você vê 1 das suas cartas fechadas.', 'Você vê 2 das suas cartas fechadas.', 'Você vê as 3 cartas fechadas.']
+    niveis: ['Você vê 1 das suas cartas fechadas.', 'Você vê 2 das suas cartas fechadas.', 'Você vê as 3 cartas fechadas. Se jogar uma fechada que não serve, ela vai para a mão e a vez passa, sem recolher o monte.']
   },
   sete_afiado: {
     explica: 'Seu 7 fica mais difícil de responder: o próximo precisa de uma carta ainda mais baixa (o 2 continua servindo, menos no nível III).',
@@ -85,7 +85,7 @@ const AJUDA = {
   },
   folego_longo: {
     explica: 'Mais vidas ao longo da run.',
-    niveis: ['Vencer um boss recupera 1 vida a mais.', 'Vencer um boss recupera 1 vida a mais, e escapar em 1º tem 25% de chance de recuperar 1 vida.', 'Como no nível II, e você ganha +1 vida máxima.']
+    niveis: ['Vencer um boss de primeira (sem perder vida nele) recupera 1 vida a mais.', 'Vencer um boss de primeira recupera 1 vida a mais, e escapar em 1º tem 25% de chance de recuperar 1 vida.', 'Como no nível II, e você ganha +1 vida máxima.']
   },
   troca_ousada: {
     explica: 'Na preparação, uma carta da mão vai para as fechadas (você sabe qual é) e uma fechada vem para a mão. Toque numa carta da mão e depois numa fechada.',
@@ -97,11 +97,11 @@ const AJUDA = {
   },
   mao_do_ladrao: {
     explica: 'Na sua vez, sem gastar a vez: troque uma carta da sua mão por uma carta aberta da mesa de um adversário.',
-    niveis: ['1 vez por partida, troca uma carta da sua mão por uma aberta de um adversário.', '2 vezes por partida, troca uma carta da sua mão por uma aberta de um adversário.', '2 vezes por partida, troca uma carta da sua mão por uma aberta de um adversário, ou às cegas com uma carta da mão dele.']
+    niveis: ['1 vez por partida, troca uma carta da sua mão por uma aberta de um adversário.', '2 vezes por partida, troca uma carta da sua mão por uma aberta de um adversário.', '3 vezes por partida, troca uma carta da sua mão por uma aberta de um adversário, ou às cegas com uma carta da mão dele.']
   },
   interrogatorio: {
-    explica: 'Adversários Gelados, Desfalcados ou Marcados mostram cartas da mão para você.',
-    niveis: ['Adversários Gelados, Desfalcados ou Marcados mostram 1 carta da mão para você.', 'Adversários Gelados, Desfalcados ou Marcados mostram 2 cartas da mão para você.', 'Adversários Gelados, Desfalcados ou Marcados mostram a mão inteira para você.']
+    explica: 'A partida começa com adversários Marcados por você, e adversários Gelados, Desfalcados ou Marcados mostram cartas da mão para você.',
+    niveis: ['O próximo adversário começa Marcado. Adversários Gelados, Desfalcados ou Marcados mostram 1 carta da mão para você.', 'Os dois vizinhos começam Marcados. Adversários Gelados, Desfalcados ou Marcados mostram 2 cartas da mão para você.', 'Os dois vizinhos começam Marcados. Adversários Gelados, Desfalcados ou Marcados mostram a mão inteira para você.']
   },
   // Lendários (sem nível): o efeito vem do catálogo; aqui, para que serve e como usar
   atalho: { explica: 'Mão pequena vira saída rápida: com 1 carta ou menos, você só compra quando quiser e, de mão vazia, joga as abertas da mesa.' },
@@ -135,14 +135,14 @@ const AJUDA = {
 const MUDA = {
   nove_ardente: { 12: '+1 uso: 2 vezes por partida', 23: 'Sem limite: todo 9 queima', 13: 'Sem limite: todo 9 queima' },
   trinca_fatal: { 12: 'Basta 3 iguais de uma vez (antes, 4)', 23: 'E o próximo jogador fica Marcado', 13: 'Basta 3 iguais (antes, 4), e o próximo fica Marcado' },
-  ponta_de_faca: { 12: 'Marca também o jogador anterior', 23: 'Marca todos os adversários', 13: 'Marca todos os adversários' },
+  ponta_de_faca: { 12: 'Marca também o jogador anterior', 23: 'Marca todos os adversários, e você queima 2 cartas (antes, 1)', 13: 'Marca todos os adversários, e você queima 2 cartas' },
   coracao_quente: { 12: '+1 escudo: começa com 2', 23: '+1 escudo (começa com 3), e gastar um tira os seus estados', 13: '+2 escudos (começa com 3), e gastar um tira os seus estados' },
   seguro_de_monte: { 12: '+1 uso: 2 vezes por partida', 23: '+1 uso: 3 vezes por partida', 13: '+2 usos: 3 vezes por partida' },
   rede_de_seguranca: { 12: '+1 uso: 2 vezes por partida', 23: 'E você já começa vendo 1 das suas fechadas', 13: '+1 uso (2 por partida), e começa vendo 1 fechada' },
   revide: { 12: '+1 uso: 2 vezes por partida', 23: '+1 uso: 3 vezes por partida', 13: '+2 usos: 3 vezes por partida' },
   bolso_fundo: { 12: 'Vale a partida toda: mão de 4 enquanto houver baralho', 23: 'Mão de 5 enquanto houver baralho', 13: 'Vale a partida toda: mão de 5 enquanto houver baralho' },
   dois_na_manga: { 12: '+ um 10 extra', 23: '+ outro 2 extra', 13: '+ outro 2 e um 10 extras' },
-  olho_magico: { 12: 'Vê +1 fechada (2 no total)', 23: 'Vê as 3 fechadas', 13: 'Vê as 3 fechadas' },
+  olho_magico: { 12: 'Vê +1 fechada (2 no total)', 23: 'Vê as 3 fechadas, e uma fechada que não serve vai para a mão sem recolher o monte', 13: 'Vê as 3 fechadas, e uma fechada que não serve vai para a mão sem recolher o monte' },
   eco: { 12: 'A jogada extra fica livre: qualquer carta serve', 23: 'E o próximo jogador fica Marcado', 13: 'Jogada extra livre, e o próximo fica Marcado' },
   sete_afiado: { 12: 'O próximo só pode jogar 3 ou menos (antes, 4)', 23: 'E o 2 não vale sobre o seu 7', 13: 'O próximo só pode jogar 3 ou menos (antes, 4), e o 2 não vale sobre o seu 7' },
   gelo_fino: { 12: 'Seu 8 também gela', 23: 'Também gelam o 2, o 10 e o Coringa', 13: 'Também gelam o 8, o 2, o 10 e o Coringa' },
@@ -154,8 +154,8 @@ const MUDA = {
   folego_longo: { 12: 'E escapar em 1º tem 25% de chance de recuperar 1 vida', 23: 'E +1 vida máxima', 13: '25% de recuperar 1 vida ao escapar em 1º, e +1 vida máxima' },
   troca_ousada: { 12: '+1 troca: 2 na preparação', 23: '+1 troca: 3 na preparação', 13: '+2 trocas: 3 na preparação' },
   avalanche: { 12: '+1 uso: 3 vezes por partida', 23: '+1 uso: 4 vezes por partida', 13: '+2 usos: 4 vezes por partida' },
-  mao_do_ladrao: { 12: '+1 uso: 2 vezes por partida', 23: 'Pode trocar às cegas com a mão do adversário', 13: '+1 uso (2 por partida), e pode trocar às cegas' },
-  interrogatorio: { 12: 'Mostram 2 cartas (antes, 1)', 23: 'Mostram a mão inteira', 13: 'Mostram a mão inteira' }
+  mao_do_ladrao: { 12: '+1 uso: 2 vezes por partida', 23: '+1 uso (3 por partida), e pode trocar às cegas com a mão do adversário', 13: '+2 usos (3 por partida), e pode trocar às cegas' },
+  interrogatorio: { 12: 'Os dois vizinhos começam Marcados, e mostram 2 cartas (antes, 1)', 23: 'Mostram a mão inteira', 13: 'Mostram a mão inteira' }
 };
 const textoMuda = (id, de, para) => (MUDA[id] && MUDA[id][`${de}${para}`]) || '';
 

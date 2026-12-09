@@ -128,7 +128,9 @@ function resultado(run, { escapeOrder = [], loserId = null, limpa = false, truqu
       r.pontos += 3 + (limpa ? BONUS_LIMPA : 0);
       r.bossesVencidos += 1;
       r.bossMaisAlto = Math.max(r.bossMaisAlto, N / 5);
-      r.vidas = Math.min(r.vidasMax, r.vidas + 1 + (modsDaPartida(r).folego_longo ? 1 : 0)); // Fôlego Longo: +1
+      // Fôlego Longo: vencer o boss de primeira (sem ter perdido vida nele) recupera +1 vida a mais
+      const extra = modsDaPartida(r).folego_longo && r.tentativa === 1 ? 1 : 0;
+      r.vidas = Math.min(r.vidasMax, r.vidas + 1 + extra);
       r.ofertaReliquias = sortearReliquias(r, N, { limpa });
       r.tentativa = 1;
       const truque = ganharTruque(r, N);

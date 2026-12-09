@@ -72,7 +72,17 @@ const OLHO_MAGICO = {
   id: 'olho_magico',
   momentos: {
     // Espia 1, 2 ou as 3 fechadas desde o início
-    quantasEspiar: (p) => nivel(p, 'olho_magico')
+    quantasEspiar: (p) => nivel(p, 'olho_magico'),
+    /* III: uma fechada já espiada que não serve vai para a mão e a vez passa, sem recolher o monte
+       (proposta 2, 2026-12-08: o III era igual ao II) */
+    fechadaInvalida(state, E, player, chosen, cIdx, M) {
+      if (nivel(player, 'olho_magico') !== 3 || !chosen.espiada) return false;
+      chosen.public = true;
+      player.hand.push(chosen);
+      efeito(E, player, 'olho_magico');
+      M.advance(state, E, false, { kind: 'PASS', actorId: player.id });
+      return true;
+    }
   }
 };
 

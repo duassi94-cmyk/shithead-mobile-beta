@@ -131,10 +131,13 @@ function aoRecolher(state, player, E = null) {
   removerEstado(player, 'marcado', E, 'disparou');
   const quem = state.players.find(p => p.id === porId);
   if (!quem || quem.escaped || quem === player) return;
-  const carta = tirarMenorCarta(state, quem);
-  if (!carta) return;
-  state.burnedCount = (state.burnedCount || 0) + 1;
-  if (E) E.push({ type: 'estado', playerId: quem.id, estado: 'marcado', acao: 'queimou', alvoId: player.id, card: carta });
+  const vezes = nivel(quem, 'ponta_de_faca') === 3 ? 2 : 1; // Ponta de Faca III: queima 2 (proposta 2, 2026-12-08)
+  for (let i = 0; i < vezes; i++) {
+    const carta = tirarMenorCarta(state, quem);
+    if (!carta) return;
+    state.burnedCount = (state.burnedCount || 0) + 1;
+    if (E) E.push({ type: 'estado', playerId: quem.id, estado: 'marcado', acao: 'queimou', alvoId: player.id, card: carta });
+  }
 }
 
 // Cópia dos campos da Escalada de um jogador (para cloneForSim): só os que existem

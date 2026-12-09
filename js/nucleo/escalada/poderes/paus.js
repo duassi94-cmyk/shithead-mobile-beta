@@ -5,7 +5,7 @@
    Cada poder: { id, momentos } (os momentos estão em registro.js). Onde mexer: o que um
    poder de Paus faz. */
 import { aplicarEstado, temEstado } from '../estados.js';
-import { efeito, nivel, podeUsar, usar, tirarMenorCarta } from '../jogador.js';
+import { efeito, nivel, podeUsar, usar, tirarMenorCarta, vizinho } from '../jogador.js';
 import { BOTOES } from '../textos.js';
 
 // Sete Afiado: o seu 7 exige 4, 3 ou 3 ou menos, e no III o 2 não vale sobre ele (balanço B4, 2026-12-08: com 5/4/3 rendia pouco)
@@ -172,6 +172,15 @@ const MOSTRA = [0, 1, 2, Infinity];
 const INTERROGATORIO = {
   id: 'interrogatorio',
   momentos: {
+    // Começa a partida com o próximo (I) ou os dois vizinhos (II e III) Marcados (proposta 2, 2026-12-08: media 0)
+    aoDistribuir(state, p) {
+      const n = nivel(p, 'interrogatorio');
+      if (!n) return;
+      const i = state.players.indexOf(p);
+      const alvos = [state.players[vizinho(state, i, 1)]];
+      if (n >= 2) alvos.push(state.players[vizinho(state, i, -1)]);
+      alvos.forEach(o => { if (o && o !== p) aplicarEstado(state, o, 'marcado', { por: p.id }); });
+    },
     cartasMostradas(state, quemVe, alvo) {
       const n = nivel(quemVe, 'interrogatorio');
       if (!n || alvo === quemVe || !(temEstado(alvo, 'gelado') || temEstado(alvo, 'desfalcado') || temEstado(alvo, 'marcado'))) return 0;
