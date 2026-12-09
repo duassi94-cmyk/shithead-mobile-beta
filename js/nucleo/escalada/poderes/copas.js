@@ -5,7 +5,7 @@
    Cada poder: { id, momentos } (os momentos estão em registro.js). Onde mexer: o que um
    poder de Copas faz. Seguro de Monte usa o mecanismo comum do recolher (../recolher.js). */
 import { mesaEsfriou, removerEstado } from '../estados.js';
-import { efeito, nivel, podeUsar, usar, valorBaixo, perguntaDeUso } from '../jogador.js';
+import { efeito, nivel, podeUsar, usar, valorBaixo, perguntaDeUso, restantes } from '../jogador.js';
 
 const CORACAO_QUENTE = {
   id: 'coracao_quente',
@@ -57,12 +57,18 @@ const REDE_DE_SEGURANCA = {
 const REVIDE = {
   id: 'revide',
   momentos: {
-    /* Depois de recolher, a vez continua com você (usos por partida em ../jogador.js). A vez
-       extra pode ser passada (regra "sempre há escolha"): o uso só é gasto quando a vez acaba
-       sem passar. Recolher de novo na vez extra também conta como uso dela. */
+    /* Depois de recolher, a vez continua com você (usos por partida em ../jogador.js). Regra
+       "sempre há escolha": ao pegar o monte, a pessoa escolhe usar ou guardar (perguntasNoRecolher;
+       guardado, não joga em seguida e não gasta; relato de 2026-12-09), e a vez extra ainda pode
+       ser passada: o uso só é gasto quando a vez acaba sem passar. Recolher de novo na vez extra
+       também conta como uso dela. */
+    aoRecolher(state, player, count, E, marcas) {
+      if (marcas.guardar.has('revide')) state.revideGuardado = player.id; else delete state.revideGuardado;
+    },
     jogaAposRecolher(state, player, E) {
       if (!state.escalada || player.escaped) return false;
       if (state.revidePendente === player.id) { usar(player, 'revide'); delete state.revidePendente; }
+      if (state.revideGuardado === player.id) { delete state.revideGuardado; return false; }
       if (!podeUsar(player, 'revide')) return false;
       state.revidePendente = player.id;
       efeito(E, player, 'revide');
@@ -73,7 +79,12 @@ const REVIDE = {
       usar(player, 'revide');
       delete state.revidePendente;
     },
-    aoPassar(state, player) { if (state.revidePendente === player.id) delete state.revidePendente; }
+    aoPassar(state, player) { if (state.revidePendente === player.id) delete state.revidePendente; },
+    // Tela: recolher agora daria o Revide; se a vez extra de agora ainda vai gastar 1, precisa sobrar outro
+    perguntasNoRecolher(state, player) {
+      if (!state.escalada || player.escaped || !nivel(player, 'revide')) return [];
+      return restantes(player, 'revide') - (state.revidePendente === player.id ? 1 : 0) > 0 ? [perguntaDeUso(player, 'revide')] : [];
+    }
   }
 };
 

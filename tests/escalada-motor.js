@@ -852,6 +852,18 @@ window.EscaladaMotor = (() => {
       ok(S.players[S.turnIdx].id === 'eu' && eu.hand.length === 2, 'Revide: vale também quando a carta fechada não serve');
       ok(RulesEngine.isCardPlayable(S, eu.hand[0]), 'Revide: com o monte vazio, qualquer carta serve');
     }
+    {
+      // "sempre há escolha" (relato de 2026-12-09): guardar o Revide ao recolher passa a vez e não gasta
+      const S = mesa(comMods({ revide: 1 }));
+      const eu = P(S, 'eu');
+      vez(S, 'eu'); eu.hand = cartas(4, 5); S.discard = cartas(14);
+      ok(Mods.perguntasNoRecolher(S, eu).some(q => q.id === 'revide'), 'Revide: pegar o monte pergunta usar ou guardar');
+      Core.apply(S, 'eu', { type: 'PICKUP_PILE', guardar: ['revide'] });
+      ok(S.players[S.turnIdx].id !== 'eu' && !Mods.usos(eu, 'revide') && !S.revideGuardado, 'Revide guardado: a vez passa e o uso fica');
+      vez(S, 'eu'); S.discard = cartas(14);
+      Core.apply(S, 'eu', { type: 'PICKUP_PILE' });
+      ok(S.players[S.turnIdx].id === 'eu', 'Revide guardado: vale no próximo recolher');
+    }
 
     // Compatibilidade com as regras (spec 8.5)
     ok(!Mods.compativel(Mods.porId('sete_afiado'), { ...CASA, p7: false }) && Mods.compativel(Mods.porId('sete_afiado'), CASA), 'Regras: Sete Afiado precisa do 7 ligado');

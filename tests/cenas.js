@@ -324,6 +324,25 @@ self.Cenas = (() => {
       ['estado', () => G.discard.length > 0 && Mods.perguntasNoRecolher(G, eu()).length === 1, 'recolheu ou gastou antes de escolher'],
       ['toque', '#esc-escolha button']]);
 
+  // Relato de 2026-12-09 ("escolher usar o poder quando revidar"): pegar o monte com o Revide
+  // pergunta usar ou guardar; guardar passa a vez e não gasta, usar joga em seguida
+  const recolherComRevide = () => {
+    mesaEscalada({ build: { revide: 1 } }); suaVez();
+    const me = eu(), outro = G.players.find(p => p !== me);
+    const c = carta(13, 'K'); G.discard.push(c); G.discardPlayGroups.push({ playerId: outro.id, playerName: outro.name, cards: [c] });
+    renderGame();
+    document.getElementById('btn-pickup-pile').click();
+  };
+  const escolherNoRevide = (txt) => { const b = $$('#esc-escolha button').find(x => x.textContent.includes(txt)); if (b) b.click(); return !!b; };
+  cena('recolher-revide', 'Escalada: Revide I. Pegar o monte pergunta se usa ou guarda o Revide; guardar passa a vez e não gasta (regra "sempre há escolha")',
+    recolherComRevide,
+    [['estado', () => !!document.getElementById('esc-escolha') && /Revide/.test(textoDe($('#esc-escolha'))), 'recolheu sem perguntar sobre o Revide'],
+      ['estado', () => !temLayout() || escolherNoRevide('Guardar') && G.discard.length === 0 && G.players[G.turnIdx] !== eu() && !Mods.usos(eu(), 'revide'),
+        'guardar o Revide jogou em seguida ou gastou o uso']]);
+  cena('recolher-revide-usar', 'Escalada: Revide I. Usar o Revide ao pegar o monte: você joga em seguida',
+    recolherComRevide,
+    [['estado', () => !temLayout() || escolherNoRevide('Usar') && G.discard.length === 0 && G.players[G.turnIdx] === eu(), 'usar o Revide não deu a vez em seguida']]);
+
   // Redesenho B4 (2026-12-08): Avalanche (Presente) e Mão Enxuta (o monte passa) perguntam na jogada
   const jogarParComPergunta = (build, extras) => () => {
     mesaEscalada({ build, modo: 'encosta' }); suaVez();

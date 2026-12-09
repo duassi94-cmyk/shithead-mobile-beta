@@ -120,6 +120,8 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `chip-mao` | Escalada: partida 27 e mão de 5. Em celular estreito (320 e 360 px), o chip das vidas não espreme o título da vez (mínimo 96 px) |
 | `fechada-escudo` | Escalada: virar a fechada pergunta antes de gastar o Escudo |
 | `recolher-troco` | Escalada (Encosta): pegar o monte com o Troco pergunta se usa ou guarda |
+| `recolher-revide` | Escalada: Revide I. Pegar o monte pergunta se usa ou guarda o Revide; guardar passa a vez e não gasta |
+| `recolher-revide-usar` | Escalada: Revide I. Usar o Revide ao pegar o monte: você joga em seguida |
 | `jogada-presente` | Escalada (Encosta): jogar um par com a Avalanche pergunta se usa ou guarda o Presente |
 | `jogada-mao-enxuta` | Escalada (Encosta): jogar um par com 6 cartas e a Mão Enxuta pergunta se passa o monte |
 | `mesa-travada` | Ciclo sem fim: as mesmas cartas rodando avisam, na jogada antes, que a próxima recolhida queima o monte |
