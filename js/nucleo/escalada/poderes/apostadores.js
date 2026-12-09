@@ -9,12 +9,13 @@
 import { aplicarEstado } from '../estados.js';
 import { efeito, nivel } from '../jogador.js';
 
-// Dona Brasa: seus 10 deixam o próximo Marcado
+// Dona Brasa: seus 10 e toda queima sua (4 iguais, Nove Ardente...) deixam o próximo Marcado
+// (aproximar os Apostadores, 2026-12-09: só com o 10, chegava à 30 em 50%; com toda queima, 54%)
 const DONA_BRASA = {
   id: 'dona_brasa',
   momentos: {
     aposJogada(state, player, sample, burned, playAgain, E, prox) {
-      if (!nivel(player, 'dona_brasa') || sample.isJoker || sample.val !== 10 || !prox || prox === player || prox.escaped) return;
+      if (!nivel(player, 'dona_brasa') || !(burned || (!sample.isJoker && sample.val === 10)) || !prox || prox === player || prox.escaped) return;
       if (aplicarEstado(state, prox, 'marcado', { por: player.id }, E)) efeito(E, player, 'dona_brasa', { alvos: [prox.id] });
     }
   }

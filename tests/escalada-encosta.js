@@ -283,10 +283,13 @@ window.EscaladaEncosta = (() => {
       ok(!t.apostador && !Object.keys(t.build).length, 'Trilha: sem Apostador nem melhoria inicial');
       ok(JSON.stringify(Escalada.melhoriasIniciais('dona_brasa', CASA)) === JSON.stringify(['nove_ardente', 'trinca_fatal', 'ponta_de_faca']), 'Melhorias iniciais: as do andar 1 do naipe', Escalada.melhoriasIniciais('dona_brasa', CASA));
     }
-    // Seu Amparo: 4 vidas (máximo 4); a escolha da melhoria inicial vale
+    // Seu Amparo: 4 vidas (máximo 3: a 4ª, perdida, não volta); a escolha da melhoria inicial vale
     {
       const r = nova({ apostador: 'seu_amparo', melhoriaInicial: 'revide' });
-      ok(r.vidas === 4 && r.vidasMax === 4 && JSON.stringify(r.build) === '{"revide":1}', 'Seu Amparo: 4 vidas, e a melhoria inicial escolhida', { vidas: r.vidas, build: r.build });
+      ok(r.vidas === 4 && r.vidasMax === 3 && JSON.stringify(r.build) === '{"revide":1}', 'Seu Amparo: 4 vidas (máximo 3), e a melhoria inicial escolhida', { vidas: r.vidas, vidasMax: r.vidasMax, build: r.build });
+      // Vencer o boss com a vida extra não tira vida (a cura não passa do máximo, mas também não desce)
+      const b = Escalada.resultado({ ...r, partida: 5, oferta: null }, { escapeOrder: ['eu', 'b1'], loserId: 'b2' });
+      ok(b.vidas === 4, 'Seu Amparo: vencer o boss com 4 vidas continua com 4', b.vidas);
       ok(JSON.stringify(nova({ apostador: 'seu_amparo', melhoriaInicial: 'nove_ardente' }).build) !== '{"nove_ardente":1}', 'Melhoria inicial de outro naipe não vale');
     }
     // Nhô Moeda: o T começa em 4
@@ -304,6 +307,13 @@ window.EscaladaEncosta = (() => {
       const dez = carta(10); P(S, 'eu').hand.push(dez); S.discard = cartas(4);
       const r = jogar(S, 'eu', [dez]);
       ok(Mods.temEstado(P(S, 'b1'), 'marcado') && efeito(r, 'dona_brasa'), 'Dona Brasa: o 10 deixa o próximo Marcado');
+      // Toda queima sua também (aqui, o 9 do Nove Ardente)
+      const S2 = mesaComBoss('rainha', { intencao: false, mods: { dona_brasa: 1, nove_ardente: 1 } });
+      delete S2.boss;
+      vez(S2, 'eu');
+      const nove = carta(9); P(S2, 'eu').hand.push(nove); S2.discard = cartas(4);
+      const r2 = jogar(S2, 'eu', [nove]);
+      ok(Mods.temEstado(P(S2, 'b1'), 'marcado') && efeito(r2, 'dona_brasa'), 'Dona Brasa: a queima do Nove Ardente deixa o próximo Marcado');
     }
     // A Rasteira: estados que você aplica duram +1 vez
     {

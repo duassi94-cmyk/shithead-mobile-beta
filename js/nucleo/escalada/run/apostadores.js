@@ -13,6 +13,8 @@ import { Mods } from '../../modificadores.js';
 import { MODOS } from './modos.js';
 import { rngDe } from './base.js';
 
+// Seu Amparo: começa com 4 vidas, mas o máximo é 3: a vida extra, perdida, não volta
+// (aproximar os Apostadores, 2026-12-09: com máximo 4, chegava à 30 em 69% contra 47–61% dos outros)
 const VIDAS_AMPARO = 4;
 const BOSS_PARA_LIBERAR = 2; // o boss 10
 
@@ -36,7 +38,7 @@ function aplicarApostador(r, { apostador = null, melhoriaInicial = null } = {}) 
   const livres = todos().filter(x => x.livre).map(x => x.id);
   const id = apostador && Mods.porId(apostador) && Mods.porId(apostador).familia === 'apostador' ? apostador : livres[rng.int(livres.length)];
   r.apostador = id;
-  if (id === 'seu_amparo') { r.vidas = VIDAS_AMPARO; r.vidasMax = VIDAS_AMPARO; }
+  if (id === 'seu_amparo') r.vidas = VIDAS_AMPARO;
   const ops = melhoriasIniciais(id, r.regras);
   const m = ops.includes(melhoriaInicial) ? melhoriaInicial : ops[rng.int(ops.length)];
   if (m) r.build = { ...r.build, [m]: 1 };

@@ -67,8 +67,8 @@
 
   /* ---- Vidas como velas ------------------------------------------------------------ */
   function velas(r) {
-    const box = el('span', { class: 'esc-velas', role: 'img', 'aria-label': `${r.vidas} de ${r.vidasMax} vidas` });
-    for (let i = 0; i < r.vidasMax; i++) anexar(box, icone('i-life', 'ico' + (i < r.vidas ? '' : ' apagada')));
+    const box = el('span', { class: 'esc-velas', role: 'img', 'aria-label': r.vidas > r.vidasMax ? `${r.vidas} vidas (a ${r.vidas}ª não volta)` : `${r.vidas} de ${r.vidasMax} vidas` });
+    for (let i = 0; i < Math.max(r.vidas, r.vidasMax); i++) anexar(box, icone('i-life', 'ico' + (i < r.vidas ? '' : ' apagada')));
     return box;
   }
 

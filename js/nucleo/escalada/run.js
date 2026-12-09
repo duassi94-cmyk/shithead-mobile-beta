@@ -82,10 +82,13 @@ function regrasDaPartida(run, N = run.partida) {
   };
 }
 
+// Recupera n vidas até o máximo; acima do máximo (a vida extra do Seu Amparo), nunca tira
+const curar = (r, n) => Math.max(r.vidas, Math.min(r.vidasMax, r.vidas + n));
+
 /* A recompensa de uma partida comum vencida: a da porta escolhida para ela (Modo II) ou, sem
    porta, a oferta aberta. Muda r; devolve o que anotar no histórico. */
 function recompensa(r, porta, bonus) {
-  if (porta && porta.tipo === 'folego') { r.vidas = Math.min(r.vidasMax, r.vidas + 1); return { mesaDoFolego: true }; }
+  if (porta && porta.tipo === 'folego') { r.vidas = curar(r, 1); return { mesaDoFolego: true }; }
   if (porta && porta.tipo === 'calice') r.oferta = ofertaCalice(r, bonus);
   else {
     const naipe = porta && porta.tipo === 'naipe' ? porta.naipe : null;
@@ -130,7 +133,7 @@ function resultado(run, { escapeOrder = [], loserId = null, limpa = false, truqu
       r.bossMaisAlto = Math.max(r.bossMaisAlto, N / 5);
       // Fôlego Longo: vencer o boss de primeira (sem ter perdido vida nele) recupera +1 vida a mais
       const extra = modsDaPartida(r).folego_longo && r.tentativa === 1 ? 1 : 0;
-      r.vidas = Math.min(r.vidasMax, r.vidas + 1 + extra);
+      r.vidas = curar(r, 1 + extra);
       r.ofertaReliquias = sortearReliquias(r, N, { limpa });
       r.tentativa = 1;
       const truque = ganharTruque(r, N);

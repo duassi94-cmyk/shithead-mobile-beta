@@ -282,8 +282,8 @@ function apostador(id, nome, naipe, passiva, livre, liberadoPor = null) {
   return { id, familia: 'apostador', nome, naipe, passiva, livre, liberadoPor, etapa: 'B3' };
 }
 const APOSTADORES = [
-  apostador('dona_brasa', 'Dona Brasa', '♠', 'Seus 10 deixam o próximo 🎯 Marcado', true),
-  apostador('seu_amparo', 'Seu Amparo', '♥', 'Começa a run com 4 vidas (máximo 4)', false, 'dona_brasa'),
+  apostador('dona_brasa', 'Dona Brasa', '♠', 'Seus 10 e toda queima sua deixam o próximo 🎯 Marcado', true),
+  apostador('seu_amparo', 'Seu Amparo', '♥', 'Começa a run com 4 vidas (a 4ª, perdida, não volta)', false, 'dona_brasa'),
   apostador('nho_moeda', 'Nhô Moeda', '♦', 'Seu T começa em 4', true),
   apostador('a_rasteira', 'A Rasteira', '♣', 'Estados que você aplica duram +1 vez', false, 'nho_moeda')
 ];
