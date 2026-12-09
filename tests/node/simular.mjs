@@ -11,6 +11,7 @@
 //   SIM_COLETAR=0                     não grava nada (só o resumo)
 //   SIM_DADOS=<pasta>                 outra pasta no lugar de docs/simulacao
 //   SIM_BUILD=folego_longo:2,eco:1    a run já começa com essas melhorias (medir pela run)
+//   SIM_APOSTADOR=seu_amparo           todas as runs com esse Apostador (padrão: sorteado entre os liberados)
 //   SIM_EXP=folego_longo=F1           experimento: a chave EXPERIMENTO_T (variantes atrás dela no código)
 import { fork } from 'node:child_process';
 import { availableParallelism } from 'node:os';
@@ -30,7 +31,7 @@ const BUILD = process.env.SIM_BUILD ? Object.fromEntries(process.env.SIM_BUILD.s
 if (process.env.SIM_TRABALHO) { // processo filho: joga as runs k ≡ w (mod NP)
   const w = Number(process.env.SIM_TRABALHO);
   if (process.env.SIM_EXP) globalThis.EXPERIMENTO_T = Object.fromEntries(process.env.SIM_EXP.split(',').map(x => x.split('=')));
-  process.send(Sim.simularRuns({ runs: NR, limite: CAP, quais: (k) => k % NP === w, modo: MODO, construtor: CONSTRUTOR, coletar: COLETAR, buildInicial: BUILD }));
+  process.send(Sim.simularRuns({ runs: NR, limite: CAP, quais: (k) => k % NP === w, modo: MODO, construtor: CONSTRUTOR, coletar: COLETAR, buildInicial: BUILD, apostador: process.env.SIM_APOSTADOR || null }));
 } else { // processo principal: reparte e junta
   const eu = fileURLToPath(import.meta.url);
   const partes = await Promise.all(Array.from({ length: NP }, (_, w) => new Promise((ok, erro) => {

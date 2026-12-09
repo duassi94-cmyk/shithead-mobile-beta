@@ -177,11 +177,12 @@ const sementeDaRun = (k) => { let h = (k * 2654435761) >>> 0; return Array.from(
    modo: o perfil da run (um modo ainda em construção também serve aqui, para testar o que já existe).
    construtor: 'regra' (portas e truques pela regra acima), 'simples' (sempre a 1ª mesa, sem truques),
    'portas' (só as portas pela regra) ou 'truques' (só os truques pela regra).
+   apostador: o Apostador de todas as runs (null: sorteado entre os liberados, como no jogo).
    semear: o sorteio dos bots (Math.random) recomeça com a semente de cada run (padrão: sim).
    coletar: guarda um registro por partida em res.registros (origem: campos a mais do registro,
    por exemplo a etiqueta e o commit).
    Devolve os números crus (juntar() soma partes; resumir() faz as porcentagens). */
-function simularRuns({ runs = 64, limite = 30, persona = 'medium', escolha = 'valor', regras = CASA, quais = () => true, maxAcoes = 4000, modo = 'trilha', construtor = 'regra', semear = true, coletar = false, origem = {}, buildInicial = null } = {}) {
+function simularRuns({ runs = 64, limite = 30, persona = 'medium', escolha = 'valor', regras = CASA, quais = () => true, maxAcoes = 4000, modo = 'trilha', construtor = 'regra', semear = true, coletar = false, origem = {}, buildInicial = null, apostador = null } = {}) {
   const escolher = ESCOLHAS[escolha];
   const portasPelaRegra = construtor === 'regra' || construtor === 'portas';
   const truquesPelaRegra = construtor === 'regra' || construtor === 'truques';
@@ -192,7 +193,7 @@ function simularRuns({ runs = 64, limite = 30, persona = 'medium', escolha = 'va
     if (semear) Math.random = sorteioComSemente(sementeDoSorteio(k));
     // modo pronto: a run de verdade (com o Apostador sorteado pela semente); em construção: o perfil por cima da Trilha
     let r = Escalada.MODOS[modo].implementado
-      ? Escalada.novaRun({ modo, estilo: 'casa', regras, semente: sementeDaRun(k + 1001) })
+      ? Escalada.novaRun({ modo, estilo: 'casa', regras, semente: sementeDaRun(k + 1001), apostador })
       : { ...Escalada.novaRun({ estilo: 'casa', regras, semente: sementeDaRun(k + 1001) }), modo };
     // buildInicial { id: nível }: a run já começa com essas melhorias (medir pela run o que age
     // fora da partida, como o Fôlego Longo; as mesmas sementes, então compare com a run sem ela)
