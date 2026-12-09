@@ -63,6 +63,9 @@ const ESTADOS = [
 // precisa: o que a melhoria exige das regras da run (spec 8.5); sem isso, fica fora dos sorteios
 // peso: chance relativa de a melhoria ser sorteada dentro do naipe (1 = normal).
 // Um poder forte demais fica mais raro em vez de mais fraco (balanceamento da A5).
+// Pode ser um número (vale para os 3 níveis) ou [I, II, III] (um peso por nível).
+// Regra (2026-12-09): peso = (teto da meta ÷ valor medido)², piso 0,25, só quando passa
+// do teto (+5 no I, +8 no II, +12 no III); acima de 0,9 fica 1 (é ruído).
 function m(id, naipe, andar, nome, niveis, etapa, precisa = null, peso = 1) {
   const x = {
     id, familia: andar === 3 ? 'lendario' : 'melhoria', naipe, andar, nome,
@@ -109,17 +112,17 @@ const MELHORIAS = [
   m('coracao_de_pedra', '♥', 3, 'Coração de Pedra', ['Você **nunca recolhe mais de 5 cartas**: as que passarem disso são queimadas. *Precisa de Seguro de Monte + Troco.*'], 'B1'),
   // ♦ Ouros: mão cheia
   m('bolso_fundo', '♦', 1, 'Bolso Fundo', ['Começa a partida com T+1 cartas na mão', '**Seu T +1**', '**Seu T +2**'], 'A2'),
-  m('dois_na_manga', '♦', 1, 'Dois na Manga', ['Começa com um 2 extra na mão', 'Um 2 e um 10 extras', 'Dois 2 e um 10 extras'], 'A2', { p2: true }, 0.3), // peso 0,3: vale +10 a +18 pontos, então fica mais rara (A5)
+  m('dois_na_manga', '♦', 1, 'Dois na Manga', ['Começa com um 2 extra na mão', 'Um 2 e um 10 extras', 'Dois 2 e um 10 extras'], 'A2', { p2: true }, [0.25, 0.3, 0.3]), // vale +10,5/+9,3/+14,7: rara em todos os níveis
   m('eco', '♦', 1, 'Eco', ['Jogar o mesmo valor da carta do topo deixa você jogar de novo', 'E a jogada extra é livre (qualquer carta, como depois do 2)', 'Livre, e o próximo jogador fica 🎯 Marcado'], 'C1'),
   m('olho_magico', '♦', 1, 'Olho Mágico', ['Na preparação, espia 1 carta fechada', 'Espia 2', 'Espia as 3, e uma fechada espiada que não serve vai para a mão'], 'A2'),
-  m('troca_ousada', '♦', 2, 'Troca Ousada', ['Na preparação, troca 1 fechada sua por uma aberta de um bot', '2 trocas', '3 trocas'], 'B1'),
+  m('troca_ousada', '♦', 2, 'Troca Ousada', ['Na preparação, troca 1 fechada sua por uma aberta de um bot', '2 trocas', '3 trocas'], 'B1', null, [1, 0.5, 0.75]), // +4,2/+11,3/+14: rara no II e no III
   m('avalanche', '♦', 2, 'Avalanche', ['2x por partida: jogar 2 iguais ou mais entrega a sua menor carta ao próximo jogador', '3x', '4x'], 'B1'),
   m('fortuna', '♦', 3, 'Fortuna', ['Com **5 cartas ou mais na mão** no início da sua vez, você pode fazer **duas jogadas seguidas**: a segunda de outro valor, igual ou maior que a primeira. *Precisa de Bolso Fundo nível II ou mais + Avalanche.*'], 'B1'),
   // ♣ Paus: atrapalhar a mesa
   m('sete_afiado', '♣', 1, 'Sete Afiado', ['Seu 7 exige 4 ou menos', '3 ou menos', '3 ou menos, e o 2 não vale sobre ele'], 'A2', { p7: true }),
   m('gelo_fino', '♣', 1, 'Gelo Fino', ['Seu 7 deixa o próximo ❄️ Gelado', 'Seus 7 e 8 gelam', 'Qualquer especial seu (2, 7, 10, Coringa) gela'], 'A2'),
   m('rasteira', '♣', 1, 'Rasteira', ['Se o próximo jogador recolhe o monte logo depois da sua jogada, perde a próxima vez', 'E fica 🎯 Marcado se o monte tinha 6 cartas ou mais', 'E fica 🎯 Marcado sempre'], 'A2'),
-  m('xeque', '♣', 1, 'Xeque', ['Se o próximo jogador recolhe um monte de 6 cartas ou mais logo depois da sua jogada, você queima sua menor carta', 'Monte de 3 cartas ou mais', 'Qualquer monte, e queima 2 se o monte tinha 8 cartas ou mais'], 'C1'),
+  m('xeque', '♣', 1, 'Xeque', ['Se o próximo jogador recolhe um monte de 6 cartas ou mais logo depois da sua jogada, você queima sua menor carta', 'Monte de 3 cartas ou mais', 'Qualquer monte, e queima 2 se o monte tinha 8 cartas ou mais'], 'C1', null, [0.85, 1, 1]), // +5,5 no I
   m('mao_do_ladrao', '♣', 2, 'Mão do Ladrão', ['1x por partida: troca uma carta da sua mão por uma carta aberta de um bot', '2x', '3x, ou troca às cegas com uma carta da mão do bot'], 'B1'),
   m('interrogatorio', '♣', 2, 'Interrogatório', ['O próximo bot começa 🎯 Marcado; bots ❄️, ✂️ ou 🎯 mostram 1 carta da mão para você', 'Os dois vizinhos começam Marcados, e mostram 2 cartas', 'A mão inteira, e quem você Marcou fica Marcado de novo ao recolher'], 'B1'),
   m('inverno', '♣', 3, 'Inverno', ['Todos os bots começam a partida ❄️ Gelados, e o 7 **de qualquer um** obedece ao seu Sete Afiado. *Precisa de Sete Afiado + Gelo Fino.*'], 'B1')

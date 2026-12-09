@@ -86,7 +86,12 @@ function porEspeciais(run, rng, opcoes, naipes) {
 // proporcional ao peso, e o naipe continua com a mesma chance. Se a única do naipe tem
 // peso menor que 1, ela só fica com chance igual ao peso; senão, outro naipe é sorteado.
 // Com todos os pesos 1, nada muda (mesma semente, mesma oferta).
-const pesoDe = (o) => { const x = Mods.porId(o.id); return x && x.peso != null ? x.peso : 1; };
+// O peso pode ser um por nível ([I, II, III]); vale o do nível que a opção oferece.
+const pesoDe = (o) => {
+  const x = Mods.porId(o.id);
+  const p = x && x.peso != null ? x.peso : 1;
+  return Array.isArray(p) ? p[o.nivel - 1] : p;
+};
 function sortearComPeso(rng, lista) {
   const pesos = lista.map(pesoDe);
   if (pesos.every(p => p === pesos[0])) return lista[rng.int(lista.length)];
@@ -138,7 +143,9 @@ function sortearOferta(run, { primeiro = false, limpa = false, naipe = null, mai
       const naipe = naipes[rng.int(naipes.length)];
       const doNaipe = c.filter(o => o.naipe === naipe);
       const o = sortearComPeso(rng, doNaipe);
-      if (doNaipe.length > 1 || pesoDe(o) >= 1 || rng.next() < pesoDe(o)) escolhida = o;
+      // Com um naipe só (a mesa de um naipe), não há outro para sortear: a rara entra
+      // (senão a oferta perderia uma opção)
+      if (doNaipe.length > 1 || naipes.length === 1 || pesoDe(o) >= 1 || rng.next() < pesoDe(o)) escolhida = o;
     }
     if (!escolhida) break;
     opcoes.push(escolhida);

@@ -207,10 +207,10 @@ window.EscaladaRun = (() => {
       const comum = (rels) => { let c = 0, t = 0; for (let i = 0; i < 1500; i++) Escalada.sortearOferta({ ...nova({ semente: hex() }), partida: 11, reliquias: rels }).opcoes.forEach(o => { t++; if (o.nivel === 1) c++; }); return c / t; };
       const semP = comum([]), comP = comum(Array.from({ length: 20 }, (_, i) => 'r' + i));
       ok(semP > 0.53 && semP < 0.67 && comP > 0.23 && comP < 0.37, 'pressão: ofertas mais raras (Comum ~60% → ~30%)', [semP, comP]);
-      // Peso: Dois na Manga (0,3) aparece cerca de 30% do que as outras de Ouros
+      // Peso: Dois na Manga (0,25 no I) aparece cerca de 25% do que as outras de Ouros
       let dois = 0, bolso = 0;
       for (let i = 0; i < 3000; i++) Escalada.sortearOferta(nova({ semente: hex() })).opcoes.forEach(o => { if (o.id === 'dois_na_manga') dois++; if (o.id === 'bolso_fundo') bolso++; });
-      ok(dois / bolso > 0.2 && dois / bolso < 0.42, 'peso: Dois na Manga aparece ~30% do que o Bolso Fundo', dois / bolso);
+      ok(dois / bolso > 0.15 && dois / bolso < 0.37, 'peso: Dois na Manga aparece ~25% do que o Bolso Fundo', dois / bolso);
     }
 
     // Vitória limpa e baralhos (teste jogado, 2026-12-01)
