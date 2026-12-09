@@ -485,10 +485,10 @@ self.Cenas = (() => {
       ['toque', '#esc-escolha button'],
       ['estado', () => { const antes = eu().hand.length; return clicarEscolha(0) && clicarEscolha(0) && eu().hand.length === antes && eu().hand.some(c => c.val === 10) && G.players[G.turnIdx] === eu(); }, 'a troca não pegou o 10, ou passou a vez']]);
 
-  cena('troca-ousada', 'Escalada (B1): Troca Ousada na preparação, pelo menu ⋯ (qual carta da mão, qual fechada)',
+  cena('troca-ousada', 'Escalada (B1): Troca Ousada na preparação, pelo menu ⋯ (qual aberta de um bot, qual fechada sua)',
     () => { mesaEscalada({ build: { troca_ousada: 2 } }); eu().readySwap = false; renderGame(); },
     [['estado', () => G.phase === 'SWAP' && !!$('#btn-esc-vez-troca_ousada'), 'o botão não está no menu ⋯ na preparação'],
-      ['estado', () => { $('#btn-esc-vez-troca_ousada').click(); return clicarEscolha(0) && clicarEscolha(1) && eu().closed[1].espiada; }, 'a carta da mão não foi para a 2ª fechada']]);
+      ['estado', () => { $('#btn-esc-vez-troca_ousada').click(); return clicarEscolha(0) && clicarEscolha(1) && eu().closed[1].espiada; }, 'a aberta do bot não foi para a 2ª fechada']]);
 
   cena('mesa-vulneravel', 'Escalada (B1): bot Gelado e Desfalcado (Vulnerável) mostrando 2 cartas (Interrogatório II) no assento',
     () => {

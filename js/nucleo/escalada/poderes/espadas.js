@@ -5,23 +5,24 @@
    Cada poder: { id, momentos } (os momentos estão em registro.js). Dados e textos no
    catálogo (../catalogo.js, ../textos.js). Onde mexer: o que um poder de Espadas faz. */
 import { aplicarEstado, tamanhoMao } from '../estados.js';
-import { efeito, nivel, podeUsar, usar, vizinho, queimarDaMao, perguntaDeUso } from '../jogador.js';
+import { efeito, nivel, podeUsar, usar, vizinho, queimarDaMao, perguntaDeUso, valorBaixo } from '../jogador.js';
 import { BOTOES } from '../textos.js';
 
 const NOVE_ARDENTE = {
   id: 'nove_ardente',
   momentos: {
-    // O 9 queima o monte e você joga de novo (I: 1x, II: 2x por partida, III: sempre).
+    // O 9 queima o monte e você joga de novo (I: 1x, II: 2x por partida, III: sempre, e o 8 também).
     // Com limite, a pessoa pode guardar o uso (action.guardar; regra "sempre há escolha")
     queimaAoJogar(state, player, sample, count, E, ctx) {
-      if (!state.escalada || sample.isJoker || sample.val !== 9 || !podeUsar(player, 'nove_ardente')) return null;
+      const oitoArde = nivel(player, 'nove_ardente') === 3; // III: o 8 também arde (2ª rodada de ideias, 2026-12-09)
+      if (!state.escalada || sample.isJoker || (sample.val !== 9 && !(oitoArde && sample.val === 8)) || !podeUsar(player, 'nove_ardente')) return null;
       if (ctx && ctx.guardar && ctx.guardar.includes('nove_ardente')) return null;
       if (nivel(player, 'nove_ardente') < 3) usar(player, 'nove_ardente');
       efeito(E, player, 'nove_ardente');
       return { queima: true, deNovo: true };
     },
     // IA: um 9 que queima vale quase um 10
-    queimaComoDez: (p, card) => card.val === 9 && podeUsar(p, 'nove_ardente'),
+    queimaComoDez: (p, card) => (card.val === 9 || (card.val === 8 && nivel(p, 'nove_ardente') === 3)) && podeUsar(p, 'nove_ardente'),
     // Tela: jogar um 9 com o Nove Ardente ainda limitado pergunta se usa ou guarda
     perguntasNaJogada(state, player, cartas) {
       if (!state.escalada || !cartas.length || cartas[0].isJoker || cartas[0].val !== 9) return [];
@@ -114,6 +115,12 @@ const CINZAS = {
         const lim = LIMITE_CINZAS[n];
         const fora = queimarDaMao(state, p, 1, c => n === 3 || (!c.isJoker && c.val <= lim));
         if (fora.length) efeito(E, p, 'cinzas', { cards: fora, queima: 'mao' });
+        // III: sem baralho, queima também a aberta mais baixa da sua mesa (2ª rodada de ideias, 2026-12-09)
+        if (n === 3 && !state.deck.length && p.open.length) {
+          let k = 0; p.open.forEach((c, i) => { if (valorBaixo(c) < valorBaixo(p.open[k])) k = i; });
+          const aberta = p.open.splice(k, 1)[0]; state.burnedCount = (state.burnedCount || 0) + 1;
+          efeito(E, p, 'cinzas', { cards: [aberta], queima: 'mesa' });
+        }
       });
     }
   }

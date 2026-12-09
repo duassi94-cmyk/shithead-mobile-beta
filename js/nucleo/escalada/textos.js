@@ -12,7 +12,7 @@ import { POR_ID } from './catalogo.js';
 const AJUDA = {
   nove_ardente: {
     explica: 'Transforma o 9 numa carta que limpa a mesa: o monte é queimado e você joga de novo.',
-    niveis: ['1 vez por partida, jogar um 9 queima o monte e você joga de novo.', '2 vezes por partida, jogar um 9 queima o monte e você joga de novo.', 'Todo 9 que você joga queima o monte e você joga de novo.']
+    niveis: ['1 vez por partida, jogar um 9 queima o monte e você joga de novo.', '2 vezes por partida, jogar um 9 queima o monte e você joga de novo.', 'Todo 9 e todo 8 que você joga queimam o monte, e você joga de novo.']
   },
   trinca_fatal: {
     explica: 'Jogar várias cartas iguais de uma vez vira uma queima: o monte some e você joga de novo.',
@@ -32,7 +32,7 @@ const AJUDA = {
   },
   rede_de_seguranca: {
     explica: 'Protege a jogada às cegas: se a carta fechada que você virou não servir, ela volta para a mesa (agora você sabe qual é) e você escolhe outra.',
-    niveis: ['1 vez por partida, a carta fechada que não serve volta e você escolhe outra.', '2 vezes por partida, a carta fechada que não serve volta e você escolhe outra.', '2 vezes por partida, a carta fechada que não serve volta e você escolhe outra; e você já começa vendo 1 das suas fechadas.']
+    niveis: ['1 vez por partida, a carta fechada que não serve volta e você escolhe outra.', '2 vezes por partida, a carta fechada que não serve volta e você escolhe outra.', '2 vezes por partida, a carta fechada que não serve volta e você escolhe outra; você já começa vendo 1 das suas fechadas; e a última fechada, se não servir, vai para a mão sem você recolher o monte.']
   },
   bolso_fundo: {
     explica: 'Mais cartas na mão: mais opções de jogada e mais chance de ter a carta certa na hora.',
@@ -77,7 +77,7 @@ const AJUDA = {
   },
   cinzas: {
     explica: 'Toda queima do monte, de qualquer jogador, leva junto uma carta baixa da sua mão.',
-    niveis: ['Quando o monte é queimado, por qualquer um, você queima 1 carta sua de valor até 5.', 'Quando o monte é queimado, por qualquer um, você queima 1 carta sua de valor até 8.', 'Quando o monte é queimado, por qualquer um, você queima a sua carta mais baixa (de qualquer valor).']
+    niveis: ['Quando o monte é queimado, por qualquer um, você queima 1 carta sua de valor até 5.', 'Quando o monte é queimado, por qualquer um, você queima 1 carta sua de valor até 8.', 'Quando o monte é queimado, por qualquer um, você queima a sua carta mais baixa (de qualquer valor); e, quando o baralho acabou, também a aberta mais baixa da sua mesa.']
   },
   troco: {
     explica: 'Recolher o monte também pesa para quem jogou a carta de cima: ele recebe as cartas mais baixas que você já tinha na mão (nunca as que você acabou de recolher). Os usos são por partida, e ao recolher você escolhe usar ou guardar.',
@@ -88,8 +88,8 @@ const AJUDA = {
     niveis: ['Vencer um boss de primeira (sem perder vida nele) recupera 1 vida a mais.', 'Vencer um boss de primeira recupera 1 vida a mais, e escapar em 1º tem 25% de chance de recuperar 1 vida.', 'Como no nível II, e você ganha +1 vida máxima.']
   },
   troca_ousada: {
-    explica: 'Na preparação, uma carta da mão vai para as fechadas (você sabe qual é) e uma fechada vem para a mão. Toque numa carta da mão e depois numa fechada.',
-    niveis: ['Na preparação, troca 1 carta fechada com uma da mão.', 'Na preparação, troca até 2 cartas fechadas com cartas da mão.', 'Na preparação, troca até 3 cartas fechadas com cartas da mão.']
+    explica: 'Na preparação, você pega uma carta aberta de um adversário para uma das suas fechadas (agora você sabe qual é), e a sua fechada vai, aberta, para o lugar dela.',
+    niveis: ['Na preparação, troca 1 fechada sua por uma aberta de um adversário.', 'Na preparação, troca até 2 fechadas suas por abertas de adversários.', 'Na preparação, troca até 3 fechadas suas por abertas de adversários.']
   },
   avalanche: {
     explica: 'Jogar cartas iguais juntas manda um presente: a sua carta mais baixa da mão vai para o próximo jogador. Os usos são por partida, e na jogada você escolhe usar ou guardar.',
@@ -101,7 +101,7 @@ const AJUDA = {
   },
   interrogatorio: {
     explica: 'A partida começa com adversários Marcados por você, e adversários Gelados, Desfalcados ou Marcados mostram cartas da mão para você.',
-    niveis: ['O próximo adversário começa Marcado. Adversários Gelados, Desfalcados ou Marcados mostram 1 carta da mão para você.', 'Os dois vizinhos começam Marcados. Adversários Gelados, Desfalcados ou Marcados mostram 2 cartas da mão para você.', 'Os dois vizinhos começam Marcados. Adversários Gelados, Desfalcados ou Marcados mostram a mão inteira para você.']
+    niveis: ['O próximo adversário começa Marcado. Adversários Gelados, Desfalcados ou Marcados mostram 1 carta da mão para você.', 'Os dois vizinhos começam Marcados. Adversários Gelados, Desfalcados ou Marcados mostram 2 cartas da mão para você.', 'Os dois vizinhos começam Marcados. Adversários Gelados, Desfalcados ou Marcados mostram a mão inteira para você. Quem você Marcou e recolheu o monte fica Marcado de novo.']
   },
   // Lendários (sem nível): o efeito vem do catálogo; aqui, para que serve e como usar
   atalho: { explica: 'Mão pequena vira saída rápida: com 1 carta ou menos, você só compra quando quiser e, de mão vazia, joga as abertas da mesa.' },
@@ -133,12 +133,12 @@ const AJUDA = {
    '23' (II → III) e '13' (I → III, quando a oferta vem rara). Pedido do Eduardo: deixar claro
    o que está sendo adicionado. */
 const MUDA = {
-  nove_ardente: { 12: '+1 uso: 2 vezes por partida', 23: 'Sem limite: todo 9 queima', 13: 'Sem limite: todo 9 queima' },
+  nove_ardente: { 12: '+1 uso: 2 vezes por partida', 23: 'Sem limite: todo 9 queima, e o 8 também', 13: 'Sem limite: todo 9 queima, e o 8 também' },
   trinca_fatal: { 12: 'Basta 3 iguais de uma vez (antes, 4)', 23: 'E o próximo jogador fica Marcado', 13: 'Basta 3 iguais (antes, 4), e o próximo fica Marcado' },
   ponta_de_faca: { 12: 'Marca também o jogador anterior', 23: 'Marca todos os adversários, e você queima 2 cartas (antes, 1)', 13: 'Marca todos os adversários, e você queima 2 cartas' },
   coracao_quente: { 12: '+1 escudo: começa com 2', 23: '+1 escudo (começa com 3), e gastar um tira os seus estados', 13: '+2 escudos (começa com 3), e gastar um tira os seus estados' },
   seguro_de_monte: { 12: '+1 uso: 2 vezes por partida', 23: '+1 uso: 3 vezes por partida', 13: '+2 usos: 3 vezes por partida' },
-  rede_de_seguranca: { 12: '+1 uso: 2 vezes por partida', 23: 'E você já começa vendo 1 das suas fechadas', 13: '+1 uso (2 por partida), e começa vendo 1 fechada' },
+  rede_de_seguranca: { 12: '+1 uso: 2 vezes por partida', 23: 'Começa vendo 1 fechada, e a última fechada que não serve vai para a mão', 13: '+1 uso (2 por partida), começa vendo 1 fechada, e a última que não serve vai para a mão' },
   revide: { 12: '+1 uso: 2 vezes por partida', 23: '+1 uso: 3 vezes por partida', 13: '+2 usos: 3 vezes por partida' },
   bolso_fundo: { 12: 'Vale a partida toda: mão de 4 enquanto houver baralho', 23: 'Mão de 5 enquanto houver baralho', 13: 'Vale a partida toda: mão de 5 enquanto houver baralho' },
   dois_na_manga: { 12: '+ um 10 extra', 23: '+ outro 2 extra', 13: '+ outro 2 e um 10 extras' },
@@ -149,13 +149,13 @@ const MUDA = {
   rasteira: { 12: 'E fica Marcado se o monte tinha 6 cartas ou mais', 23: 'Fica Marcado sempre', 13: 'E fica Marcado sempre' },
   xeque: { 12: 'Vale com monte de 3 ou mais (antes, só com 6 ou mais)', 23: 'Vale com qualquer monte, e queima 2 cartas se o monte tinha 8 ou mais', 13: 'Vale com qualquer monte, e queima 2 se tinha 8 ou mais' },
   mao_enxuta: { 12: '+1 uso: 2 vezes por partida', 23: '+1 uso: 3 vezes por partida', 13: '+2 usos: 3 vezes por partida' },
-  cinzas: { 12: 'Queima carta de valor até 8 (antes, 5)', 23: 'Queima a mais baixa, de qualquer valor', 13: 'Queima a mais baixa, de qualquer valor' },
+  cinzas: { 12: 'Queima carta de valor até 8 (antes, 5)', 23: 'Queima a mais baixa, de qualquer valor, e sem baralho também 1 aberta', 13: 'Queima a mais baixa, de qualquer valor, e sem baralho também 1 aberta' },
   troco: { 12: '+1 uso: 2 vezes por partida', 23: '+1 uso (3 por partida), e entrega 2 cartas', 13: '+2 usos (3 por partida), e entrega 2 cartas' },
   folego_longo: { 12: 'E escapar em 1º tem 25% de chance de recuperar 1 vida', 23: 'E +1 vida máxima', 13: '25% de recuperar 1 vida ao escapar em 1º, e +1 vida máxima' },
   troca_ousada: { 12: '+1 troca: 2 na preparação', 23: '+1 troca: 3 na preparação', 13: '+2 trocas: 3 na preparação' },
   avalanche: { 12: '+1 uso: 3 vezes por partida', 23: '+1 uso: 4 vezes por partida', 13: '+2 usos: 4 vezes por partida' },
   mao_do_ladrao: { 12: '+1 uso: 2 vezes por partida', 23: '+1 uso (3 por partida), e pode trocar às cegas com a mão do adversário', 13: '+2 usos (3 por partida), e pode trocar às cegas' },
-  interrogatorio: { 12: 'Os dois vizinhos começam Marcados, e mostram 2 cartas (antes, 1)', 23: 'Mostram a mão inteira', 13: 'Mostram a mão inteira' }
+  interrogatorio: { 12: 'Os dois vizinhos começam Marcados, e mostram 2 cartas (antes, 1)', 23: 'Mostram a mão inteira, e a sua marca volta depois de disparar', 13: 'Mostram a mão inteira, e a sua marca volta depois de disparar' }
 };
 const textoMuda = (id, de, para) => (MUDA[id] && MUDA[id][`${de}${para}`]) || '';
 
@@ -238,8 +238,8 @@ const BOTOES = {
   ladraoCego: (dono) => `Às cegas: uma carta da mão de ${dono.name}`,
   ladraoDar: 'Dar qual carta da sua mão?',
   trocaOusada: (resta) => `Troca Ousada (${resta} ${resta === 1 ? 'troca' : 'trocas'})`,
-  trocaOusadaMao: 'Qual carta da mão vai para as fechadas?',
-  trocaOusadaFechada: 'Trocar com qual fechada?',
+  trocaOusadaPegar: 'Troca Ousada: pegar qual aberta?',
+  trocaOusadaFechada: 'No lugar de qual fechada sua?',
   fechadaN: (c, i) => (c.espiada ? `${nomeCarta(c)} (fechada ${i + 1}, você já conhece)` : `Fechada ${i + 1}`),
   cartaDaMao: (c) => nomeCarta(c),
   // Menu ⋯

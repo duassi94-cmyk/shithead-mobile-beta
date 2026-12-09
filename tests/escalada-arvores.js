@@ -128,27 +128,28 @@ window.EscaladaArvores = (() => {
       ok(rodada() === 1, 'Troco II: o 2º uso (guardar não gastou)');
       ok(rodada() === 0 && !Mods.perguntasNoRecolher(S, eu).length, 'Troco II: acabaram os 2 usos (e não pergunta mais)');
     }
-    // ♦ Troca Ousada: na preparação, uma da mão vai para as fechadas (conhecida)
+    // ♦ Troca Ousada: na preparação, uma aberta de um adversário vai para a sua fechada (conhecida)
     {
       const S = mesa(comMods({ troca_ousada: 1 }));
       S.phase = 'SWAP';
       const eu = P(S, 'eu'); eu.readySwap = false;
-      const h = eu.hand[0], f = eu.closed[1];
-      const r = Core.apply(S, 'eu', { type: 'SWAP_CLOSED', handId: h.id, closedId: f.id });
-      ok(r.ok && eu.closed[1] === h && h.espiada && eu.hand[0] === f, 'Troca Ousada: a carta da mão vai para as fechadas, espiada');
-      const r2 = Core.apply(S, 'eu', { type: 'SWAP_CLOSED', handId: eu.hand[1].id, closedId: eu.closed[0].id });
+      const b1 = P(S, 'b1'), o = b1.open[2], f = eu.closed[1];
+      const r = Core.apply(S, 'eu', { type: 'SWAP_CLOSED', alvoId: 'b1', openId: o.id, closedId: f.id });
+      ok(r.ok && eu.closed[1] === o && o.espiada && b1.open[2] === f && eu.closed.length === 3 && b1.open.length === 3, 'Troca Ousada: a aberta do bot vai para a sua fechada, espiada, e a fechada vai para a mesa dele');
+      const r2 = Core.apply(S, 'eu', { type: 'SWAP_CLOSED', alvoId: 'b1', openId: b1.open[0].id, closedId: eu.closed[0].id });
       ok(!r2.ok, 'Troca Ousada I: só 1 troca');
       const S2 = mesa(comMods({ troca_ousada: 3 }));
       S2.phase = 'SWAP'; P(S2, 'eu').readySwap = true;
-      ok(!Core.apply(S2, 'eu', { type: 'SWAP_CLOSED', handId: P(S2, 'eu').hand[0].id, closedId: P(S2, 'eu').closed[0].id }).ok, 'Troca Ousada: depois de "Pronto", não vale');
+      ok(!Core.apply(S2, 'eu', { type: 'SWAP_CLOSED', alvoId: 'b1', openId: P(S2, 'b1').open[0].id, closedId: P(S2, 'eu').closed[0].id }).ok, 'Troca Ousada: depois de "Pronto", não vale');
       const S3 = mesa(comMods({ troca_ousada: 1 }));
-      ok(!Core.apply(S3, 'eu', { type: 'SWAP_CLOSED', handId: P(S3, 'eu').hand[0].id, closedId: P(S3, 'eu').closed[0].id }).ok, 'Troca Ousada: na fase de jogo, não vale');
-      // IA: guarda nas fechadas um especial que ficou na mão
+      ok(!Core.apply(S3, 'eu', { type: 'SWAP_CLOSED', alvoId: 'b1', openId: P(S3, 'b1').open[0].id, closedId: P(S3, 'eu').closed[0].id }).ok, 'Troca Ousada: na fase de jogo, não vale');
+      // IA: pega o 2 aberto de um adversário para uma fechada
       const S4 = mesa({ jogadores: { b1: { mods: { troca_ousada: 1 } } }, personas: { b1: 'easy' } });
       S4.phase = 'SWAP';
-      const b1 = P(S4, 'b1'); b1.hand = cartas(15, 4, 5); b1.closed.forEach(c => { c.espiada = false; });
-      AIEngine.performInitialSwap(S4, S4.players.indexOf(b1));
-      ok(b1.closed.some(c => c.val === 15 && c.espiada) && !b1.hand.some(c => c.val === 15), 'Troca Ousada (IA): o 2 vai para as fechadas');
+      const bot = P(S4, 'b1'); bot.closed.forEach(c => { c.espiada = false; });
+      P(S4, 'eu').open = cartas(15, 4, 5); P(S4, 'b2').open = cartas(3, 4, 6);
+      AIEngine.performInitialSwap(S4, S4.players.indexOf(bot));
+      ok(bot.closed.some(c => c.val === 15 && c.espiada) && !P(S4, 'eu').open.some(c => c.val === 15), 'Troca Ousada (IA): pega o 2 aberto do adversário para uma fechada');
     }
     // ♦ Avalanche (Presente): 2 iguais ou mais entregam a sua menor carta ao próximo; 2x, 3x, 4x por partida
     // (redesenho B4, 3ª rodada, 2026-12-08; usar ou guardar na jogada)

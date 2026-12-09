@@ -131,6 +131,8 @@ function aoRecolher(state, player, E = null) {
   removerEstado(player, 'marcado', E, 'disparou');
   const quem = state.players.find(p => p.id === porId);
   if (!quem || quem.escaped || quem === player) return;
+  // Interrogatório III: quem você Marcou e recolheu fica Marcado de novo (2ª rodada de ideias, 2026-12-09)
+  if (nivel(quem, 'interrogatorio') === 3) aplicarEstado(state, player, 'marcado', { por: quem.id }, E);
   const vezes = nivel(quem, 'ponta_de_faca') === 3 ? 2 : 1; // Ponta de Faca III: queima 2 (proposta 2, 2026-12-08)
   for (let i = 0; i < vezes; i++) {
     const carta = tirarMenorCarta(state, quem);

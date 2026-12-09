@@ -87,49 +87,54 @@ const OLHO_MAGICO = {
 };
 
 /* ---- Andar 2 (Modo II em diante) ---- */
-// Carta especial (a IA da Troca Ousada guarda primeiro nas fechadas): 2, 10 e Coringa
+// Carta especial (a IA da Troca Ousada pega primeiro): 2, 10 e Coringa
 const especial = (c, r) => (c.isJoker && r.pjoker) || (c.val === 15 && r.p2) || (c.val === 10 && r.p10);
 // A troca em si: a carta da mão vai para as fechadas (você sabe qual é: fica espiada) e a fechada vem para a mão
-function trocarFechada(p, h, f, E) {
-  const daMao = p.hand[h];
-  p.hand[h] = p.closed[f];
-  p.closed[f] = daMao;
-  daMao.espiada = true;
+/* Roubo: a aberta do adversário vai para a sua fechada f (você sabe qual é), e a sua fechada,
+   que ninguém conhecia, fica no lugar dela, aberta. Antes trocava uma fechada com a sua mão e
+   media ~0 (2ª rodada de ideias, 2026-12-09: agora +4,2 / +11,3 / +14,0). */
+function trocarFechada(p, alvo, j, f, E) {
+  const deles = alvo.open[j];
+  alvo.open[j] = p.closed[f];
+  p.closed[f] = deles;
+  deles.espiada = true;
   usar(p, 'troca_ousada');
   efeito(E, p, 'troca_ousada');
 }
 const TROCA_OUSADA = {
   id: 'troca_ousada',
   momentos: {
-    // Ação SWAP_CLOSED { handId, closedId } na preparação, antes de "Pronto". I: 1 troca, II: 2, III: 3
+    // Ação SWAP_CLOSED { alvoId, openId, closedId } na preparação, antes de "Pronto". I: 1 troca, II: 2, III: 3
     acao(state, p, action, E) {
       if (action.type !== 'SWAP_CLOSED') return null;
-      const h = p.hand.findIndex(c => c.id === action.handId);
+      const alvo = state.players.find(o => o.id === action.alvoId && o !== p);
+      const j = alvo ? alvo.open.findIndex(c => c.id === action.openId) : -1;
       const f = p.closed.findIndex(c => c.id === action.closedId);
-      if (state.phase !== 'SWAP' || p.readySwap || h === -1 || f === -1 || !podeUsar(p, 'troca_ousada')) return { ok: false, events: E };
-      trocarFechada(p, h, f, E);
+      if (state.phase !== 'SWAP' || p.readySwap || j === -1 || f === -1 || !podeUsar(p, 'troca_ousada')) return { ok: false, events: E };
+      trocarFechada(p, alvo, j, f, E);
       E.push({ type: 'swapped', playerId: p.id, ok: true });
       E.push({ type: 'changed' });
       return { ok: true, events: E };
     },
-    // Tela: na preparação, o botão com os 2 passos (qual carta da mão, qual fechada)
+    // Tela: na preparação, o botão com os 2 passos (qual aberta de um adversário, qual fechada sua)
     botoesNaVez(state, p) {
-      if (state.phase !== 'SWAP' || p.readySwap || !podeUsar(p, 'troca_ousada') || !p.hand.length || !p.closed.length) return [];
+      const abertas = [];
+      state.players.forEach(o => { if (o !== p) o.open.forEach(c => abertas.push({ txt: BOTOES.ladraoDaMesa(c, o), campos: { alvoId: o.id, openId: c.id } })); });
+      if (state.phase !== 'SWAP' || p.readySwap || !podeUsar(p, 'troca_ousada') || !abertas.length || !p.closed.length) return [];
       const resta = nivel(p, 'troca_ousada') - usos(p, 'troca_ousada');
       return [{ id: 'troca_ousada', txt: BOTOES.trocaOusada(resta), acao: { type: 'SWAP_CLOSED' }, passos: [
-        { titulo: BOTOES.trocaOusadaMao, opcoes: p.hand.slice().sort((a, b) => a.val - b.val).map(c => ({ txt: BOTOES.cartaDaMao(c), campos: { handId: c.id } })) },
+        { titulo: BOTOES.trocaOusadaPegar, opcoes: abertas },
         { titulo: BOTOES.trocaOusadaFechada, opcoes: p.closed.map((c, i) => ({ txt: BOTOES.fechadaN(c, i), campos: { closedId: c.id } })) }] }];
     },
-    /* IA (o bot já nasce pronto): guarda nas fechadas a melhor carta da mão (2, 10, Coringa,
-       ou Dama para cima). Antes só guardava os especiais, que a troca do bot já pôs nas abertas, e
-       a Troca Ousada media 0; assim mede +0 a +0,5 (pesquisa de balanceamento, 2026-12-08). */
+    // IA (o bot já nasce pronto): pega a melhor aberta dos adversários (2, 10 e Coringa primeiro, ou Dama para cima)
     iaPreparacao(state, bot) {
       const forca = (c) => (especial(c, state.rules) ? 100 : c.isJoker ? 0 : c.val);
       while (podeUsar(bot, 'troca_ousada')) {
-        const h = bot.hand.reduce((m, c, i) => (m === -1 || forca(c) > forca(bot.hand[m]) ? i : m), -1);
+        let alvo = null, j = -1;
+        state.players.forEach(o => { if (o !== bot) o.open.forEach((c, i) => { if (!alvo || forca(c) > forca(alvo.open[j])) { alvo = o; j = i; } }); });
         const f = bot.closed.findIndex(x => !x.espiada);
-        if (h === -1 || f === -1 || forca(bot.hand[h]) < 12) break;
-        trocarFechada(bot, h, f, null);
+        if (!alvo || f === -1 || forca(alvo.open[j]) < 12) break;
+        trocarFechada(bot, alvo, j, f, null);
       }
     }
   }

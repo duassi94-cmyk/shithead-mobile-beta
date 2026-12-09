@@ -35,6 +35,11 @@ const REDE_DE_SEGURANCA = {
     /* A fechada virada não serviu: ela volta (agora conhecida) e a pessoa escolhe outra.
        Só para carta que ela ainda não conhecia e quando há outra fechada para escolher. */
     fechadaInvalida(state, E, player, chosen, cIdx, M, action = {}) {
+      // III: a última fechada que não serve vai para a mão, e a vez passa sem recolher (2ª rodada de ideias, 2026-12-09)
+      if (state.escalada && nivel(player, 'rede_de_seguranca') === 3 && player.closed.length === 0) {
+        chosen.public = true; player.hand.push(chosen); efeito(E, player, 'rede_de_seguranca', { card: chosen });
+        M.advance(state, E, false, { kind: 'PASS', actorId: player.id }); return true;
+      }
       if (!(state.escalada && !chosen.espiada && player.closed.length > 0 && podeUsar(player, 'rede_de_seguranca'))) return false;
       if (action.semRede) return false; // a pessoa escolheu não usar (recolhe)
       player.closed.splice(cIdx, 0, chosen);

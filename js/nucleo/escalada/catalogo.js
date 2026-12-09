@@ -93,16 +93,16 @@ const REQUISITOS = {
 };
 const MELHORIAS = [
   // ♠ Espadas: queimar e correr
-  m('nove_ardente', '♠', 1, 'Nove Ardente', ['Seu 9 queima o monte e você joga de novo, 1x por partida', '2x por partida', 'Sempre'], 'A2'),
+  m('nove_ardente', '♠', 1, 'Nove Ardente', ['Seu 9 queima o monte e você joga de novo, 1x por partida', '2x por partida', 'Sempre, e o 8 também'], 'A2'),
   m('trinca_fatal', '♠', 1, 'Trinca Fatal', ['4 iguais de uma vez queimam e você joga de novo', '3 iguais de uma vez queimam e você joga de novo', '3 iguais queimam, você joga de novo e o próximo jogador fica 🎯 Marcado'], 'A2'),
   m('ponta_de_faca', '♠', 1, 'Ponta de Faca', ['Quando você queima o monte, o próximo jogador fica 🎯 Marcado', 'Marca o próximo e o anterior', 'Marca todos os bots, e você queima 2 cartas'], 'A2'),
   m('mao_enxuta', '♠', 2, 'Mão Enxuta', ['1x por partida: com 6 cartas ou mais na mão, jogar 2 iguais ou mais passa o monte para a mão do próximo jogador', '2x', '3x'], 'B1'),
-  m('cinzas', '♠', 2, 'Cinzas', ['Quando o monte é queimado, **por qualquer um**, você queima 1 carta sua de valor até 5', 'Até 8', 'Qualquer valor'], 'B1'),
+  m('cinzas', '♠', 2, 'Cinzas', ['Quando o monte é queimado, **por qualquer um**, você queima 1 carta sua de valor até 5', 'Até 8', 'Qualquer valor, e sem baralho também 1 aberta'], 'B1'),
   m('atalho', '♠', 3, 'Atalho', ['Com **1 carta ou menos na mão** e ainda havendo baralho, você só compra quando quiser (botão Comprar) e, de mão vazia, pode jogar suas cartas abertas da mesa. *Precisa de Mão Enxuta + Nove Ardente ou Trinca Fatal.*'], 'B1'),
   // ♥ Copas: aguentar o tranco
   m('coracao_quente', '♥', 1, 'Coração Quente', ['Começa a partida com 1 🛡️', '2 🛡️', '3 🛡️, e gastar um Escudo também tira seus estados'], 'A2'),
   m('seguro_de_monte', '♥', 1, 'Seguro de Monte', ['1x por partida: ao recolher, leva só a metade de cima; a de baixo vai para quem jogou a carta de cima', '2x', '3x'], 'A2'),
-  m('rede_de_seguranca', '♥', 1, 'Rede de Segurança', ['1x por partida: se a carta fechada não servir, ela volta e você escolhe outra', '2x', '2x, e você espia 1 fechada no começo'], 'A2'),
+  m('rede_de_seguranca', '♥', 1, 'Rede de Segurança', ['1x por partida: se a carta fechada não servir, ela volta e você escolhe outra', '2x', '2x, espia 1 fechada no começo, e a última fechada que não serve vai para a mão'], 'A2'),
   m('revide', '♥', 1, 'Revide', ['1x por partida: depois de recolher o monte, você joga em seguida', '2x por partida', '3x por partida'], 'C1'),
   m('troco', '♥', 2, 'Troco', ['1x por partida: quando você recolhe o monte, quem jogou a carta de cima recebe 1 carta da sua mão, à sua escolha', '2x por partida', '3x por partida, 2 cartas'], 'B1'),
   m('folego_longo', '♥', 2, 'Fôlego Longo', ['Vencer um boss de primeira recupera +1 vida extra', 'E escapar em 1º tem 25% de chance de recuperar 1 vida', 'E +1 vida máxima'], 'B1'),
@@ -112,7 +112,7 @@ const MELHORIAS = [
   m('dois_na_manga', '♦', 1, 'Dois na Manga', ['Começa com um 2 extra na mão', 'Um 2 e um 10 extras', 'Dois 2 e um 10 extras'], 'A2', { p2: true }, 0.3), // peso 0,3: vale +10 a +18 pontos, então fica mais rara (A5)
   m('eco', '♦', 1, 'Eco', ['Jogar o mesmo valor da carta do topo deixa você jogar de novo', 'E a jogada extra é livre (qualquer carta, como depois do 2)', 'Livre, e o próximo jogador fica 🎯 Marcado'], 'C1'),
   m('olho_magico', '♦', 1, 'Olho Mágico', ['Na preparação, espia 1 carta fechada', 'Espia 2', 'Espia as 3, e uma fechada espiada que não serve vai para a mão'], 'A2'),
-  m('troca_ousada', '♦', 2, 'Troca Ousada', ['Na preparação, troca 1 carta fechada com uma da mão', '2 trocas', '3 trocas'], 'B1'),
+  m('troca_ousada', '♦', 2, 'Troca Ousada', ['Na preparação, troca 1 fechada sua por uma aberta de um bot', '2 trocas', '3 trocas'], 'B1'),
   m('avalanche', '♦', 2, 'Avalanche', ['2x por partida: jogar 2 iguais ou mais entrega a sua menor carta ao próximo jogador', '3x', '4x'], 'B1'),
   m('fortuna', '♦', 3, 'Fortuna', ['Com **5 cartas ou mais na mão** no início da sua vez, você pode fazer **duas jogadas seguidas**: a segunda de outro valor, igual ou maior que a primeira. *Precisa de Bolso Fundo nível II ou mais + Avalanche.*'], 'B1'),
   // ♣ Paus: atrapalhar a mesa
@@ -121,7 +121,7 @@ const MELHORIAS = [
   m('rasteira', '♣', 1, 'Rasteira', ['Se o próximo jogador recolhe o monte logo depois da sua jogada, perde a próxima vez', 'E fica 🎯 Marcado se o monte tinha 6 cartas ou mais', 'E fica 🎯 Marcado sempre'], 'A2'),
   m('xeque', '♣', 1, 'Xeque', ['Se o próximo jogador recolhe um monte de 6 cartas ou mais logo depois da sua jogada, você queima sua menor carta', 'Monte de 3 cartas ou mais', 'Qualquer monte, e queima 2 se o monte tinha 8 cartas ou mais'], 'C1'),
   m('mao_do_ladrao', '♣', 2, 'Mão do Ladrão', ['1x por partida: troca uma carta da sua mão por uma carta aberta de um bot', '2x', '3x, ou troca às cegas com uma carta da mão do bot'], 'B1'),
-  m('interrogatorio', '♣', 2, 'Interrogatório', ['O próximo bot começa 🎯 Marcado; bots ❄️, ✂️ ou 🎯 mostram 1 carta da mão para você', 'Os dois vizinhos começam Marcados, e mostram 2 cartas', 'A mão inteira'], 'B1'),
+  m('interrogatorio', '♣', 2, 'Interrogatório', ['O próximo bot começa 🎯 Marcado; bots ❄️, ✂️ ou 🎯 mostram 1 carta da mão para você', 'Os dois vizinhos começam Marcados, e mostram 2 cartas', 'A mão inteira, e quem você Marcou fica Marcado de novo ao recolher'], 'B1'),
   m('inverno', '♣', 3, 'Inverno', ['Todos os bots começam a partida ❄️ Gelados, e o 7 **de qualquer um** obedece ao seu Sete Afiado. *Precisa de Sete Afiado + Gelo Fino.*'], 'B1')
 ];
 
