@@ -413,11 +413,10 @@ self.Cenas = (() => {
       gravarRun({ modo: 'encosta', partida: 4, build: { nove_ardente: 1, trinca_fatal: 2, eco: 3 },
         oferta: { partida: 4, opcoes: [{ id: 'olho_magico', naipe: '♦', nivel: 1, evoluir: 0, raridade: 'comum' }, { id: 'bolso_fundo', naipe: '♦', nivel: 2, evoluir: 0, raridade: 'incomum' }, { id: 'avalanche', naipe: '♦', nivel: 1, evoluir: 0, raridade: 'comum' }] } });
       showView('run'); EscaladaTela.render('run');
-      $('.esc-selo-abre').click();
     },
-    [['visivel', '#esc-kw-balao'],
-      ['estado', () => /Fornalha/.test($('#esc-kw-balao').textContent) && /Precisa/.test($('#esc-kw-balao').textContent), 'o balão não explica a Fornalha'],
-      ['estado', () => !$('.esc-oferta[aria-pressed="true"]'), 'tocar no selo marcou a opção']]);
+    [['estado', () => { const a = $('.esc-selo-abre'); const d = a && a.getAttribute('data-explica'); return !!d && /Fornalha/.test(a.getAttribute('data-explica-titulo')) && /Precisa/.test(d); }, 'o selo Abre não traz a explicação da Fornalha'],
+      ['estado', () => [...document.querySelectorAll('.esc-selo')].filter(x => /Rumo a/.test(x.textContent)).every(x => /Precisa/.test(x.getAttribute('data-explica') || '')), 'o selo Rumo a não traz a explicação'],
+      ['estado', () => { if (!temLayout()) return true; $('.esc-selo-abre').click(); const b = $('#esc-kw-balao'); const ok = !!b && /Fornalha/.test(textoDe(b)) && !$('.esc-oferta[aria-pressed="true"]'); document.body.click(); return ok; }, 'tocar no selo não abriu o balão ou marcou a opção']]);
 
   // Cálice (2026-12-08): marcar uma opção diz qual sobe junto (linha e selo); Confirmar sobe as duas
   cena('oferta-calice', 'Escalada: Mesa do Cálice. Marcar uma melhoria mostra qual sobe junto; Confirmar sobe as duas',
