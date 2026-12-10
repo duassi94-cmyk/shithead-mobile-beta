@@ -41,6 +41,16 @@ const SoundEngine = (() => {
   let limitador = null;  // segura os picos antes do alto-falante
   let vozes = 0;         // sons ligados ao mestre agora (diagnóstico)
   let correcoes = 0;     // vezes que o volume geral precisou ser reposto (diagnóstico)
+  // Sons perdidos (diagnóstico): pedidos com o áudio parado e arquivos que não tocaram. Uma
+  // gravação de tela no S23 (2026-12-09) mostrou jogadas sem som nenhum; o log diz por quê.
+  const perdas = { pedidos: 0, audioParado: 0, arquivoFalhou: 0, ultimoErro: '' };
+  let anotouPerdaEm = 0;
+  function perdeu(tipo, erro) {
+    perdas[tipo]++;
+    if (erro) perdas.ultimoErro = String(erro).slice(0, 80);
+    const t = Date.now();
+    if (t - anotouPerdaEm > 5000) { anotouPerdaEm = t; anotar('audio_som_perdido'); } // no máximo 1 a cada 5 s
+  }
   let acordado = null;   // o sinal inaudível que mantém a saída de áudio ligada
   const NIVEL_ACORDADO = 1e-5; // −100 dB: inaudível, mas não é silêncio absoluto para o aparelho
   let muted = Store.get('sh_muted') === 'true';
@@ -131,7 +141,7 @@ const SoundEngine = (() => {
   }
   // Estado do áudio agora (também para o diagnóstico em Ajustes e para os testes)
   function estado() {
-    return { modo, estado: ctx ? ctx.state : 'sem áudio', sessao: navigator.audioSession ? navigator.audioSession.type : 'sem controle',
+    return { modo, perdas: { ...perdas }, estado: ctx ? ctx.state : 'sem áudio', sessao: navigator.audioSession ? navigator.audioSession.type : 'sem controle',
       taxa: ctx ? ctx.sampleRate : null, prontos: Object.keys(prontos).length, latencia: ctx && ctx.baseLatency != null ? +(ctx.baseLatency * 1000).toFixed(1) : null, saidaMs: ctx && ctx.outputLatency != null ? +(ctx.outputLatency * 1000).toFixed(1) : null, mudo: muted, volume: mestre ? +mestre.gain.value.toFixed(3) : null, vozes, correcoes, acordado: !!acordado };
   }
   function anotar(ev) { try { NetLog.log(ev, estado()); } catch (e) {} }
@@ -207,9 +217,11 @@ const SoundEngine = (() => {
   // Com a gravação pronta, toca a gravação; antes dela (os primeiros instantes), sintetiza.
   function tocar(nome) {
     if (muted) return;
+    perdas.pedidos++;
     if (modo === 'elemento' && tocarArquivo(nome)) return;
     fixarSessao();
     if (!garantir()) return;
+    if (ctx.state !== 'running') perdeu('audioParado', ctx.state);
     if (!tocarPronto(nome)) EFEITOS[nome]();
   }
   const EFEITOS = { select, slide, playCard, power2, power7, burn10, jokerSwap, reverseOrder, pickupPile, invalidError, gameOver, gombra, alarm, heartbeat };
@@ -280,8 +292,8 @@ const SoundEngine = (() => {
     try {
       a.currentTime = 0;
       const p = a.play();
-      if (p && p.catch) p.catch(() => {});
-    } catch (e) { return false; }
+      if (p && p.catch) p.catch((e) => perdeu('arquivoFalhou', e && e.name));
+    } catch (e) { perdeu('arquivoFalhou', e && e.name); return false; }
     return true;
   }
   // Troca o modo do som (Ajustes): 'webaudio' ou 'elemento'
@@ -699,6 +711,8 @@ const SoundEngine = (() => {
     invalidError: publico(invalidError), gombra: publico(gombra), alarm: publico(alarm), heartbeat: publico(heartbeat),
     playByTag: (tag) => tocar(POR_TAG[tag] || 'playCard'),
     prontos: () => Object.keys(prontos).length,
+    // Diagnóstico: as amostras da gravação de um efeito (para comparar com uma gravação de tela)
+    amostras: (nome) => (prontos[nome] ? Array.from(prontos[nome].getChannelData(0)) : null),
     modo: () => modo, definirModo,
     isReady: () => !!ctx && ctx.state === 'running'
   };
