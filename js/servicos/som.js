@@ -185,31 +185,42 @@ const SoundEngine = (() => {
      medidores de loudness, na janela de 50 ms mais alta), medido com SoundEngine.medir()
      no navegador. Para mudar um efeito, meça de novo e copie o "ajuste". */
   const ALVO_RMS = 0.06; // a mediana dos efeitos antes do ajuste: o volume geral fica o mesmo
-  const AJUSTE = { // medido em 2026-12-01 (antes: de 0,013 no slide a 0,082 no gombra, 16 dB)
-    select: 2.74,
-    slide: 4.14,
-    playCard: 0.78,
-    power2: 0.97,
-    power7: 1.41,
-    burn10: 1.03,
-    jokerSwap: 0.88,
-    reverseOrder: 0.81,
-    pickupPile: 1.08,
-    invalidError: 1.92,
-    gameOver: 0.9,
-    gombra: 0.73,
-    alarm: 1.64,
-    heartbeat: 0.73
+  const AJUSTE = { // medido em 2026-12-09, com o corte de graves (antes: de 0,013 no slide a 0,082 no gombra, 16 dB)
+    select: 2.58,
+    slide: 4.2,
+    playCard: 0.75,
+    power2: 0.95,
+    power7: 1.25,
+    burn10: 1.02,
+    jokerSwap: 0.85,
+    reverseOrder: 0.77,
+    pickupPile: 0.91,
+    invalidError: 1.98,
+    gameOver: 0.81,
+    gombra: 0.68,
+    alarm: 1.63,
+    heartbeat: 0.74
   };
   let destino = null; // só na medição: a curva K antes da saída
-  // A saída de um som: o ajuste do efeito, ligada ao mestre; desliga sozinha depois que o som acaba
+  /* Corte de graves: o alto-falante de celular quase não reproduz abaixo de ~300 Hz, e grave
+     forte faz a proteção do amplificador baixar o ganho por alguns instantes (o "volume caindo"
+     no Galaxy S23, 2026-12-09: a batida da carta era 96% abaixo de 300 Hz e o coração, 100%
+     abaixo de 150 Hz). Tudo passa por este filtro, inclusive as gravações do modo alternativo. */
+  const CORTE_GRAVES_HZ = 180;
+  // A saída de um som: o ajuste do efeito e o corte de graves, ligada ao mestre; desliga sozinha
+  // depois que o som acaba
   function saida(nome) {
     const g = ctx.createGain();
     g.gain.value = AJUSTE[nome] != null ? AJUSTE[nome] : 1;
-    g.connect(destino || mestre);
+    const corte = ctx.createBiquadFilter();
+    corte.type = 'highpass';
+    corte.frequency.value = CORTE_GRAVES_HZ;
+    corte.Q.value = 0.707;
+    g.connect(corte);
+    corte.connect(destino || mestre);
     if (!destino) {
       vozes++;
-      setTimeout(() => { try { g.disconnect(); } catch (e) {} vozes--; }, VIDA_DA_VOZ_MS);
+      setTimeout(() => { try { g.disconnect(); corte.disconnect(); } catch (e) {} vozes--; }, VIDA_DA_VOZ_MS);
     }
     return g;
   }
@@ -407,8 +418,8 @@ const SoundEngine = (() => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(190, now + 0.04);
-    osc.frequency.exponentialRampToValueAtTime(75, now + 0.13);
+    osc.frequency.setValueAtTime(380, now + 0.04); // acima do corte de graves (era 190 → 75 Hz)
+    osc.frequency.exponentialRampToValueAtTime(160, now + 0.13);
     gain.gain.setValueAtTime(0.22, now + 0.04);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
     osc.connect(gain);
@@ -611,9 +622,9 @@ const SoundEngine = (() => {
     [0, 0.22, 0.9, 1.12].forEach((t, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(i % 2 ? 50 : 62, now + t);
-      osc.frequency.exponentialRampToValueAtTime(35, now + t + 0.18);
+      osc.type = 'triangle'; // os harmônicos (3×, 5×) é que soam no celular (era seno de 62 → 35 Hz)
+      osc.frequency.setValueAtTime(i % 2 ? 100 : 124, now + t);
+      osc.frequency.exponentialRampToValueAtTime(70, now + t + 0.18);
       gain.gain.setValueAtTime(0.0001, now + t);
       gain.gain.exponentialRampToValueAtTime(i % 2 ? 0.35 : 0.5, now + t + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + t + 0.2);
