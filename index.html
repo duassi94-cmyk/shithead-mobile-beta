@@ -526,6 +526,26 @@
             <div id="look-preview" class="look-preview" aria-hidden="true"></div>
           </div>
 
+          <!-- Som e vibração: só neste aparelho (js/servicos/vibracao.js e js/servicos/som.js) -->
+          <div class="card-box" id="box-sense">
+            <h2>Som e vibração</h2>
+            <div class="look-row" role="group" aria-labelledby="lbl-pref-vibrar">
+              <span id="lbl-pref-vibrar">Vibração</span>
+              <div class="look-options">
+                <button type="button" class="look-opt" data-pref="vibrar" data-value="on">Ligada</button>
+                <button type="button" class="look-opt" data-pref="vibrar" data-value="off">Desligada</button>
+              </div>
+            </div>
+            <p id="lbl-vibrar-aviso" class="hint-text hint-left" hidden></p>
+            <div class="look-row" role="group" aria-labelledby="lbl-pref-som">
+              <span id="lbl-pref-som">Modo do som (se o volume dos efeitos cair durante a partida, experimente o alternativo)</span>
+              <div class="look-options">
+                <button type="button" class="look-opt" data-pref="som" data-value="webaudio">Normal</button>
+                <button type="button" class="look-opt" data-pref="som" data-value="elemento">Alternativo</button>
+              </div>
+            </div>
+          </div>
+
           <div class="card-box" id="box-install">
             <h2>Instalar no celular</h2>
             <p id="lbl-install-status" class="hint-text hint-left"></p>

@@ -12,16 +12,15 @@
    - Tudo o que é criado aqui some sozinho, mesmo com a aba em segundo plano.
    ========================================================================== */
 import { SENSACOES } from '../servicos/sensacoes.js';
+import { Vibracao } from '../servicos/vibracao.js';
 
 const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 const $ = (id) => document.getElementById(id);
 
-// Vibra pelo mapa (só depois de um toque na página; o iOS ignora)
+// Vibra pelo mapa (pela porta única: a opção de Ajustes e o primeiro toque)
 function vibrar(evento) {
   const linha = SENSACOES[evento];
-  if (!linha || linha.vibra == null || !navigator.vibrate) return;
-  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
-  try { navigator.vibrate(linha.vibra); } catch (e) {}
+  if (linha) Vibracao.vibrar(linha.vibra);
 }
 
 // Reinicia uma classe de animação no elemento (remove, força o desenho, põe de novo)
@@ -81,10 +80,17 @@ function tremer(forte = false) {
 
 const Efeitos = {
   // Carta(s) pousando no monte: batida no monte e, com várias iguais, o contador "×N"
-  pousar(n, minha) {
+  pousar(n) {
     pulsar($('discard-pile-visual'), 'fx-thump', 360);
     if (n > 1) aviso('×' + n, 'mult', 900);
-    if (minha) vibrar(n > 1 ? 'jogar_varias' : 'jogar');
+  },
+  /* A vibração de uma jogada, no mesmo instante do som (o jogo chama ao tocar o som, antes do
+     voo; na batida no monte, 0,3 s depois, ela chegava atrasada). A carta especial vibra para
+     qualquer jogador; a jogada comum, só a sua. */
+  vibrarJogada(tag, n, minha) {
+    const especial = { BURN10: 'queima_10', POWER2: 'poder_2', POWER7: 'poder_7', JOKER: 'coringa', REVERSE: 'inverter' }[tag];
+    if (especial) vibrar(especial);
+    else if (minha) vibrar(n > 1 ? 'jogar_varias' : 'jogar');
   },
   // Queima: o monte some em brasa e a mesa treme de leve. Com um 10, salta "10!";
   // nas outras queimas (9, Trinca, iguais, Escudo), chamas no lugar do texto
@@ -92,7 +98,6 @@ const Efeitos = {
     pulsar($('center-drop-zone'), 'fx-burn', 1500);
     if (dez) aviso('10!', 'fire', 1400); else chamas(1400);
     tremer();
-    vibrar('queima_10');
   },
   // Cartas avulsas queimadas por um poder (o voo até o "Fora" é do jogo (js/jogo/00-estado.js))
   queimarCartas(minha) {
@@ -103,7 +108,6 @@ const Efeitos = {
   dois() {
     pulsar($('discard-pile-visual'), 'fx-glow', 900);
     aviso('De novo!', 'again', 1100);
-    vibrar('poder_2');
   },
   // 7: o monte fica azul-frio por um instante (a faixa "Só 7 ou menos" já fica na mesa).
   // lim: o limite de verdade (Sete Afiado e Rainha do Gelo baixam para 6, 5, 4 ou 3)
@@ -111,7 +115,6 @@ const Efeitos = {
     pulsar($('center-drop-zone'), 'fx-cold', 1400);
     pulsar($('lbl-rule-flag'), 'fx-flag', 700);
     aviso(`${lim} ou menos`, 'cold', 1100);
-    vibrar('poder_7');
   },
   // Coringa: as mãos giram pela mesa (os adversários deslizam em roda)
   coringa(sentido = 1) {
@@ -120,14 +123,12 @@ const Efeitos = {
     pulsar($('player-zone'), 'fx-swap', 900);
     aviso('Coringa!', 'joker', 1300);
     tremer();
-    vibrar('coringa');
   },
   // 4 iguais: a seta do sentido gira com impacto
   inverter() {
     pulsar($('lbl-direction'), reduced() ? 'fx-flag' : 'fx-spin', 800);
     aviso('Inverteu!', 'reverse', 1100);
     tremer(true);
-    vibrar('inverter');
   },
   // Recolher o monte: as cartas descem em cascata (o voo é do jogo (js/jogo/00-estado.js)) e "+N" salta
   recolher(n, minha) {

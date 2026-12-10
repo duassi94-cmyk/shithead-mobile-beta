@@ -29,6 +29,7 @@ import { AvatarModule } from './servicos/avatar.js';
 import { NetLog } from './servicos/netlog.js';
 import { LoggerModule } from './servicos/log.js';
 import { SoundEngine } from './servicos/som.js';
+import { Vibracao } from './servicos/vibracao.js';
 import { Rng, stateDigest } from './nucleo/sorteio.js';
 import { RulesEngine } from './nucleo/regras.js';
 import { Core } from './nucleo/motor.js';
@@ -67,7 +68,7 @@ if (FRAMED) {
 Aparencia.apply();
 
 Object.assign(window, {
-  AppConfig, Store, LogDB, AvatarModule, NetLog, LoggerModule, SoundEngine,
+  AppConfig, Store, LogDB, AvatarModule, NetLog, LoggerModule, SoundEngine, Vibracao,
   Rng, stateDigest, RulesEngine, Core, AIEngine, Mods, Escalada,
   Ganchos: { de: ganchosDe, doJogador: ganchosDoJogador }, // js/jogo/ pergunta as regras da pessoa por aqui, sem Mods
   Mesa, Aparencia, Retransmissao, Efeitos,

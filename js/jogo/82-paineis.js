@@ -147,8 +147,28 @@
       if (b.dataset.look === 'play') renderPlaySideItem();
     });
 
+    /* ---- Ajustes → Som e vibração (só neste aparelho) ---------------------------------- */
+    function renderSenseBox() {
+      const val = { vibrar: Vibracao.ligada() ? 'on' : 'off', som: SoundEngine.modo() };
+      document.querySelectorAll('#box-sense [data-pref]').forEach(b => {
+        b.setAttribute('aria-pressed', String(val[b.dataset.pref] === b.dataset.value));
+      });
+      const aviso = document.getElementById('lbl-vibrar-aviso');
+      aviso.textContent = Vibracao.aviso();
+      aviso.hidden = !aviso.textContent;
+    }
+    document.getElementById('box-sense').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pref]');
+      if (!b) return;
+      if (b.dataset.pref === 'vibrar') Vibracao.definir(b.dataset.value === 'on');
+      else SoundEngine.definirModo(b.dataset.value);
+      SoundEngine.select();
+      renderSenseBox();
+    });
+
     function renderSettingsView() {
       renderLookBox();
+      renderSenseBox();
       renderInstallBox();
       refreshLogPanelUI();
       document.getElementById('lbl-about').textContent =

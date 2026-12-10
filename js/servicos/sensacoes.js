@@ -62,11 +62,7 @@ function sentir(evento, opts = {}) {
     else if (typeof sound.playByTag === 'function') sound.playByTag(TAG[linha.som] || '');
   }
   if (linha.vibra != null) {
-    const vib = opts.vibrate || ((p) => {
-      if (!navigator.vibrate) return;
-      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
-      try { navigator.vibrate(p); } catch (e) {}
-    });
+    const vib = opts.vibrate || ((p) => { if (typeof window !== 'undefined' && window.Vibracao) window.Vibracao.vibrar(p); });
     vib(linha.vibra);
   }
   return linha;

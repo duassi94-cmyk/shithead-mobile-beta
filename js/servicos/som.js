@@ -26,6 +26,11 @@ import { NetLog } from './netlog.js';
      que chega atrasado ao áudio ainda sai inteiro, do começo (o mais alto). Sintetizado na
      hora, o atraso cortava o começo do envelope, e no Android (Chrome e Firefox) os efeitos
      soavam cada vez mais baixos numa partida longa (relatos de 2026-12-09).
+   - modo alternativo (Ajustes → Som e vibração, sh_som_modo = 'elemento'): as mesmas gravações
+     tocadas como arquivos de áudio comuns (<audio>, WAV feito aqui), pelo caminho de música e
+     vídeo do aparelho, sem o Web Audio. Para aparelhos em que o volume dos efeitos cai na
+     partida mesmo com a medição estável (Galaxy S23 no Firefox, 2026-12-09). Nele, o áudio do
+     Web Audio fica parado, sem a saída acordada.
    Onde mexer: o som de cada momento (EFEITOS), o ajuste de cada um (AJUSTE), o VOLUME geral.
    Medir: SoundEngine.medir() (cada efeito, fora de tempo real) e SoundEngine.medirSessao()
    (volume ao longo de uma sessão, em tempo real; cena som-volume).
@@ -39,6 +44,7 @@ const SoundEngine = (() => {
   let acordado = null;   // o sinal inaudível que mantém a saída de áudio ligada
   const NIVEL_ACORDADO = 1e-5; // −100 dB: inaudível, mas não é silêncio absoluto para o aparelho
   let muted = Store.get('sh_muted') === 'true';
+  let modo = Store.get('sh_som_modo') === 'elemento' ? 'elemento' : 'webaudio';
   const VOLUME = 1;      // volume geral (os efeitos já vêm equalizados pelo AJUSTE)
   const VIDA_DA_VOZ_MS = 4000; // o som mais longo (alarme) dura ~1,3 s; depois disso, desliga
 
@@ -68,7 +74,7 @@ const SoundEngine = (() => {
      página à vista e o som ligado; senão desliga. ConstantSource (iOS 14.1+); sem ele, um trecho
      constante em laço. */
   function manterAcordado() {
-    const querer = !!ctx && !muted && !(typeof document !== 'undefined' && document.hidden);
+    const querer = !!ctx && !muted && modo !== 'elemento' && !(typeof document !== 'undefined' && document.hidden);
     if (querer && !acordado) {
       if (ctx.createConstantSource) { acordado = ctx.createConstantSource(); acordado.offset.value = NIVEL_ACORDADO; }
       else {
@@ -88,7 +94,8 @@ const SoundEngine = (() => {
   function garantir() {
     if (!ctx || ctx.state === 'closed') criarAudio();
     if (!ctx) return false;
-    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    // no modo alternativo o Web Audio só toca enquanto os arquivos não ficaram prontos
+    if (ctx.state !== 'running' && (modo !== 'elemento' || !arquivosProntos())) ctx.resume().catch(() => {});
     manterAcordado();
     if (Math.abs(mestre.gain.value - VOLUME) > 0.001) {
       mestre.gain.cancelScheduledValues(ctx.currentTime);
@@ -124,7 +131,7 @@ const SoundEngine = (() => {
   }
   // Estado do áudio agora (também para o diagnóstico em Ajustes e para os testes)
   function estado() {
-    return { estado: ctx ? ctx.state : 'sem áudio', sessao: navigator.audioSession ? navigator.audioSession.type : 'sem controle',
+    return { modo, estado: ctx ? ctx.state : 'sem áudio', sessao: navigator.audioSession ? navigator.audioSession.type : 'sem controle',
       taxa: ctx ? ctx.sampleRate : null, prontos: Object.keys(prontos).length, latencia: ctx && ctx.baseLatency != null ? +(ctx.baseLatency * 1000).toFixed(1) : null, saidaMs: ctx && ctx.outputLatency != null ? +(ctx.outputLatency * 1000).toFixed(1) : null, mudo: muted, volume: mestre ? +mestre.gain.value.toFixed(3) : null, vozes, correcoes, acordado: !!acordado };
   }
   function anotar(ev) { try { NetLog.log(ev, estado()); } catch (e) {} }
@@ -200,6 +207,7 @@ const SoundEngine = (() => {
   // Com a gravação pronta, toca a gravação; antes dela (os primeiros instantes), sintetiza.
   function tocar(nome) {
     if (muted) return;
+    if (modo === 'elemento' && tocarArquivo(nome)) return;
     fixarSessao();
     if (!garantir()) return;
     if (!tocarPronto(nome)) EFEITOS[nome]();
@@ -228,7 +236,7 @@ const SoundEngine = (() => {
     finally { ctx = real; destino = null; }
     fila.forEach(([nome, off]) => {
       new Promise((ok) => { off.oncomplete = (e) => ok(e.renderedBuffer); const p = off.startRendering(); if (p && p.then) p.then(ok); })
-        .then((b) => { prontos[nome] = aparar(b); }).catch(() => {});
+        .then((b) => { prontos[nome] = aparar(b); if (modo === 'elemento') prepararArquivo(nome); }).catch(() => {});
     });
   }
   // Corta o silêncio do fim da gravação (a voz se desliga assim que o som acaba)
@@ -242,6 +250,49 @@ const SoundEngine = (() => {
     c.getChannelData(0).set(d.subarray(0, n));
     return c;
   }
+  /* Modo alternativo: cada gravação vira um arquivo WAV (16 bits, mono) num endereço blob:, com
+     3 elementos <audio> por efeito (o mesmo efeito pode tocar de novo antes de acabar). */
+  const arquivos = {}; // nome → [Audio, Audio, Audio]
+  const arquivosProntos = () => Object.keys(arquivos).length >= Object.keys(EFEITOS).length;
+  function wav(b) {
+    const d = b.getChannelData(0), n = d.length, v = new DataView(new ArrayBuffer(44 + n * 2));
+    const txt = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    txt(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); txt(8, 'WAVE'); txt(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, b.sampleRate, true); v.setUint32(28, b.sampleRate * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); txt(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) { const x = Math.max(-1, Math.min(1, d[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+    return URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' }));
+  }
+  function prepararArquivo(nome) {
+    if (arquivos[nome] || !prontos[nome]) return;
+    const url = wav(prontos[nome]);
+    arquivos[nome] = [0, 1, 2].map(() => { const a = new Audio(url); a.preload = 'auto'; return a; });
+    // tudo pronto: o Web Audio para (a saída dele não fica aberta à toa)
+    if (modo === 'elemento' && arquivosProntos() && ctx && ctx.state === 'running') ctx.suspend().catch(() => {});
+  }
+  // Toca o arquivo de um efeito; false se ainda não há (aí toca pelo Web Audio)
+  function tocarArquivo(nome) {
+    prepararArquivo(nome);
+    const pool = arquivos[nome];
+    if (!pool) return false;
+    const a = pool.find(x => x.paused || x.ended) || pool[0];
+    try {
+      a.currentTime = 0;
+      const p = a.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) { return false; }
+    return true;
+  }
+  // Troca o modo do som (Ajustes): 'webaudio' ou 'elemento'
+  function definirModo(m) {
+    modo = m === 'elemento' ? 'elemento' : 'webaudio';
+    Store.set('sh_som_modo', modo);
+    if (modo === 'elemento') Object.keys(prontos).forEach(prepararArquivo);
+    if (ctx) { if (modo === 'webaudio') garantir(); else manterAcordado(); }
+    anotar('audio_modo');
+  }
+
   // Toca a gravação de um efeito direto no mestre (o ajuste já está nela); false se não há
   function tocarPronto(nome) {
     const b = prontos[nome];
@@ -572,8 +623,9 @@ const SoundEngine = (() => {
   async function medirSessao({ rodadas = 2, rajada = 400, aoAndar = () => {} } = {}) {
     fixarSessao();
     if (!garantir()) return { erro: 'sem áudio neste navegador' };
-    const mudoAntes = muted;
+    const mudoAntes = muted, modoAntes = modo;
     muted = false;
+    modo = 'webaudio';
     const medidor = ctx.createAnalyser();
     medidor.fftSize = 2048;
     const zero = ctx.createGain();
@@ -632,6 +684,7 @@ const SoundEngine = (() => {
       try { limitador.disconnect(); medidor.disconnect(); zero.disconnect(); } catch (e) {}
       limitador.connect(ctx.destination);
       muted = mudoAntes;
+      modo = modoAntes;
       manterAcordado();
     }
   }
@@ -646,6 +699,7 @@ const SoundEngine = (() => {
     invalidError: publico(invalidError), gombra: publico(gombra), alarm: publico(alarm), heartbeat: publico(heartbeat),
     playByTag: (tag) => tocar(POR_TAG[tag] || 'playCard'),
     prontos: () => Object.keys(prontos).length,
+    modo: () => modo, definirModo,
     isReady: () => !!ctx && ctx.state === 'running'
   };
 })();

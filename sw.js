@@ -37,6 +37,7 @@ const ASSETS = [
   './js/servicos/log.js',
   './js/servicos/netlog.js',
   './js/servicos/som.js',
+  './js/servicos/vibracao.js',
   './js/nucleo/sorteio.js',
   './js/nucleo/regras.js',
   './js/nucleo/modificadores.js',

@@ -49,12 +49,8 @@
       return (G && G.rules && G.rules.bigPile) || defaultBigPile(G && G.rules ? G.rules.decks : 1);
     }
 
-    // Vibra só depois de o jogador já ter tocado na página (antes disso o navegador bloqueia e reclama no console)
-    function safeVibrate(pattern) {
-      if (!navigator.vibrate) return;
-      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
-      try { navigator.vibrate(pattern); } catch (e) {}
-    }
+    // Vibra pela porta única (js/servicos/vibracao.js: a opção de Ajustes e o primeiro toque)
+    function safeVibrate(pattern) { Vibracao.vibrar(pattern); }
 
     /* Caixa do próprio jogo no lugar de confirm()/prompt() do navegador, que são
        bloqueados em navegadores dentro de apps (e no navegador embutido do Claude).
@@ -223,6 +219,7 @@
       if (!fx) return;
       if (turboMode || (G && G.turbo)) return; // acelerado: sem animações nem sons por jogada
       if (fx.sfxTag) SoundEngine.playByTag(fx.sfxTag);
+      if (fx.kind === 'PLAY') Efeitos.vibrarJogada(fx.sfxTag, (fx.cards || []).length, fx.isMe);
 
       const discardEl = document.getElementById('discard-pile-visual');
       const deckEl = document.getElementById('draw-pile-visual');
@@ -243,7 +240,7 @@
         // Sensação de jogo (js/mesa/efeitos.js): batida no monte e o efeito da carta especial
         const land = 300 + Math.max(0, n - 1) * 55;
         setTimeout(() => {
-          Efeitos.pousar(n, fx.isMe);
+          Efeitos.pousar(n);
           if (fx.sfxTag === 'BURN10') { const c0 = (fx.cards || [])[0]; Efeitos.queimar(!!(c0 && !c0.isJoker && c0.val === 10)); }
           else if (fx.sfxTag === 'POWER2') Efeitos.dois();
           else if (fx.sfxTag === 'POWER7') Efeitos.sete((G && G.constraint7 && G.limite7) || 7);
