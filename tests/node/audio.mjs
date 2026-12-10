@@ -32,7 +32,7 @@ const diretas = (som.match(/\.connect\(ctx\.destination\)/g) || []).length;
 if (diretas > 3) problemas.push(`${DONO}: ${diretas} ligações diretas ao alto-falante (o esperado: o caminho fixo e a medição, 3); efeito novo sai por saida(nome)`);
 const efeitos = (som.match(/\.connect\(saida\(/g) || []).length;
 if (efeitos < 14) problemas.push(`${DONO}: só ${efeitos} saídas por saida(nome); todo efeito sai por ela`);
-if (!/function garantir\(\)/.test(som) || !/function tocar\(nome\)/.test(som)) problemas.push(`${DONO}: faltam garantir() ou tocar() (a porta única dos sons)`);
+if (!/function garantir\(\)/.test(som) || !/function tocar\(nome[,)]/.test(som)) problemas.push(`${DONO}: faltam garantir() ou tocar() (a porta única dos sons)`);
 
 const ok = !problemas.length;
 console.log(JSON.stringify({ teste: 'audio', ok, saidas: efeitos, diretas, problemas }));

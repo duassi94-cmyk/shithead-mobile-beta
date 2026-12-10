@@ -226,14 +226,64 @@ const SoundEngine = (() => {
   }
   // Toca um efeito pelo nome: a única porta para um som sair (mudo, áudio pronto, volume geral).
   // Com a gravação pronta, toca a gravação; antes dela (os primeiros instantes), sintetiza.
-  function tocar(nome) {
+  function tocar(nome, agendado = false) {
     if (muted) return;
+    const m = mixar ? mixagem(nome, agendado) : { ganho: 1, taxa: 1 };
+    if (m.adiarMs > 0) { setTimeout(() => tocar(nome, true), m.adiarMs); return; }
+    if (m.cortar) return;
     perdas.pedidos++;
-    if (modo === 'elemento' && tocarArquivo(nome)) return;
+    if (modo === 'elemento' && tocarArquivo(nome, m)) return;
     fixarSessao();
     if (!garantir()) return;
     if (ctx.state !== 'running') perdeu('audioParado', ctx.state);
-    if (!tocarPronto(nome)) EFEITOS[nome]();
+    if (!tocarPronto(nome, m)) EFEITOS[nome]();
+  }
+
+  /* Mixagem: o que fazer quando vários sons chegam juntos (referências: limite de vozes,
+     prioridade e variação, como nos motores de áudio de jogo; 2026-12-09). Vale nos dois modos.
+     1. Espaçar: o deslizar (a compra) que chega junto com a batida da carta espera ela acabar,
+        e os deslizares seguintes mantêm o intervalo entre si.
+     2. Limitar: no máximo MAX_DESLIZARES deslizares soando ao mesmo tempo; o excesso não toca.
+     3. Prioridade: deslizar e seleção que caem durante um som principal (jogada, queima,
+        poder, recolher...) saem ABAIXO_SECUNDARIO mais baixos, para o principal ficar claro.
+     4. Variação: batida, deslizar e seleção saem com um tom e um volume um pouco diferentes a
+        cada vez (o mesmo som idêntico repetido cansa o ouvido e parece perder força). */
+  const MIX = {
+    ESPERA_BATIDA_MS: 150,   // a batida da carta dura ~0,16 s
+    INTERVALO_DESLIZAR_MS: 70,
+    MAX_DESLIZARES: 2,
+    DURACAO_DESLIZAR_MS: 140,
+    ABAIXO_SECUNDARIO: 0.5,  // −6 dB
+    VARIA_TOM: 0.04,         // até ±4% (menos de um semitom)
+    VARIA_VOLUME_DB: 1.5,    // até 1,5 dB mais baixo
+  };
+  const SECUNDARIOS = { slide: true, select: true };
+  const VARIAM = { playCard: true, slide: true, select: true };
+  let mixar = true;          // a medição da sessão desliga, para medir o som puro
+  let batidaEm = -1e9, proximoDeslizar = -1e9, principalAte = -1e9;
+  const deslizando = [];     // quando começou cada deslizar que ainda soa
+  function mixagem(nome, agendado) { // agendado: já esperou a vez (não espera de novo)
+    const t = performance.now();
+    if (nome === 'slide') {
+      const quando = agendado ? t : Math.max(t, batidaEm + MIX.ESPERA_BATIDA_MS, proximoDeslizar);
+      if (quando - t > 1) { proximoDeslizar = quando + MIX.INTERVALO_DESLIZAR_MS; return { adiarMs: quando - t }; }
+      proximoDeslizar = Math.max(proximoDeslizar, t + MIX.INTERVALO_DESLIZAR_MS);
+      while (deslizando.length && t - deslizando[0] >= MIX.DURACAO_DESLIZAR_MS) deslizando.shift();
+      if (deslizando.length >= MIX.MAX_DESLIZARES) return { cortar: true };
+      deslizando.push(t);
+    }
+    let ganho = 1, taxa = 1;
+    if (SECUNDARIOS[nome]) { if (t < principalAte) ganho = MIX.ABAIXO_SECUNDARIO; }
+    else {
+      const b = prontos[nome];
+      principalAte = Math.max(principalAte, t + (b ? b.duration * 1000 : 200));
+      if (nome === 'playCard') batidaEm = t;
+    }
+    if (VARIAM[nome]) {
+      taxa = 1 + (Math.random() * 2 - 1) * MIX.VARIA_TOM;
+      ganho *= Math.pow(10, -Math.random() * MIX.VARIA_VOLUME_DB / 20);
+    }
+    return { ganho, taxa };
   }
   const EFEITOS = { select, slide, playCard, power2, power7, burn10, jokerSwap, reverseOrder, pickupPile, invalidError, gameOver, gombra, alarm, heartbeat };
 
@@ -295,13 +345,16 @@ const SoundEngine = (() => {
     if (modo === 'elemento' && arquivosProntos() && ctx && ctx.state === 'running') ctx.suspend().catch(() => {});
   }
   // Toca o arquivo de um efeito; false se ainda não há (aí toca pelo Web Audio)
-  function tocarArquivo(nome) {
+  function tocarArquivo(nome, m = { ganho: 1, taxa: 1 }) {
     prepararArquivo(nome);
     const pool = arquivos[nome];
     if (!pool) return false;
     const a = pool.find(x => x.paused || x.ended) || pool[0];
     try {
       a.currentTime = 0;
+      a.volume = Math.min(1, m.ganho);
+      a.preservesPitch = a.mozPreservesPitch = a.webkitPreservesPitch = false; // a taxa muda o tom
+      a.playbackRate = m.taxa;
       const p = a.play();
       if (p && p.catch) p.catch((e) => perdeu('arquivoFalhou', e && e.name));
     } catch (e) { perdeu('arquivoFalhou', e && e.name); return false; }
@@ -317,14 +370,17 @@ const SoundEngine = (() => {
   }
 
   // Toca a gravação de um efeito direto no mestre (o ajuste já está nela); false se não há
-  function tocarPronto(nome) {
+  function tocarPronto(nome, m = { ganho: 1, taxa: 1 }) {
     const b = prontos[nome];
     if (!b || destino) return false;
     const src = ctx.createBufferSource();
     src.buffer = b;
-    src.connect(mestre);
+    src.playbackRate.value = m.taxa;
+    let g = null;
+    if (m.ganho !== 1) { g = ctx.createGain(); g.gain.value = m.ganho; src.connect(g); g.connect(mestre); }
+    else src.connect(mestre);
     vozes++;
-    src.onended = () => { try { src.disconnect(); } catch (e) {} vozes--; };
+    src.onended = () => { try { src.disconnect(); if (g) g.disconnect(); } catch (e) {} vozes--; };
     src.start();
     return true;
   }
@@ -649,6 +705,7 @@ const SoundEngine = (() => {
     const mudoAntes = muted, modoAntes = modo;
     muted = false;
     modo = 'webaudio';
+    mixar = false;
     const medidor = ctx.createAnalyser();
     medidor.fftSize = 2048;
     const zero = ctx.createGain();
@@ -708,6 +765,7 @@ const SoundEngine = (() => {
       limitador.connect(ctx.destination);
       muted = mudoAntes;
       modo = modoAntes;
+      mixar = true;
       manterAcordado();
     }
   }
@@ -723,6 +781,8 @@ const SoundEngine = (() => {
     playByTag: (tag) => tocar(POR_TAG[tag] || 'playCard'),
     prontos: () => Object.keys(prontos).length,
     // Diagnóstico: as amostras da gravação de um efeito (para comparar com uma gravação de tela)
+    // Diagnóstico: o que a mixagem decidiria para um som agora (adiar, cortar, ganho, tom); mexe no estado dela
+    planoDoSom: (nome) => mixagem(nome, false),
     amostras: (nome) => (prontos[nome] ? Array.from(prontos[nome].getChannelData(0)) : null),
     modo: () => modo, definirModo,
     isReady: () => !!ctx && ctx.state === 'running'
