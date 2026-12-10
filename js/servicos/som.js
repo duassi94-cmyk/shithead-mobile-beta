@@ -226,10 +226,9 @@ const SoundEngine = (() => {
   }
   // Toca um efeito pelo nome: a única porta para um som sair (mudo, áudio pronto, volume geral).
   // Com a gravação pronta, toca a gravação; antes dela (os primeiros instantes), sintetiza.
-  function tocar(nome, agendado = false) {
+  function tocar(nome) {
     if (muted) return;
-    const m = mixar ? mixagem(nome, agendado) : { ganho: 1, taxa: 1 };
-    if (m.adiarMs > 0) { setTimeout(() => tocar(nome, true), m.adiarMs); return; }
+    const m = mixar ? mixagem(nome) : { ganho: 1, taxa: 1 };
     if (m.cortar) return;
     perdas.pedidos++;
     if (modo === 'elemento' && tocarArquivo(nome, m)) return;
@@ -241,16 +240,16 @@ const SoundEngine = (() => {
 
   /* Mixagem: o que fazer quando vários sons chegam juntos (referências: limite de vozes,
      prioridade e variação, como nos motores de áudio de jogo; 2026-12-09). Vale nos dois modos.
-     1. Espaçar: o deslizar (a compra) que chega junto com a batida da carta espera ela acabar,
-        e os deslizares seguintes mantêm o intervalo entre si.
+     1. Não repetir: o deslizar (a compra) que chega junto com a batida da carta não toca, porque
+        a batida já começa com o chiado de carta deslizando. (Adiar a compra para depois da
+        batida, em 2026-12-09.6, soou como som duplicado no S23.)
      2. Limitar: no máximo MAX_DESLIZARES deslizares soando ao mesmo tempo; o excesso não toca.
      3. Prioridade: deslizar e seleção que caem durante um som principal (jogada, queima,
         poder, recolher...) saem ABAIXO_SECUNDARIO mais baixos, para o principal ficar claro.
      4. Variação: batida, deslizar e seleção saem com um tom e um volume um pouco diferentes a
         cada vez (o mesmo som idêntico repetido cansa o ouvido e parece perder força). */
   const MIX = {
-    ESPERA_BATIDA_MS: 150,   // a batida da carta dura ~0,16 s
-    INTERVALO_DESLIZAR_MS: 70,
+    JANELA_BATIDA_MS: 160,   // a batida da carta dura ~0,16 s
     MAX_DESLIZARES: 2,
     DURACAO_DESLIZAR_MS: 140,
     ABAIXO_SECUNDARIO: 0.5,  // −6 dB
@@ -260,14 +259,12 @@ const SoundEngine = (() => {
   const SECUNDARIOS = { slide: true, select: true };
   const VARIAM = { playCard: true, slide: true, select: true };
   let mixar = true;          // a medição da sessão desliga, para medir o som puro
-  let batidaEm = -1e9, proximoDeslizar = -1e9, principalAte = -1e9;
+  let batidaEm = -1e9, principalAte = -1e9;
   const deslizando = [];     // quando começou cada deslizar que ainda soa
-  function mixagem(nome, agendado) { // agendado: já esperou a vez (não espera de novo)
+  function mixagem(nome) {
     const t = performance.now();
     if (nome === 'slide') {
-      const quando = agendado ? t : Math.max(t, batidaEm + MIX.ESPERA_BATIDA_MS, proximoDeslizar);
-      if (quando - t > 1) { proximoDeslizar = quando + MIX.INTERVALO_DESLIZAR_MS; return { adiarMs: quando - t }; }
-      proximoDeslizar = Math.max(proximoDeslizar, t + MIX.INTERVALO_DESLIZAR_MS);
+      if (t - batidaEm < MIX.JANELA_BATIDA_MS) return { cortar: true };
       while (deslizando.length && t - deslizando[0] >= MIX.DURACAO_DESLIZAR_MS) deslizando.shift();
       if (deslizando.length >= MIX.MAX_DESLIZARES) return { cortar: true };
       deslizando.push(t);
@@ -781,8 +778,8 @@ const SoundEngine = (() => {
     playByTag: (tag) => tocar(POR_TAG[tag] || 'playCard'),
     prontos: () => Object.keys(prontos).length,
     // Diagnóstico: as amostras da gravação de um efeito (para comparar com uma gravação de tela)
-    // Diagnóstico: o que a mixagem decidiria para um som agora (adiar, cortar, ganho, tom); mexe no estado dela
-    planoDoSom: (nome) => mixagem(nome, false),
+    // Diagnóstico: o que a mixagem decidiria para um som agora (cortar, ganho, tom); mexe no estado dela
+    planoDoSom: (nome) => mixagem(nome),
     amostras: (nome) => (prontos[nome] ? Array.from(prontos[nome].getChannelData(0)) : null),
     modo: () => modo, definirModo,
     isReady: () => !!ctx && ctx.state === 'running'
