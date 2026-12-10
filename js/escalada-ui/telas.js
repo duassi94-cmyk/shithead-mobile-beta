@@ -311,6 +311,17 @@
     // Mudou quase tudo (ex.: Bolso Fundo I → II): o destaque não ajuda; a faixa "+" já resume
     return L[0][0] * 2 < b.length ? rico(depois) : partes;
   }
+  /* O balão dos selos Abre e Rumo a (pedido do Eduardo, 2026-12-10: "incluir a opção de clicar
+     para ver detalhes"): o que o selo quer dizer, o que o Lendário ou Duo faz e o que ele pede.
+     Tocar no selo abre o balão sem marcar a opção (base.js, abrirBalao). */
+  function explicaEspecial(id, situacao) {
+    const it = itemDaBuild(id, 1);
+    if (!it) return {};
+    return {
+      'data-explica-titulo': `${it.nome} (${TO.explicaTipo[it.familia] || ''})`.replace(' ()', ''),
+      'data-explica': [situacao, maiuscula(it.texto), it.requisitos].filter(Boolean).join('\n')
+    };
+  }
   // Os selos de ligação com a build (proposta 3): Nova/Sobe, Afinidade, Abre, Rumo a
   function selosDoCartao(o) {
     const nome = (id) => Mods.porId(id).nome;
@@ -320,9 +331,9 @@
       if (s.tipo === 'novo') return el('span', { class: 'esc-selo esc-selo-novo' }, 'Nova');
       if (s.tipo === 'sobe') return el('span', { class: 'esc-selo esc-selo-sobe' }, TO.sobe(ROMANO[s.de], ROMANO[s.para]));
       if (s.tipo === 'afinidade') return el('span', { class: 'esc-selo esc-selo-afinidade', ...explicaAfinidade(s.naipe, s.qtd) }, TO.afinidade(s.naipe, s.qtd, s.nivel === 2 ? 4 : 2));
-      if (s.tipo === 'abre') return el('span', { class: 'esc-selo esc-selo-abre' }, TO.abre(nome(s.id)));
-      if (s.tipo === 'andar2') return el('span', { class: 'esc-selo esc-selo-andar' }, TO.andar2(s.naipe));
-      return el('span', { class: 'esc-selo' }, TO.rumo(nome(s.id), s.faltam));
+      if (s.tipo === 'abre') return el('span', { class: 'esc-selo esc-selo-abre', ...explicaEspecial(s.id, TO.explicaAbre(nome(s.id))) }, TO.abre(nome(s.id)));
+      if (s.tipo === 'andar2') return el('span', { class: 'esc-selo esc-selo-andar', 'data-explica-titulo': TO.explicaAndar2Titulo(s.naipe), 'data-explica': TO.explicaAndar2(s.naipe) }, TO.andar2(s.naipe));
+      return el('span', { class: 'esc-selo', ...explicaEspecial(s.id, TO.explicaRumo(s.faltam)) }, TO.rumo(nome(s.id), s.faltam));
     }));
   }
   // Os pontos de nível (●●○): cheios até o nível oferecido; os que esta escolha acrescenta, em dourado

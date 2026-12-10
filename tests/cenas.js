@@ -406,6 +406,19 @@ self.Cenas = (() => {
     [['visivel', '.esc-confirmar'], ['toque', '.esc-oferta'], ['estado', () => { const b = $('.esc-confirmar'); return !!b && b.disabled; }, 'Confirmar já vem liberado'],
       ['estado', () => !!$('.esc-build'), 'não mostra as melhorias ativas']]);
 
+  // Selos com balão (pedido de 2026-12-10): tocar em "Abre Fornalha" ou "Rumo a" explica e não marca a opção
+  cena('oferta-selos', 'Escalada: oferta da Encosta com Abre e Rumo a. Tocar no selo abre o balão com o que o poder faz e pede',
+    () => {
+      limpar();
+      gravarRun({ modo: 'encosta', partida: 4, build: { nove_ardente: 1, trinca_fatal: 2, eco: 3 },
+        oferta: { partida: 4, opcoes: [{ id: 'olho_magico', naipe: '♦', nivel: 1, evoluir: 0, raridade: 'comum' }, { id: 'bolso_fundo', naipe: '♦', nivel: 2, evoluir: 0, raridade: 'incomum' }, { id: 'avalanche', naipe: '♦', nivel: 1, evoluir: 0, raridade: 'comum' }] } });
+      showView('run'); EscaladaTela.render('run');
+      $('.esc-selo-abre').click();
+    },
+    [['visivel', '#esc-kw-balao'],
+      ['estado', () => /Fornalha/.test($('#esc-kw-balao').textContent) && /Precisa/.test($('#esc-kw-balao').textContent), 'o balão não explica a Fornalha'],
+      ['estado', () => !$('.esc-oferta[aria-pressed="true"]'), 'tocar no selo marcou a opção']]);
+
   // Cálice (2026-12-08): marcar uma opção diz qual sobe junto (linha e selo); Confirmar sobe as duas
   cena('oferta-calice', 'Escalada: Mesa do Cálice. Marcar uma melhoria mostra qual sobe junto; Confirmar sobe as duas',
     () => {
