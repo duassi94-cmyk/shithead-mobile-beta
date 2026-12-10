@@ -9,7 +9,7 @@
    Onde mexer: a parte fixa de um momento, ou um momento novo (com poderes/registro.js). */
 import { PODERES } from './poderes/index.js';
 import { tamanhoMao, vulneravel } from './estados.js';
-import { vizinho } from './jogador.js';
+import { vizinho, nivel } from './jogador.js';
 import { cartasDoEscudo, planoRecolher, executarRecolher as executarPlano, iaOpcoesRecolher, opcoesRecolher as opcoesDoPlano, opcoesFechada, naoUsarNaFechada, completarFechada } from './recolher.js';
 
 /* ---- Distribuição ---------------------------------------------------------------- */
@@ -139,6 +139,9 @@ const iaSemJogada = (state, bot) => PODERES.algum('iaSemJogada', state, bot);
 // Quantas cartas da mão de alvo quemVe enxerga (Interrogatório; Infinity = todas)
 const cartasMostradas = (state, quemVe, alvo) => PODERES.soma('cartasMostradas', state, quemVe, alvo);
 const botoesNaVez = (state, player) => PODERES.lista('botoesNaVez', state, player);
+// Tela: os poderes com botão próprio que a pessoa tem (o id do botão é o do poder), valendo agora ou não.
+// Com eles a tela mostra o botão sempre: normal quando botoesNaVez o traz, esmaecido e sem toque quando não.
+const poderesComBotao = (player) => [...PODERES.porId.values()].filter(d => d.momentos && d.momentos.botoesNaVez && nivel(player, d.id) > 0).map(d => d.id);
 // Tela: os botões ao pegar o monte (poderes no lugar de recolher, depois o recolher com plano) e os botões acima da mão
 const opcoesRecolher = (state, player) => [...PODERES.lista('opcoesRecolher', state, player), ...opcoesDoPlano(state, player)];
 const pedidosNoMenu = (player) => PODERES.lista('pedidosNoMenu', player);
@@ -150,5 +153,5 @@ export {
   dezSemPoder, usarCoroa, aposJogada,
   antesDeRecolher, aoRecolher, executarRecolher, planoRecolher, cartasDoEscudo, revideAplica, recolherNoLugar, fechadaInvalida,
   queimaComoDez, iaEco, iaOpcoesJogada, iaAntesDeJogar, iaSemJogada, iaLimite7, iaOpcoesRecolher, cartasMostradas,
-  opcoesRecolher, opcoesFechada, naoUsarNaFechada, completarFechada, pedidosNoMenu, botoesNaVez
+  opcoesRecolher, opcoesFechada, naoUsarNaFechada, completarFechada, pedidosNoMenu, botoesNaVez, poderesComBotao
 };

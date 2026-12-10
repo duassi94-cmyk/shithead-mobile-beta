@@ -54,7 +54,7 @@ const Mods = {
   opcoesRecolher: efeitos.opcoesRecolher, opcoesFechada: efeitos.opcoesFechada,
   completarFechada: efeitos.completarFechada, naoUsarNaFechada: efeitos.naoUsarNaFechada, perguntasNaJogada: efeitos.perguntasNaJogada, perguntasNoRecolher: efeitos.perguntasNoRecolher,
   pedidosNoMenu: efeitos.pedidosNoMenu,
-  botoesNaVez: efeitos.botoesNaVez, cartasMostradas: efeitos.cartasMostradas, mesaCedo: efeitos.mesaCedo,
+  botoesNaVez: efeitos.botoesNaVez, poderesComBotao: efeitos.poderesComBotao, cartasMostradas: efeitos.cartasMostradas, mesaCedo: efeitos.mesaCedo,
   // árvores da build: naipes, afinidade e pré-requisitos (tela das árvores e ofertas)
   NAIPES: arvores.NAIPES, contarNaipes: arvores.contarNaipes, nivelAfinidade: arvores.nivelAfinidade,
   modsDeAfinidade: arvores.modsDeAfinidade, requisitosCumpridos: arvores.requisitosCumpridos,

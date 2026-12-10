@@ -128,6 +128,7 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `jogada-mao-enxuta` | Escalada (Encosta): jogar um par com 6 cartas e a Mão Enxuta pergunta se passa o monte |
 | `mesa-travada` | Ciclo sem fim: as mesmas cartas rodando avisam, na jogada antes, que a próxima recolhida queima o monte |
 | `oferta` | Escalada: oferta de melhoria; tocar só marca, Confirmar embaixo, melhorias ativas à vista |
+| `poderes-apagados` | Padrão dos botões de poder: fora da vez, esmaecidos e sem toque; na vez, o que vale volta ao normal |
 | `mesa-coroa` | Coroa Gelada como botão acima da mão: tocar arma (acende), tocar de novo guarda |
 | `oferta-selos` | Selos Abre, Rumo a e andar 2 com balão: o que o Lendário ou Duo faz e pede; tocar no selo não marca a opção |
 | `oferta-calice` | Mesa do Cálice: marcar uma melhoria mostra qual sobe junto (linha e selo); Confirmar sobe as duas |

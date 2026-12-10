@@ -637,6 +637,20 @@ self.Cenas = (() => {
     [['estado', () => G.phase === 'SWAP' && Mods.botoesNaVez(G, eu()).some(b => b.id === 'troca_ousada'), 'a Troca Ousada não oferece o botão na preparação'],
       ['estado', () => { if (!temLayout()) return true; const b = $('.meus-estados [data-poder="troca_ousada"]'); if (!b) return false; b.click(); return clicarEscolha(0) && clicarEscolha(1) && eu().closed[1].espiada; }, 'a aberta do bot não foi para a 2ª fechada']]);
 
+  // Padrão dos botões de poder (2026-12-10): tem o poder mas não vale agora = esmaecido e sem toque; vale = normal
+  cena('poderes-apagados', 'Escalada: fora da sua vez, Mão do Ladrão, Atalho, Troca Ousada e um truque ficam esmaecidos e sem toque; na vez, o Ladrão volta ao normal',
+    () => {
+      mesaEscalada({ build: { mao_do_ladrao: 2, atalho: 1, troca_ousada: 1 } }); suaVez();
+      eu().truques = ['fosforo'];
+      const bot = G.players.find(p => p !== eu()); bot.open = [carta(10, '10', '♦')];
+      G.turnIdx = G.players.indexOf(bot);
+      renderGame();
+    },
+    [['estado', () => ['mao_do_ladrao', 'atalho', 'troca_ousada'].every(id => Mods.poderesComBotao(eu()).includes(id)), 'poderesComBotao não lista os poderes que você tem'],
+      ['estado', () => { if (!temLayout()) return true; const bs = $$('#meus-estados-leque [data-poder], #meus-estados-leque [data-truque]'); return bs.length === 4 && bs.every(b => b.disabled && b.classList.contains('apagado')); }, 'fora da vez, algum botão não está esmaecido e sem toque (ou faltou botão)'],
+      ['estado', () => { if (!temLayout()) return true; $('#meus-estados-leque [data-poder="mao_do_ladrao"]').click(); return !$('#esc-escolha'); }, 'o botão esmaecido ainda responde ao toque'],
+      ['estado', () => { if (!temLayout()) return true; G.turnIdx = G.players.indexOf(eu()); renderGame(); const b = $('#meus-estados-leque [data-poder="mao_do_ladrao"]'); const t = $('#meus-estados-leque [data-poder="troca_ousada"]'); const bs = $$('#meus-estados-leque [data-poder], #meus-estados-leque [data-truque]'); const vale = bs.findIndex(x => x.disabled); return !!b && !b.disabled && !b.classList.contains('apagado') && !!t && t.disabled && bs.slice(vale).every(x => x.disabled); }, 'na sua vez o Ladrão não voltou ao normal, a Troca Ousada (só na preparação) não ficou esmaecida, ou um esmaecido veio antes de um que vale']]);
+
   // Coroa Gelada (2026-12-10): saiu do menu ⋯; o botão acima da mão arma e acende, e a jogada leva o pedido
   cena('mesa-coroa', 'Escalada: Coroa Gelada como botão acima da mão. Tocar arma (acende); tocar de novo guarda',
     () => { mesaEscalada({ build: {}, reliquias: ['coroa_gelada'] }); suaVez(); renderGame(); },

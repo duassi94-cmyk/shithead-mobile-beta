@@ -58,41 +58,49 @@
   const vezesTxt = (me, id) => { const v = me.estados && me.estados[id] && me.estados[id].vezes; return v && v < 99 ? ` · ${v} ${v === 1 ? 'vez' : 'vezes'}` : ''; };
   let estadosVistos = '';
   /* Truques (pedido do Eduardo, 2026-12-08): saem do menu ⋯ e viram botões no começo da faixa dos
-     seus efeitos, sempre em 1º (a faixa rola de lado, e o começo está sempre à vista). Fora da sua
-     vez, ou quando o truque ainda não vale, o botão fica apagado e o toque explica. */
+     seus efeitos, sempre em 1º (a faixa rola de lado, e o começo está sempre à vista).
+     Padrão de todo botão de poder (pedido do Eduardo, 2026-12-10): fora da sua vez, ou quando
+     ainda não vale, o botão fica esmaecido e sem toque; quando vale, aparência normal e toque. */
   function botaoTruque(G, me, id, vale, varios) {
     const d = Mods.porId(id);
     const nome = d ? d.nome : id;
     const explica = limpo(Mods.explicacao(id) || (d && d.efeito) || '');
-    return el('button', { type: 'button', class: 'meu-estado estado-truque' + (vale ? '' : ' apagado'), 'data-truque': id,
+    return el('button', { type: 'button', class: 'meu-estado estado-truque' + (vale ? '' : ' apagado'), 'data-truque': id, disabled: !vale,
       'aria-label': T.truque(nome, explica) + (vale ? '' : T.agoraNao),
-      on: { click: (ev) => { ev.stopPropagation(); if (vale) usarBotao(id); else showInfoToast(T.truqueQuando(nome, explica)); } } },
+      on: { click: (ev) => { ev.stopPropagation(); if (vale) usarBotao(id); } } },
       el('span', { class: 'meu-estado-pill' }, icone('i-flask'), el('b', {}, nome)));
   }
   /* As ações e os pedidos dos poderes (pedido do Eduardo, 2026-12-10: "tire do menu"): saem do
-     menu ⋯ e viram botões na mesma faixa, logo depois dos truques. Ação da vez (Troca Ousada,
-     Mão do Ladrão, Atalho): só aparece quando dá para usar. Pedido (Coroa Gelada): aparece
-     enquanto houver uso, e acende quando está armado para a próxima jogada. */
+     menu ⋯ e viram botões na mesma faixa, logo depois dos truques. Aparecem sempre que você tem o
+     poder (Mods.poderesComBotao; o pedido, por pedidosNoMenu): normais quando valem agora
+     (botoesNaVez, ou o pedido com uso), esmaecidos e sem toque quando não. O pedido (Coroa
+     Gelada) acende quando está armado para a próxima jogada. */
   function rotuloPoder(id, txt) {
     const d = Mods.porId(id);
+    if (!txt) return d ? d.nome : id;
     return d && !txt.includes(d.nome) ? `${d.nome}: ${txt}` : txt;
   }
+  // aoTocar null: o poder não vale agora (esmaecido e sem toque)
   function botaoPoder(id, txt, iconeId, aoTocar, armado) {
     const d = Mods.porId(id);
     const explica = limpo(Mods.explicacao(id) || (d && d.efeito) || '');
     const rotulo = rotuloPoder(id, txt); // a frase inteira: no aviso e na leitura de tela; na faixa, só o nome (cabe)
-    return el('button', { type: 'button', class: 'meu-estado estado-truque estado-poder' + (armado ? ' armado' : ''), 'data-poder': id,
-      'aria-label': explica ? `${rotulo}. ${explica}` : rotulo, ...(armado != null ? { 'aria-pressed': String(!!armado) } : {}),
-      on: { click: (ev) => { ev.stopPropagation(); aoTocar(); } } },
+    const vale = !!aoTocar;
+    return el('button', { type: 'button', class: 'meu-estado estado-truque estado-poder' + (armado ? ' armado' : '') + (vale ? '' : ' apagado'), 'data-poder': id, disabled: !vale,
+      'aria-label': (explica ? `${rotulo}. ${explica}` : rotulo) + (vale ? '' : T.agoraNao), ...(armado != null && vale ? { 'aria-pressed': String(!!armado) } : {}),
+      on: { click: (ev) => { ev.stopPropagation(); if (vale) aoTocar(); } } },
       el('span', { class: 'meu-estado-pill' }, icone(iconeId || 'i-hand'), el('b', {}, d ? d.nome : rotulo)));
   }
   function botoesDePoder(G, me) {
     if (!me || !G || G.players.find(p => p.id === myPlayerId) !== me) return [];
     const vez = (G.phase === 'SWAP' && !me.readySwap) || (G.phase === 'PLAY' && G.players[G.turnIdx] === me);
-    const acoes = (vez ? Mods.botoesNaVez(G, me) : []).filter(b => b.aviso !== 'truques')
-      .map(b => botaoPoder(b.id, b.txt, b.icone, () => usarBotao(b.id)));
-    const pedidos = Mods.pedidosNoMenu(me).filter(p => p.pode)
-      .map(p => botaoPoder(p.id, p.txt, p.icone, () => armar(p.id), armados.has(p.id)));
+    const valem = new Map((vez ? Mods.botoesNaVez(G, me) : []).filter(b => b.aviso !== 'truques').map(b => [b.id, b]));
+    const acoes = Mods.poderesComBotao(me).map(id => {
+      const b = valem.get(id);
+      return b ? botaoPoder(id, b.txt, b.icone, () => usarBotao(id)) : botaoPoder(id, '', null, null);
+    });
+    const pedidos = Mods.pedidosNoMenu(me)
+      .map(p => botaoPoder(p.id, p.txt, p.icone, p.pode ? () => armar(p.id) : null, armados.has(p.id)));
     return [...acoes, ...pedidos];
   }
   function desenharMeusEstados(me) {
@@ -145,7 +153,9 @@
       else if (camada.firstElementChild !== box) camada.prepend(box);
       box.classList.toggle('na-linha', !!slot);
       box.classList.toggle('varios', varios);
-      box.replaceChildren(...truques.map(id => botaoTruque(G, me, id, valem.has(id), varios)), ...botoesDePoder(G, me), ...lista.map(pilula));
+      // os que valem agora primeiro (a faixa estreita rola de lado: o que dá para tocar fica à vista)
+      const botoes = [...truques.map(id => botaoTruque(G, me, id, valem.has(id), varios)), ...botoesDePoder(G, me)];
+      box.replaceChildren(...botoes.filter(b => !b.disabled), ...botoes.filter(b => b.disabled), ...lista.map(pilula));
     });
   }
   // Mesa comum: tira a faixa de efeitos que ficou da Escalada

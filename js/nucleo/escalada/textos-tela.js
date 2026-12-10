@@ -43,7 +43,6 @@ const TELA = {
     detalhe: { marcado: 'evite recolher', gelado: '1 carta, sem 2 e 10', mao: (t) => `mão de ${t}` },
     truque: (nome, exp) => `Truque ${nome}: ${exp}`,
     agoraNao: ' (agora não)',
-    truqueQuando: (nome, exp) => `Truque ${nome}: ${exp} Use na sua vez, antes de jogar.`,
     voceTem: (txt, exp) => `Você tem ${txt}. ${exp}`,
     voceEsta: (nome, exp) => `Você está ${nome}. ${exp}`,
     seusEfeitos: 'Seus efeitos',
