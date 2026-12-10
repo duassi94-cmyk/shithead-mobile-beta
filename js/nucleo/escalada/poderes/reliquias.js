@@ -75,7 +75,7 @@ const COROA_GELADA = {
       if (!podeUsar(bot, 'coroa_gelada')) return {};
       return next && next !== bot && totalCards(next) <= 3 ? { coroa: true } : {};
     },
-    // Tela: no menu ⋯, arma a Coroa para a próxima jogada (escondida quando já foi usada)
+    // Tela: no botão acima da mão, arma a Coroa para a próxima jogada (escondida quando já foi usada)
     pedidosNoMenu: (player) => (nivel(player, 'coroa_gelada') ? [{
       id: 'coroa_gelada', txt: BOTOES.coroa, icone: 'i-crown', pedido: { coroa: true },
       pode: podeUsar(player, 'coroa_gelada'), aoArmar: BOTOES.coroaArmada, aoGuardar: BOTOES.coroaGuardada

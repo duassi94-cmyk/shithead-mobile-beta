@@ -59,7 +59,7 @@ const MOMENTOS = Object.freeze({
   cartasMostradas: 'soma',   // (state, quemVe, alvo) → quantas cartas da mão de alvo quemVe enxerga (Interrogatório; Infinity = todas)
   // Tela (o botão do poder fica junto do poder; o texto, em ../textos.js)
   opcoesRecolher: 'lista',   // (state, player) → [{ txt, acao }]: botões da escolha "Pegar o monte"
-  pedidosNoMenu: 'lista',    // (player) → [{ id, txt, icone, pedido, pode, aoArmar, aoGuardar }]: botão do menu ⋯ que arma um pedido para a próxima jogada
+  pedidosNoMenu: 'lista',    // (player) → [{ id, txt, icone, pedido, pode, aoArmar, aoGuardar }]: botão acima da mão (faixa dos seus efeitos) que arma um pedido para a próxima jogada
   botoesNaVez: 'lista'       // (state, player) → [{ id, txt, acao, passos?, naMao? }]: botão de ação própria do poder na sua vez ou na preparação (Mão do Ladrão, Troca Ousada, Atalho: comprar). passos: [{ titulo, opcoes: [{ txt, campos }] }], cada escolha junta os campos à ação; naMao: o botão aparece também no lugar da mão vazia
 });
 

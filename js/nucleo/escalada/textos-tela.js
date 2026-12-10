@@ -50,8 +50,7 @@ const TELA = {
     maoAte: (t) => `Você completa a mão até ${t} cartas`,
     mao: (t) => `Mão ${t}`,
     chip: (vidas, partida, nomes, t) => `${vidas} vidas, partida ${partida}` + (nomes ? `; ${nomes}` : '') + (t !== 3 ? `; mão de ${t}` : ''),
-    avisoTruques: 'Seus truques: toque no botão do truque, acima da sua mão.',
-    avisoMenu: (txt) => `${txt}: toque em ⋯ para usar.`,
+    avisoBotao: (txt) => `${txt}: toque no botão acima da sua mão para usar.`,
     pegarMonte: 'Pegar o monte',
     recolherTudo: 'Recolher tudo',
     seFechadaNaoServir: 'Se a fechada não servir'

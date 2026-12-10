@@ -121,7 +121,7 @@ const AJUDA = {
   cofre: { explica: 'Os montes grandes perdem as cartas baixas: você leva só o que presta.' },
   vinganca: { explica: 'Quem faz você recolher paga com a próxima vez dele.' },
   pagar_em_dobro: { explica: 'Cobrança: quem perde a vez pela sua Rasteira ainda recebe a sua carta mais baixa da mão.' },
-  // Truques (B3): uso único, na sua vez, antes de jogar (menu ⋯); o nível I é o texto do botão
+  // Truques (B3): uso único, na sua vez, antes de jogar (botão acima da mão); o nível I é o texto do botão
   // e da oferta (o registro tem a sigla T, que a tela não explica: relato de 2026-12-09, Jejum)
   fosforo: { explica: 'Limpa a mesa na hora: o monte é queimado.', niveis: ['Queima o monte agora.'] },
   lixa: { explica: 'Some com uma carta ruim: você escolhe 1 carta da sua mão e ela é queimada.', niveis: ['Queima 1 carta da sua mão, à sua escolha.'] },
@@ -215,7 +215,7 @@ function textoAposRecolher(state, player, E) {
   return txt + ` Xeque: ${de ? de.name : '?'} queimou ${n === 1 ? 'a menor carta' : `as ${n} menores cartas`}.`;
 }
 
-/* ---- Botões da mesa: as escolhas ao recolher e o menu ⋯ ----------------------------------
+/* ---- Botões da mesa: as escolhas ao recolher e os botões acima da mão ------------------
    Quem monta cada botão é o dono do efeito (o poder em poderes/, o mecanismo em recolher.js);
    aqui fica só a frase. */
 const nomeValor = (v) => ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A', 15: '2' }[v] || String(v));
@@ -244,7 +244,7 @@ const BOTOES = {
   perguntaUso: (nome) => `Usar ${nome} nesta jogada?`,
   usarPoder: (nome, resta) => `Usar ${nome} (${resta === 1 ? 'último uso' : `restam ${resta}`})`,
   guardarPoder: 'Guardar para depois',
-  // Truques (B3): um botão por truque no menu ⋯, e os passos de escolha da Lixa e da Isca
+  // Truques (B3): um botão por truque acima da mão, e os passos de escolha da Lixa e da Isca
   truque: (nome) => `Truque: ${nome}`,
   lixaQual: 'Lixa: queimar qual carta da mão?',
   iscaAberta: 'Isca: trocar qual das suas abertas?',

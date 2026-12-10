@@ -6,7 +6,7 @@
    você leva para a partida ficam em player.truques (vêm da run, run/truques.js); os usados vão
    para player.truquesUsados, e a run os tira ao aplicar o resultado.
    Cada truque é um poder com a ação USE_TRICK { truque, ...campos } (momento acao) e o botão no
-   menu ⋯ (momento botoesNaVez, com os passos de escolha da Lixa e da Isca). É sempre a pessoa
+   botões acima da mão (momento botoesNaVez, com os passos de escolha da Lixa e da Isca). É sempre a pessoa
    que decide usar (regra "sempre há escolha"). Os bots não usam truques.
    Onde mexer: o que cada truque faz e quando o botão aparece. */
 import { POR_ID } from '../catalogo.js';

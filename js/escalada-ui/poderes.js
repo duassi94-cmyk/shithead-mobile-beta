@@ -107,7 +107,7 @@
         return T.proxima(c.nome, c.texto, it.faltam);
       };
       if (G.boss) { const b = Mods.porId(G.boss.id); anexar(agora, itemPoder(T.boss(b.nome), b.regra, [proxima(G.boss.bossId), T.bossVencer].filter(Boolean).join(' '))); }
-      // os seus truques ainda não usados nesta partida (B3): estão no menu ⋯
+      // os seus truques ainda não usados nesta partida (B3): são botões acima da mão
       if (me.truques && me.truques.length) anexar(agora, itemPoder(T.truques(me.truques.map(id => Mods.porId(id).nome).join(', ')), T.truquesComo));
       if (G.elite) { // a elite (B2)
         const d = Mods.porId(G.elite.id);

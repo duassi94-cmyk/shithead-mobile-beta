@@ -363,6 +363,9 @@ html[data-motion="reduced"] .esc-oferta { animation: none; }
 /* Truque: botão de ação (fundo dourado) no começo da faixa; apagado fora da sua vez */
 #screen-game .meu-estado.estado-truque .meu-estado-pill { --cor: #1a120a; --fundo: var(--esc-ouro); color: #1a120a; }
 #screen-game .meu-estado.estado-truque.apagado .meu-estado-pill { opacity: 0.5; }
+/* Ações e pedidos dos poderes (2026-12-10): como os truques, com contorno; armado acende */
+#screen-game .meu-estado.estado-poder .meu-estado-pill { --fundo: transparent; background: rgba(224, 176, 96, 0.14); color: var(--esc-ouro); box-shadow: inset 0 0 0 1.5px var(--esc-ouro); }
+#screen-game .meu-estado.estado-poder.armado .meu-estado-pill { background: var(--esc-ouro); color: #1a120a; }
 /* acabou de chegar: salta uma vez */
 #screen-game .meu-estado.novo .meu-estado-pill { animation: escEstadoNovo 0.7s cubic-bezier(0.2, 1.5, 0.4, 1); }
 @keyframes escEstadoNovo { 0% { transform: scale(0.5); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }

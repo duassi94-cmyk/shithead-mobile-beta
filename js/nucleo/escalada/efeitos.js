@@ -139,7 +139,7 @@ const iaSemJogada = (state, bot) => PODERES.algum('iaSemJogada', state, bot);
 // Quantas cartas da mão de alvo quemVe enxerga (Interrogatório; Infinity = todas)
 const cartasMostradas = (state, quemVe, alvo) => PODERES.soma('cartasMostradas', state, quemVe, alvo);
 const botoesNaVez = (state, player) => PODERES.lista('botoesNaVez', state, player);
-// Tela: os botões ao pegar o monte (poderes no lugar de recolher, depois o recolher com plano) e o menu ⋯
+// Tela: os botões ao pegar o monte (poderes no lugar de recolher, depois o recolher com plano) e os botões acima da mão
 const opcoesRecolher = (state, player) => [...PODERES.lista('opcoesRecolher', state, player), ...opcoesDoPlano(state, player)];
 const pedidosNoMenu = (player) => PODERES.lista('pedidosNoMenu', player);
 const iaLimite7 = (bot, card) => (bot && card.val === 7 ? limiteDo7(bot) : null);

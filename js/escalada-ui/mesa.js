@@ -1,8 +1,8 @@
 'use strict';
 /* js/escalada-ui/mesa.js · PEÇAS DO ESCALADA NA MESA
    Estados nos assentos dos bots (com Vulnerável e as cartas que um poder mostra), seus efeitos e
-   escudos junto da mão, vidas no painel de vez, regra do boss na faixa, os pedidos e as ações dos
-   poderes no menu ⋯ e as escolhas ao pegar o monte ou virar uma carta fechada. Esta tela não
+   escudos junto da mão, vidas no painel de vez, regra do boss na faixa, os truques, pedidos e ações
+   dos poderes como botões na faixa dos seus efeitos e as escolhas ao pegar o monte ou virar uma carta fechada. Esta tela não
    conhece poder pelo nome: os botões e os passos de escolha vêm de cada poder (Mods.opcoesRecolher,
    opcoesFechada, pedidosNoMenu, botoesNaVez; o texto em js/nucleo/escalada/textos.js).
    Onde mexer: como o que aparece do Escalada durante a partida é desenhado. */
@@ -10,7 +10,7 @@
   const { limpo, el, anexar, icone, botao, maiuscula } = window.EscUI;
   const T = Mods.TELA.mesa; // as frases desta tela (js/nucleo/escalada/textos-tela.js)
   const ICONE_ESTADO = { marcado: 'i-target', gelado: 'i-frost', desfalcado: 'i-cut', sobrecarregado: 'i-anchor' };
-  const armados = new Set(); // pedidos do menu ⋯ armados para a próxima jogada (ex.: Coroa Gelada)
+  const armados = new Set(); // pedidos armados para a próxima jogada (ex.: Coroa Gelada)
   /* ---- Peças na mesa ---------------------------------------------------------------------- */
   // As cartas da mão de p que você enxerga por um poder (Mods.cartasMostradas): as primeiras da mão
   function cartasQueVejo(p) {
@@ -69,6 +69,32 @@
       on: { click: (ev) => { ev.stopPropagation(); if (vale) usarBotao(id); else showInfoToast(T.truqueQuando(nome, explica)); } } },
       el('span', { class: 'meu-estado-pill' }, icone('i-flask'), el('b', {}, nome)));
   }
+  /* As ações e os pedidos dos poderes (pedido do Eduardo, 2026-12-10: "tire do menu"): saem do
+     menu ⋯ e viram botões na mesma faixa, logo depois dos truques. Ação da vez (Troca Ousada,
+     Mão do Ladrão, Atalho): só aparece quando dá para usar. Pedido (Coroa Gelada): aparece
+     enquanto houver uso, e acende quando está armado para a próxima jogada. */
+  function rotuloPoder(id, txt) {
+    const d = Mods.porId(id);
+    return d && !txt.includes(d.nome) ? `${d.nome}: ${txt}` : txt;
+  }
+  function botaoPoder(id, txt, iconeId, aoTocar, armado) {
+    const d = Mods.porId(id);
+    const explica = limpo(Mods.explicacao(id) || (d && d.efeito) || '');
+    const rotulo = rotuloPoder(id, txt); // a frase inteira: no aviso e na leitura de tela; na faixa, só o nome (cabe)
+    return el('button', { type: 'button', class: 'meu-estado estado-truque estado-poder' + (armado ? ' armado' : ''), 'data-poder': id,
+      'aria-label': explica ? `${rotulo}. ${explica}` : rotulo, ...(armado != null ? { 'aria-pressed': String(!!armado) } : {}),
+      on: { click: (ev) => { ev.stopPropagation(); aoTocar(); } } },
+      el('span', { class: 'meu-estado-pill' }, icone(iconeId || 'i-hand'), el('b', {}, d ? d.nome : rotulo)));
+  }
+  function botoesDePoder(G, me) {
+    if (!me || !G || G.players.find(p => p.id === myPlayerId) !== me) return [];
+    const vez = (G.phase === 'SWAP' && !me.readySwap) || (G.phase === 'PLAY' && G.players[G.turnIdx] === me);
+    const acoes = (vez ? Mods.botoesNaVez(G, me) : []).filter(b => b.aviso !== 'truques')
+      .map(b => botaoPoder(b.id, b.txt, b.icone, () => usarBotao(b.id)));
+    const pedidos = Mods.pedidosNoMenu(me).filter(p => p.pode)
+      .map(p => botaoPoder(p.id, p.txt, p.icone, () => armar(p.id), armados.has(p.id)));
+    return [...acoes, ...pedidos];
+  }
   function desenharMeusEstados(me) {
     // estados que você está sofrendo + os escudos que tem (pedido do Eduardo); escudos por último
     const todos = me ? (estadosDoAssento(me) || []) : [];
@@ -103,7 +129,8 @@
          encolhia; agora as cartas ficam do tamanho de quando não há efeito);
        - só com as cartas da mesa e no resumo: uma linha própria no topo. */
     const zona = document.getElementById('player-zone');
-    const tem = lista.length + truques.length > 0;
+    const poderes = botoesDePoder(G, me).length;
+    const tem = lista.length + truques.length + poderes > 0;
     if (zona) zona.classList.toggle('com-estados', tem);
     const soMesa = !!zona && zona.classList.contains('table-only');
     [['.hand-layer', 'meus-estados-leque'], ['.hand-dock', 'meus-estados-resumo']].forEach(([sel, id]) => {
@@ -118,7 +145,7 @@
       else if (camada.firstElementChild !== box) camada.prepend(box);
       box.classList.toggle('na-linha', !!slot);
       box.classList.toggle('varios', varios);
-      box.replaceChildren(...truques.map(id => botaoTruque(G, me, id, valem.has(id), varios)), ...lista.map(pilula));
+      box.replaceChildren(...truques.map(id => botaoTruque(G, me, id, valem.has(id), varios)), ...botoesDePoder(G, me), ...lista.map(pilula));
     });
   }
   // Mesa comum: tira a faixa de efeitos que ficou da Escalada
@@ -157,40 +184,27 @@
       flag.hidden = false;
       flag.replaceChildren(icone('i-crown'), ` ${b.nome}: ${limpo(b.regra)}`);
     }
-    // Pedidos do menu ⋯: um botão por pedido que você tem; escondido quando não dá mais para usar
-    const menu = document.getElementById('game-menu');
-    const pedidos = me ? Mods.pedidosNoMenu(me) : [];
-    pedidos.forEach(p => {
-      const id = 'btn-esc-pedido-' + p.id;
-      if (menu && !document.getElementById(id)) {
-        menu.prepend(el('button', { id, class: 'menu-item', type: 'button', on: { click: () => armar(p.id) } }, icone(p.icone), el('span', {}, p.txt)));
-      }
-      const b = document.getElementById(id);
-      if (b) b.hidden = !p.pode;
-    });
-    document.querySelectorAll('[id^="btn-esc-pedido-"]').forEach(b => { if (!pedidos.some(p => b.id === 'btn-esc-pedido-' + p.id)) b.hidden = true; });
     desenharBotoesDaVez(G, me);
   }
 
   /* ---- Ações próprias dos poderes (Mods.botoesNaVez) ---------------------------------------
-     Na sua vez (e na preparação): um botão no menu ⋯ por ação; com naMao, também no lugar da
-     mão vazia. Na 1ª vez que um aparece na partida, um aviso diz onde está. Tocar percorre os
-     passos de escolha do poder (a escolha rápida, abrirEscolha) e envia a ação. */
+     Na sua vez (e na preparação): um botão por ação na faixa dos seus efeitos (botoesDePoder);
+     com naMao, também no lugar da mão vazia. Na 1ª vez que um aparece na partida, um aviso diz
+     onde está. Tocar percorre os passos de escolha do poder (a escolha rápida, abrirEscolha) e
+     envia a ação. */
   const avisados = new Set();
   function desenharBotoesDaVez(G, me) {
-    document.querySelectorAll('[id^="btn-esc-vez-"], .esc-na-mao').forEach(b => b.remove());
+    document.querySelectorAll('.esc-na-mao').forEach(b => b.remove());
     if (!me || G.players.find(p => p.id === myPlayerId) !== me) return;
     const vez = (G.phase === 'SWAP' && !me.readySwap) || (G.phase === 'PLAY' && G.players[G.turnIdx] === me);
     const lista = vez ? Mods.botoesNaVez(G, me) : [];
-    const menu = document.getElementById('game-menu');
     const mao = document.querySelector('#player-zone .hand-layer');
     lista.forEach(b => {
       if (b.aviso === 'truques') return; // truques: botões na faixa dos seus efeitos (desenharMeusEstados)
-      if (menu) menu.prepend(el('button', { id: 'btn-esc-vez-' + b.id, class: 'menu-item', type: 'button', on: { click: () => { menu.hidden = true; usarBotao(b.id); } } }, icone(b.icone || 'i-hand'), el('span', {}, b.txt)));
       if (b.naMao && mao && !me.hand.length) mao.prepend(botao(b.txt, () => usarBotao(b.id), 'btn btn-secondary esc-na-mao', 'i-plus')); // como a faixa de efeitos: fora do que a mesa redesenha
       // um aviso por botão (ou por grupo: os truques avisam uma vez só)
       const chave = b.aviso || b.id;
-      if (!avisados.has(chave) && !b.naMao) { avisados.add(chave); showInfoToast(b.aviso === 'truques' ? T.avisoTruques : T.avisoMenu(b.txt)); }
+      if (!avisados.has(chave) && !b.naMao) { avisados.add(chave); showInfoToast(T.avisoBotao(rotuloPoder(b.id, b.txt))); }
     });
   }
   function usarBotao(id) {
@@ -212,14 +226,14 @@
     if (!p) return;
     if (armados.has(id)) armados.delete(id); else armados.add(id);
     showInvalidWarning(armados.has(id) ? p.aoArmar : p.aoGuardar);
-    document.getElementById('game-menu').hidden = true;
+    desenharMeusEstados(me); // o botão acende ou apaga
   }
   // Os pedidos armados vão junto da próxima jogada (e se desarmam)
   function opcoesJogada() {
     const me = G && G.players.find(p => p.id === myPlayerId);
     const extra = {};
     if (me && armados.size) Mods.pedidosNoMenu(me).forEach(p => { if (armados.has(p.id)) Object.assign(extra, p.pedido); });
-    armados.clear();
+    if (armados.size) { armados.clear(); if (me) desenharMeusEstados(me); }
     return extra;
   }
 

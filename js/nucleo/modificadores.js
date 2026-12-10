@@ -50,7 +50,7 @@ const Mods = {
   // textos para quem joga
   textoNivel: textos.textoNivel, textoRequisitos: textos.textoRequisitos, textoUsoExtra: textos.textoUsoExtra, explicacao: textos.explicacao, textoMuda: textos.textoMuda,
   textoAposRecolher: textos.textoAposRecolher, nomeValor: textos.nomeValor, nomeCarta: textos.nomeCarta, DICAS: textos.DICAS, TELA,
-  // tela da mesa: botões de quem recolhe e do menu ⋯ (cada poder põe o seu)
+  // tela da mesa: botões de quem recolhe e acima da mão (cada poder põe o seu)
   opcoesRecolher: efeitos.opcoesRecolher, opcoesFechada: efeitos.opcoesFechada,
   completarFechada: efeitos.completarFechada, naoUsarNaFechada: efeitos.naoUsarNaFechada, perguntasNaJogada: efeitos.perguntasNaJogada, perguntasNoRecolher: efeitos.perguntasNoRecolher,
   pedidosNoMenu: efeitos.pedidosNoMenu,

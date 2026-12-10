@@ -621,21 +621,28 @@ self.Cenas = (() => {
       ['estado', () => { $('#esc-escolha button').click(); return eu().hand.length === 3 && G.discard.length > 0 && G.players[G.turnIdx] === eu(); }, 'comprar não completou a mão, recolheu, ou passou a vez']]);
 
   const clicarEscolha = (i = 0) => { const b = $$('#esc-escolha button')[i]; if (b) b.click(); return !!b; };
-  cena('mesa-ladrao', 'Escalada (B1): Mão do Ladrão no menu ⋯, com os 2 passos (pegar e dar)',
+  cena('mesa-ladrao', 'Escalada (B1): Mão do Ladrão como botão acima da mão, com os 2 passos (pegar e dar)',
     () => {
       mesaEscalada({ build: { mao_do_ladrao: 2 } }); suaVez();
       const bot = G.players.find(p => p !== eu()); bot.open = [carta(10, '10', '♦'), carta(5, '5', '♣')];
       renderGame();
     },
-    [['estado', () => !!$('#btn-esc-vez-mao_do_ladrao'), 'o botão não está no menu ⋯'],
-      ['estado', () => { $('#btn-esc-vez-mao_do_ladrao').click(); return !!$('#esc-escolha'); }, 'tocar não abriu a escolha'],
+    [['estado', () => Mods.botoesNaVez(G, eu()).some(b => b.id === 'mao_do_ladrao'), 'a Mão do Ladrão não oferece o botão na sua vez'],
+      ['estado', () => { if (!temLayout()) return true; const b = $('.meus-estados [data-poder="mao_do_ladrao"]'); if (!b || $$('#game-menu button').some(x => /Ladrão/.test(x.textContent))) return false; b.click(); return !!$('#esc-escolha'); }, 'o botão não está acima da mão (ou ainda está no menu ⋯), ou tocar não abriu a escolha'],
       ['toque', '#esc-escolha button'],
-      ['estado', () => { const antes = eu().hand.length; return clicarEscolha(0) && clicarEscolha(0) && eu().hand.length === antes && eu().hand.some(c => c.val === 10) && G.players[G.turnIdx] === eu(); }, 'a troca não pegou o 10, ou passou a vez']]);
+      ['estado', () => { if (!temLayout()) return true; const antes = eu().hand.length; return clicarEscolha(0) && clicarEscolha(0) && eu().hand.length === antes && eu().hand.some(c => c.val === 10) && G.players[G.turnIdx] === eu(); }, 'a troca não pegou o 10, ou passou a vez']]);
 
-  cena('troca-ousada', 'Escalada (B1): Troca Ousada na preparação, pelo menu ⋯ (qual aberta de um bot, qual fechada sua)',
+  cena('troca-ousada', 'Escalada (B1): Troca Ousada na preparação, pelo botão acima da mão (qual aberta de um bot, qual fechada sua)',
     () => { mesaEscalada({ build: { troca_ousada: 2 } }); eu().readySwap = false; renderGame(); },
-    [['estado', () => G.phase === 'SWAP' && !!$('#btn-esc-vez-troca_ousada'), 'o botão não está no menu ⋯ na preparação'],
-      ['estado', () => { $('#btn-esc-vez-troca_ousada').click(); return clicarEscolha(0) && clicarEscolha(1) && eu().closed[1].espiada; }, 'a aberta do bot não foi para a 2ª fechada']]);
+    [['estado', () => G.phase === 'SWAP' && Mods.botoesNaVez(G, eu()).some(b => b.id === 'troca_ousada'), 'a Troca Ousada não oferece o botão na preparação'],
+      ['estado', () => { if (!temLayout()) return true; const b = $('.meus-estados [data-poder="troca_ousada"]'); if (!b) return false; b.click(); return clicarEscolha(0) && clicarEscolha(1) && eu().closed[1].espiada; }, 'a aberta do bot não foi para a 2ª fechada']]);
+
+  // Coroa Gelada (2026-12-10): saiu do menu ⋯; o botão acima da mão arma e acende, e a jogada leva o pedido
+  cena('mesa-coroa', 'Escalada: Coroa Gelada como botão acima da mão. Tocar arma (acende); tocar de novo guarda',
+    () => { mesaEscalada({ build: {}, reliquias: ['coroa_gelada'] }); suaVez(); renderGame(); },
+    [['estado', () => Mods.pedidosNoMenu(eu()).some(p => p.id === 'coroa_gelada' && p.pode), 'a Coroa não oferece o pedido'],
+      ['estado', () => { if (!temLayout()) return true; if (!$('.meus-estados [data-poder="coroa_gelada"]')) return false; $('.meus-estados [data-poder="coroa_gelada"]').click(); const b = $('.meus-estados [data-poder="coroa_gelada"]'); return b.getAttribute('aria-pressed') === 'true' && b.classList.contains('armado'); }, 'tocar não armou'],
+      ['estado', () => { if (!temLayout()) return true; $('.meus-estados [data-poder="coroa_gelada"]').click(); return $('.meus-estados [data-poder="coroa_gelada"]').getAttribute('aria-pressed') === 'false'; }, 'tocar de novo não guardou']]);
 
   cena('mesa-vulneravel', 'Escalada (B1): bot Gelado e Desfalcado (Vulnerável) mostrando 2 cartas (Interrogatório II) no assento',
     () => {

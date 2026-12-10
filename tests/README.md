@@ -128,6 +128,7 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `jogada-mao-enxuta` | Escalada (Encosta): jogar um par com 6 cartas e a Mão Enxuta pergunta se passa o monte |
 | `mesa-travada` | Ciclo sem fim: as mesmas cartas rodando avisam, na jogada antes, que a próxima recolhida queima o monte |
 | `oferta` | Escalada: oferta de melhoria; tocar só marca, Confirmar embaixo, melhorias ativas à vista |
+| `mesa-coroa` | Coroa Gelada como botão acima da mão: tocar arma (acende), tocar de novo guarda |
 | `oferta-selos` | Selos Abre, Rumo a e andar 2 com balão: o que o Lendário ou Duo faz e pede; tocar no selo não marca a opção |
 | `oferta-calice` | Mesa do Cálice: marcar uma melhoria mostra qual sobe junto (linha e selo); Confirmar sobe as duas |
 | `run-inicio` | Escalada: tela da run antes da 1ª partida, sem melhorias (não pode aparecer "null"), com o convite opcional (árvores e dicas) que aparece no início de toda run |
@@ -137,8 +138,8 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `oferta-camadas` | Cartão da oferta em 3 camadas: naipe, nome e pontos de nível; selos Nova/Sobe/Abre; o novo em dourado; "Como funcionam" abre os detalhes; a pílula da opção marcada acende |
 | `mesa-atalho` | B1: Atalho com a mão vazia e baralho: Comprar no lugar da mão, as abertas valem, e Comprar completa a mão sem passar a vez |
 | `mesa-atalho-1-carta` | Atalho com 1 carta na mão que não serve: Pegar o monte oferece comprar no lugar, e a vez continua |
-| `mesa-ladrao` | B1: Mão do Ladrão no menu ⋯, com os 2 passos (pegar o 10 da mesa de um bot, dar uma carta); a vez continua |
-| `troca-ousada` | B1: Troca Ousada na preparação, pelo menu ⋯: a carta da mão vai para a 2ª fechada (conhecida) |
+| `mesa-ladrao` | B1: Mão do Ladrão como botão acima da mão, com os 2 passos (pegar o 10 da mesa de um bot, dar uma carta); a vez continua |
+| `troca-ousada` | B1: Troca Ousada na preparação, pelo botão acima da mão: a carta da mão vai para a 2ª fechada (conhecida) |
 | `mesa-vulneravel` | B1: bot Gelado e Desfalcado com o ícone do Vulnerável e as 2 cartas que o Interrogatório mostra, dentro do assento |
 | `oferta-primeira` | Escalada: a 1ª oferta, sem melhorias ainda (não pode aparecer "null") |
 | (todas) | Toda cena com a mesa confere também: a faixa de avisos não cobre o monte, as cartas da mão cabem na sua área (na altura; a parte que rola conta só o que está à vista) e as cartas da mesa não cobrem o botão "+ iguais" |
