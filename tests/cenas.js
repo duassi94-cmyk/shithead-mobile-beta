@@ -38,8 +38,7 @@ self.Cenas = (() => {
     if (esc && esc.remove) esc.remove();
     const arv = document.getElementById('esc-arvores'); // a folha das árvores
     if (arv && arv.remove) arv.remove();
-    const ov = document.getElementById('board-overlay');
-    if (ov && ov.classList) ov.classList.remove('show');
+    closeBoardOverlay();
     if (typeof G !== 'undefined' && G) { G.phase = 'ABANDONED'; }
   }
   // Partida local contra bots, com sorteio fixo, sem som
@@ -667,9 +666,22 @@ self.Cenas = (() => {
     },
     // O assento exato: o Interrogatório marca também os vizinhos, então há selos em mais de um
     // assento, e o dentroDe compara com o 1º elemento do seletor pai
-    [['visivel', '.seat .estado-vulneravel'], ['visivel', '.seat .estado-mostra'],
+    [['visivel', '.seat .estado-vulneravel'], ['visivel', '.seat .estado-mostra'], ['toque', '.seat-explica'],
+      ['estado', () => { if (!temLayout()) return true; $('.seat-explica').click(); const b = $('#esc-kw-balao'); const ok = !!b && /Vulnerável/.test(b.textContent) && /Gelado/.test(b.textContent); if (b) b.remove(); return ok; }, 'tocar no assento não explicou os estados'],
       ['dentroDe', '.seat[data-seat-id="b1"] .estado-pill', '.seat[data-seat-id="b1"]', 2],
       ['dentroDe', '.seat[data-seat-id="b2"] .estado-pill', '.seat[data-seat-id="b2"]', 2]]);
+
+  // Bloco 4 (2026-12-23): janelas e foco do teclado. Só no navegador: a bancada não tem foco de verdade
+  const tecla = (key) => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  const foco = (sel) => !!(document.activeElement && document.activeElement.matches(sel));
+  const noNavegador = (fn) => () => !temLayout() || fn();
+  cena('foco-janelas', 'Teclado: painel, confirmação e escolha recebem o foco, fecham no Esc e o devolvem; jogar uma carta mantém o foco na mesa',
+    () => { mesaLocal(); suaVez(); },
+    [['estado', noNavegador(() => { openBoard('rules'); return foco('#board-overlay [data-overlay-tab="rules"]'); }), 'o painel abriu sem receber o foco'],
+      ['estado', noNavegador(() => { tecla('Escape'); return foco('#btn-game-menu') && !$('#board-overlay').classList.contains('show'); }), 'o Esc não fechou o painel ou perdeu o foco'],
+      ['estado', noNavegador(() => { askDialog({ text: 'Teste?' }); const entrou = foco('#btn-dialog-yes'); tecla('Escape'); return entrou && $('#modal-dialog').hidden && foco('#btn-game-menu'); }), 'a confirmação não fechou no Esc ou perdeu o foco'],
+      ['estado', noNavegador(() => { EscUI.abrirEscolha('Teste', [{ txt: 'Uma', acao: {} }], () => {}); const entrou = foco('#esc-escolha button'); tecla('Escape'); return entrou && !$('#esc-escolha') && foco('#btn-game-menu'); }), 'a escolha não fechou no Esc ou perdeu o foco'],
+      ['estado', noNavegador(() => { const c = cartasDaMao().find(x => /pode jogar/.test(x.getAttribute('aria-label'))); if (!c) return false; c.focus(); tecla('Enter'); return foco('.playing-card, #hand-dock'); }), 'jogar uma carta perdeu o foco']]);
 
   cena('portas', 'Escalada (B2): a escolha da próxima mesa na Encosta (3 antes do boss: naipe, Cálice e Elite); tocar marca, Ir para confirma',
     () => {

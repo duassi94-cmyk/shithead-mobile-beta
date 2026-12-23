@@ -57,10 +57,10 @@
       border: 2px solid var(--bg-dark);
     }
     .profile-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-    .profile-fields input { width: 100%; font-size: 1rem; padding: 10px 12px; }
+    .profile-fields input { width: 100%; min-height: var(--tap); font-size: 1rem; padding: 10px 12px; }
     .field-label { font-size: 0.72rem; color: var(--text-dim); font-weight: 700; }
     .photo-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-    .photo-actions .btn { flex: 1 1 auto; min-height: 40px; }
+    .photo-actions .btn { flex: 1 1 auto; }
 
     .home-actions { display: flex; flex-direction: column; gap: 10px; }
     .hero-btn {
@@ -220,7 +220,7 @@
     .deck-seg { display: flex; flex: 1; background: rgba(2, 6, 23, 0.6); border-radius: 10px; padding: 3px; gap: 3px; }
     .deck-seg button {
       flex: 1;
-      min-height: 38px;
+      min-height: var(--tap);
       border: none;
       border-radius: 8px;
       background: transparent;
@@ -315,6 +315,10 @@
       font-size: 0.88rem;
       outline: none;
     }
+    /* O zoom da página é livre: com letra menor que 16 px, o iPhone aproxima a tela sozinho ao
+       tocar no campo. No toque, os campos ficam em 16 px */
+    @media (pointer: coarse) { input[type="text"], input[type="number"], select, .slot-left-bot select { font-size: 16px; } }
+    .lobby-view:focus, .overlay-modal:focus { outline: none; } /* recebem o foco pelo código, não são controles */
     input[type="checkbox"] {
       width: 20px;
       height: 20px;
@@ -323,6 +327,7 @@
     }
 
     .btn {
+      min-height: var(--tap);
       background: var(--accent);
       color: var(--ink);
       font-weight: 800;
@@ -371,7 +376,7 @@
       align-items: center;
       justify-content: space-between;
       background: rgba(15, 23, 42, 0.68);
-      padding: 7px 10px;
+      padding: 4px 10px;
       border-radius: 9px;
       font-size: 0.84rem;
       gap: 8px;
@@ -385,7 +390,7 @@
     .slot-left strong { overflow-wrap: anywhere; line-height: 1.2; }
     .slot-left .avatar-sm, .slot-left .badge { flex-shrink: 0; }
     .slot-left-bot { flex: 1 1 auto; }
-    .slot-left-bot select { flex: 1 1 auto; min-width: 0; padding: 4px 6px; font-size: 0.78rem; }
+    .slot-left-bot select { flex: 1 1 auto; min-width: 0; min-height: var(--tap); padding: 4px 6px; font-size: 0.78rem; }
     .badge {
       padding: 3px 8px;
       border-radius: 99px;
@@ -413,13 +418,14 @@
       gap: 5px;
     }
 
-    .btn-xs { padding: 5px 9px; font-size: 0.76rem; border-radius: 8px; }
-    .btn-sm { padding: 7px 14px; font-size: 0.8rem; }
+    .btn-xs { min-height: var(--tap); padding: 5px 9px; font-size: 0.76rem; border-radius: 8px; }
+    .btn-sm { min-height: var(--tap); padding: 7px 14px; font-size: 0.8rem; }
 
     .lobby-start-row { display: flex; gap: 8px; margin-top: 8px; }
     .lobby-start-row .btn { flex: 1; }
     .lobby-start-row #btn-start-match { flex: 2; }
-    .sim-row { border-top: 1px dashed rgba(255,255,255,0.12); padding-top: 8px; }
+    .sim-row { border-top: 1px dashed rgba(255,255,255,0.12); padding-top: 4px; }
+    .sim-row > label { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; }
     .camera-modal {
       display: none;
       position: fixed;
@@ -462,6 +468,7 @@
       border: none;
       background: transparent;
       color: var(--text-dim);
+      min-height: var(--tap);
       font-size: 0.72rem;
       font-weight: 800;
       padding: 4px 10px;
@@ -470,7 +477,7 @@
       white-space: nowrap;
     }
     .board-tab.active { background: var(--accent); color: var(--ink); }
-    .board-note { font-size: 0.68rem; color: var(--text-dim); }
+    .board-note { font-size: var(--fs-min); color: var(--text-dim); }
     .board-empty { font-size: 0.8rem; color: var(--text-dim); padding: 6px 0; }
     .board { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
     .board th { font-size: 0.68rem; color: var(--text-dim); font-weight: 700; padding: 3px 2px; text-align: center; }
@@ -524,7 +531,7 @@
     .resume-box { border: 1px solid rgba(16, 185, 129, 0.7); background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(56, 189, 248, 0.1)); }
     .resume-text { font-size: 0.82rem; line-height: 1.35; }
     /* Selo BETA / LOCAL ao lado do nome (versões de teste, com salas separadas) */
-    .env-badge { font-size: 0.62rem; letter-spacing: 1px; vertical-align: middle; padding: 2px 7px; border-radius: 99px; background: var(--cyan); color: var(--ink); -webkit-text-fill-color: var(--ink); -webkit-background-clip: border-box; background-clip: border-box; }
+    .env-badge { font-size: var(--fs-min); letter-spacing: 1px; vertical-align: middle; padding: 2px 7px; border-radius: 99px; background: var(--cyan); color: var(--ink); -webkit-text-fill-color: var(--ink); -webkit-background-clip: border-box; background-clip: border-box; }
     .env-badge[hidden] { display: none; }
     /* Selo e botão do Escalada decididos antes de pintar (html[data-env], js/ambiente.js):
        nada aparece depois empurrando a tela. Na oficial, nada disso aparece. */

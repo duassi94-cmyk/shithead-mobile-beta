@@ -172,6 +172,7 @@
       if (lobbySlots.length >= 6) {
         document.getElementById('sel-decks').value = '2';
       }
+      const foco = Foco.marcar(container);
       container.innerHTML = '';
 
       lobbySlots.forEach((slot, idx) => {
@@ -189,7 +190,7 @@
             <div class="slot-right">
               ${idx === 0 ? '<span class="badge">Host</span>' : (isHost
                 ? `<span class="badge ${clientConns.some(c => c.__playerId === slot.id) ? 'badge-online' : 'badge-offline'}">${clientConns.some(c => c.__playerId === slot.id) ? 'online' : 'offline'}</span>
-                   <button data-kick="${idx}" class="btn btn-danger slot-x" title="Remover jogador">X</button>`
+                   <button data-kick="${idx}" class="btn btn-danger slot-x" title="Remover jogador" aria-label="Remover ${esc(slot.name)}">X</button>`
                 : '<span class="badge">Humano</span>')}
             </div>
           `;
@@ -199,14 +200,14 @@
             <div class="slot-left slot-left-bot">
               <span class="badge slot-num">#${idx + 1}</span>
               <img src="${esc(avatarSrc)}" class="avatar-sm" alt="" />
-              <select data-idx="${idx}" class="sel-bot-persona" title="Nível do bot">
+              <select data-idx="${idx}" class="sel-bot-persona" title="Nível do bot" aria-label="Bot do lugar ${idx + 1}">
                 <option value="easy" ${slot.persona === 'easy' ? 'selected' : ''}>Tio Barnabé (Fácil)</option>
                 <option value="medium" ${slot.persona === 'medium' ? 'selected' : ''}>Madame Lola (Médio)</option>
                 <option value="hard" ${slot.persona === 'hard' ? 'selected' : ''}>Dr. Chaos (Difícil)</option>
                 <option value="random">Aleatório</option>
               </select>
             </div>
-            ${lobbySlots.length > 3 ? `<button data-remove="${idx}" class="btn btn-danger slot-x" title="Remover bot">X</button>` : ''}
+            ${lobbySlots.length > 3 ? `<button data-remove="${idx}" class="btn btn-danger slot-x" title="Remover bot" aria-label="Remover ${esc(slot.name)}, lugar ${idx + 1}">X</button>` : ''}
           ` : `
             <div class="slot-left">
               <span class="badge slot-num">#${idx + 1}</span>
@@ -254,6 +255,7 @@
           kickPlayer(slot.id);
         });
       });
+      Foco.repor(foco);
       renderRulesSummary();
       if (currentView === 'home') renderHomeView();
     }

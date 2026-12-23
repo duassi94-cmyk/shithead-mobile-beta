@@ -36,6 +36,7 @@ valor pode mudar. **Sessão** (papel do aparelho): só as transições de `Sessa
 | `guestJoinedRoom` · sessão | jogo/05-sessao | — | jogo/60-desenho, jogo/80-telas |
 | `pendingSend` · sessão | jogo/05-sessao | — | jogo/00-estado, jogo/31-rede-host, jogo/32-rede-sala, jogo/60-desenho |
 | `Sessao` (const) | jogo/05-sessao | — | jogo/20-placar, jogo/31-rede-host, jogo/32-rede-sala, jogo/40-partida, jogo/80-telas |
+| `Foco` (const) | jogo/08-foco | — | jogo/00-estado, jogo/20-placar, jogo/60-desenho, jogo/80-telas, jogo/81-regras-ui, jogo/82-paineis, jogo/90-eventos, escalada-ui/arvores, escalada-ui/mesa, escalada-ui/telas |
 | `lastReactionAt` | jogo/10-reacoes | — | — |
 | `GOMBRA_WINDOW_MS` (const) | jogo/10-reacoes | — | jogo/32-rede-sala |
 | `SLEEP_AFTER_MS` (const) | jogo/10-reacoes | — | jogo/32-rede-sala |
@@ -107,6 +108,7 @@ valor pode mudar. **Sessão** (papel do aparelho): só as transições de `Sessa
 | `lugarDaCarta` (const) | jogo/60-desenho | — | — |
 | `relayout` (const) | jogo/60-desenho | — | — |
 | `podeFlip` (const) | jogo/60-desenho | — | — |
+| `marcarFocoDaMesa` (const) | jogo/60-desenho | — | — |
 | `lastTipTurn` | jogo/70-tutorial | jogo/90-eventos | — |
 | `COACH_TARGET` (const) | jogo/70-tutorial | — | — |
 | `LOBBY_VIEWS` (const) | jogo/80-telas | — | — |
@@ -127,7 +129,6 @@ valor pode mudar. **Sessão** (papel do aparelho): só as transições de `Sessa
 | `deferredInstall` | jogo/82-paineis | — | — |
 | `gameMenu` (const) | jogo/90-eventos | — | — |
 | `gameMenuBtn` (const) | jogo/90-eventos | — | — |
-| `closeBoardOverlay` (const) | jogo/90-eventos | — | — |
 | `cameraStream` | jogo/90-eventos | — | — |
 | `cameraFacing` | jogo/90-eventos | — | — |
 | `syncJokerSelect` (const) | jogo/90-eventos | — | — |

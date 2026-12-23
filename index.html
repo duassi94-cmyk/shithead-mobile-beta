@@ -2,7 +2,7 @@
 <html lang="pt-BR" data-visual="taverna">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1d130b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -732,14 +732,14 @@
       <div class="rotate-hint" role="status"><b aria-hidden="true">📱↻</b>Gire o celular para jogar em pé<small>Nesta tela a mesa só cabe com o celular em pé. A partida continua normalmente.</small></div>
 
       <!-- Modal de Duelo de Velocidade -->
-      <div id="modal-speed" class="overlay-modal">
+      <div id="modal-speed" class="overlay-modal" role="dialog" aria-modal="true" aria-labelledby="speed-title" aria-describedby="speed-desc" tabindex="-1">
         <h2 id="speed-title">Empate na Carta Mais Baixa!</h2>
         <p id="speed-desc">Quem tocar ou clicar mais rápido joga primeiro!</p>
         <button id="btn-speed-tap" class="btn btn-success pulse-btn">JOGAR MAIS RÁPIDO!</button>
       </div>
 
       <!-- Modal de Fim de Rodada (Derrota) -->
-      <div id="modal-gameover" class="overlay-modal gameover-modal">
+      <div id="modal-gameover" class="overlay-modal gameover-modal" role="dialog" aria-modal="true" aria-label="Fim da partida" aria-describedby="gameover-name gameover-text" tabindex="-1">
         <div class="loser-spotlight">
           <div class="loser-crown">💩</div>
           <img id="gameover-avatar" class="loser-avatar" alt="Perdedor" />

@@ -38,6 +38,7 @@ const TELA = {
     vulneravel: 'Vulnerável',
     vulneravelTitulo: (exp) => `Vulnerável: ${exp}`,
     escudos: (n) => `${n} ${n === 1 ? 'escudo' : 'escudos'}`,
+    mostra: 'mostra da mão', nomeEscudos: 'Escudos', // nos estados lidos do assento
     naMao: (cartas) => `Na mão: ${cartas}`,
     // o detalhe curto de cada estado (com 1 estado só, na pastilha)
     detalhe: { marcado: 'evite recolher', gelado: '1 carta, sem 2 e 10', mao: (t) => `mão de ${t}` },

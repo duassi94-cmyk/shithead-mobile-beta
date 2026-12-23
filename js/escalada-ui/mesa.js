@@ -25,22 +25,22 @@
       const st = p.estados[id];
       const d = Mods.porId(id);
       const n = st.vezes && st.vezes < 99 ? st.vezes : (st.queimas || 0);
-      return { id, icone: ICONE_ESTADO[id], n: n || null, titulo: d ? `${d.nome}: ${limpo(d.efeito)}` : id };
+      return { id, icone: ICONE_ESTADO[id], n: n || null, nome: d ? d.nome : id, titulo: d ? `${d.nome}: ${limpo(d.efeito)}` : id };
     });
     // Intenção da elite ou do boss: a contagem regressiva da habilidade, sempre a 1ª pastilha
     const it = G && G.intencoes && G.intencoes[p.id];
     if (it && !p.escaped) {
       const d = Mods.porId(it.id);
-      out.unshift({ id: 'intencao', icone: 'i-clock', n: it.faltam, titulo: T.intencao(d.contagem.nome, it.faltam, d.contagem.texto) });
+      out.unshift({ id: 'intencao', icone: 'i-clock', n: it.faltam, nome: d.contagem.nome, titulo: T.intencao(d.contagem.nome, it.faltam, d.contagem.texto) });
     }
     // Vulnerável (2 estados ou mais), nos modos que o têm (a mesa marca G.vulneravel)
     if (G && G.vulneravel && Mods.vulneravel(p)) out.unshift({ id: 'vulneravel', icone: 'i-crack', n: null, nome: T.vulneravel, titulo: T.vulneravelTitulo(limpo(Mods.explicacao('vulneravel'))) });
-    if (p.escudos) out.push({ id: 'escudo', icone: 'i-relic', n: p.escudos, titulo: T.escudos(p.escudos) });
+    if (p.escudos) out.push({ id: 'escudo', icone: 'i-relic', n: p.escudos, nome: T.nomeEscudos, titulo: `${T.escudos(p.escudos)}. ${limpo(Mods.explicacao('escudo'))}` });
     const vejo = cartasQueVejo(p);
     if (vejo.length) {
       const nomes = vejo.map(c => Mods.nomeCarta(c));
       // na pastilha cabem 2 (o resto e a lista inteira: no título e na aba Poderes, "Nesta mesa")
-      out.push({ id: 'mostra', icone: 'i-eye', n: nomes.slice(0, 2).join('') + (nomes.length > 2 ? '…' : ''), titulo: T.naMao(nomes.join(', ')) });
+      out.push({ id: 'mostra', icone: 'i-eye', n: nomes.slice(0, 2).join('') + (nomes.length > 2 ? '…' : ''), nome: T.mostra, titulo: T.naMao(nomes.join(', ')) });
     }
     return out;
   }
@@ -303,18 +303,19 @@
      mouse) desceu na própria escolha; o clique do teclado (detail 0) e o de teste (não confiável) valem. */
   function abrirEscolha(titulo, ops, fn) {
     let box = document.getElementById('esc-escolha');
-    if (box) box.remove();
-    box = el('div', { id: 'esc-escolha', class: 'esc-escolha', role: 'dialog', 'aria-label': titulo },
+    const fechar = () => { box.remove(); Foco.fechar(box); };
+    if (box) fechar();
+    box = el('div', { id: 'esc-escolha', class: 'esc-escolha', role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo },
       el('b', {}, titulo),
-      ...ops.map(o => botao(o.txt, () => { box.remove(); fn(o.acao); }, 'btn btn-secondary w-full')),
-      botao('Cancelar', () => box.remove(), 'btn btn-link w-full'));
+      ...ops.map(o => botao(o.txt, () => { fechar(); fn(o.acao); }, 'btn btn-secondary w-full')),
+      botao('Cancelar', fechar, 'btn esc-escolha-cancelar w-full'));
     let desceuAqui = false;
     box.addEventListener('pointerdown', () => { desceuAqui = true; }, true);
     box.addEventListener('click', (ev) => {
       if (ev.isTrusted && ev.detail !== 0 && !desceuAqui) { ev.stopPropagation(); ev.preventDefault(); }
     }, true);
     anexar(document.getElementById('screen-game'), box);
-    box.querySelector('button').focus();
+    Foco.abrir(box, { foco: box.querySelector('button'), fechar });
   }
 
   Object.assign(window.EscUI, { desarmarPedidos, estadosDoAssento, cartasQueVejo, desenharMeusEstados, limparMeusEstados, aposDesenhar, opcoesJogada, aoPegarMonte, virarFechada, perguntarNaJogada, abrirEscolha });

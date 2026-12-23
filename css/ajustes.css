@@ -135,7 +135,7 @@
     .badge.slot-num { background: var(--ink); color: var(--cyan); }
     .you-tag { color: var(--cyan); font-weight: 600; }
     .slot-right { display: flex; gap: 6px; align-items: center; }
-    .btn.slot-x { padding: 3px 7px; font-size: 0.72rem; flex-shrink: 0; }
+    .btn.slot-x { min-width: var(--tap); min-height: var(--tap); padding: 3px 7px; font-size: 0.72rem; flex-shrink: 0; }
     .badge.slot-ia { flex-shrink: 0; }
 
     /* ===== Aparência escolhida em Ajustes (só neste aparelho) ===== */

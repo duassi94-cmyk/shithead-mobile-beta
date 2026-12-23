@@ -18,6 +18,11 @@
 - Telas da Escalada: filhos só por `el()` ou `anexar()` (`js/escalada-ui/base.js`); o `append` do navegador escreve "null".
 - Estilo por CSS ou `el.style.setProperty` (CSP sem `style` inline). Nada de `color-mix()` (iOS 15.4).
 
+**Foco (teclado e leitor de tela):** tudo por `js/jogo/08-foco.js`.
+- Janela por cima: `role="dialog"`, `aria-modal="true"` e nome; ao abrir, `Foco.abrir(caixa, { foco, fechar })`; depois de esconder, `Foco.fechar(caixa)`. O Esc e o Tab ficam por conta dele.
+- Pedaço que se refaz (`innerHTML`, `replaceChildren`): `const foco = Foco.marcar(pedaco)` antes e `Foco.repor(foco)` depois.
+- Botão: 44 px de altura para tocar (`var(--tap)`); letra de 11 px ou mais; contraste 4,5:1.
+
 **Testes:**
 - `sh tests/node/tudo.sh` (a carga e os cenários pegam ouvinte quebrado).
 - Uma cena em `tests/cenas.js` para a tela nova: conferir no painel `tests/cenas.html` (Chrome, 7 tamanhos) e no WebKit (`sh tests/ferramentas/webkit/webkit-cenas.sh`).

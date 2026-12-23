@@ -131,6 +131,7 @@ Escalada, nova tela, rede, testar sem navegador, publicar): [`guias/`](guias/REA
 | toque, arrastar e seleção de cartas | `js/jogo/50-toque.js` |
 | o que acontece em volta de uma jogada (som, animação, vez dos bots) | `js/jogo/40-partida.js` e `js/mesa/efeitos.js` |
 | o papel do aparelho (local, host, convidado) ao entrar, sair, cair | `js/jogo/05-sessao.js` (só ele escreve `isHost`, `hostConn`...) |
+| o foco do teclado: janelas, Esc, troca de tela | `js/jogo/08-foco.js` |
 | salas, conexão e o que cada aparelho vê | `js/jogo/30-rede-conexao.js`, `31-rede-host.js`, `32-rede-sala.js` |
 | telas de entrada, regras, ajustes | `js/jogo/80-telas.js`, `81-regras-ui.js`, `82-paineis.js` |
 | um botão (o que ele faz) | `js/jogo/90-eventos.js` |

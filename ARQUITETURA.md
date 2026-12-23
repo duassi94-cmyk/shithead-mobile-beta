@@ -43,7 +43,7 @@ flowchart TD
   D --> E["importa js/config.js, js/servicos/*, js/nucleo/*,<br/>js/bots/ia.js, js/rede/*, js/mesa/*"]
   E --> F["publica em window: Core, RulesEngine, AIEngine, Mods,<br/>Escalada, Store, SoundEngine, Mesa..."]
   F --> G["carrega ARQUIVOS.JOGO em ordem (async=false)"]
-  G --> J0["js/jogo/00-estado.js · 05-sessao.js · 10-reacoes.js · 15-limpeza-visual.js"]
+  G --> J0["js/jogo/00-estado.js · 05-sessao.js · 08-foco.js · 10-reacoes.js · 15-limpeza-visual.js"]
   J0 --> J1["js/jogo/20-placar.js · 30-rede-conexao.js · 31-rede-host.js · 32-rede-sala.js"]
   J1 --> J2["js/jogo/40-partida.js · 50-toque.js · 60-desenho.js · 70-tutorial.js"]
   J2 --> J3["js/jogo/80-telas.js · 81-regras-ui.js · 82-paineis.js · 90-eventos.js"]

@@ -141,7 +141,8 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `mesa-atalho-1-carta` | Atalho com 1 carta na mão que não serve: Pegar o monte oferece comprar no lugar, e a vez continua |
 | `mesa-ladrao` | B1: Mão do Ladrão como botão acima da mão, com os 2 passos (pegar o 10 da mesa de um bot, dar uma carta); a vez continua |
 | `troca-ousada` | B1: Troca Ousada na preparação, pelo botão acima da mão: a carta da mão vai para a 2ª fechada (conhecida) |
-| `mesa-vulneravel` | B1: bot Gelado e Desfalcado com o ícone do Vulnerável e as 2 cartas que o Interrogatório mostra, dentro do assento |
+| `mesa-vulneravel` | B1: bot Gelado e Desfalcado com o ícone do Vulnerável e as 2 cartas que o Interrogatório mostra, dentro do assento; tocar no assento explica os estados |
+| `foco-janelas` | Teclado (só no navegador): painel, confirmação e escolha de poder recebem o foco, fecham no Esc e o devolvem; jogar uma carta mantém o foco na mesa |
 | `oferta-primeira` | Escalada: a 1ª oferta, sem melhorias ainda (não pode aparecer "null") |
 | (todas) | Toda cena com a mesa confere também: a faixa de avisos não cobre o monte, as cartas da mão cabem na sua área (na altura; a parte que rola conta só o que está à vista) e as cartas da mesa não cobrem o botão "+ iguais" |
 | `som-volume` | Som: no próprio aparelho, o botão "Medir o som" mede cada efeito antes e depois de 400 sons seguidos (não sai som); mostra se o volume caiu e a diferença entre os efeitos |

@@ -402,8 +402,14 @@
       fan.style.setProperty('--sum-w', Math.floor(best.w) + 'px');
     }
 
+    // O desenho tira e troca peças: o foco do teclado volta para a mesma peça ou para a vizinha.
+    // A tela de entrada conta também: ao começar a partida, o foco vai para a mesa
+    const marcarFocoDaMesa = () => Foco.marcar(...['my-hand-cards', 'my-table-cards', 'meus-estados-leque', 'meus-estados-resumo',
+      'opponents-area', 'board-overlay', 'screen-game', 'screen-lobby'].map(id => document.getElementById(id)));
     function renderGame() {
       if (!G) return;
+      const foco = marcarFocoDaMesa();
+      if (foco && foco.raiz.classList.contains('screen')) foco.indice = -1; // botão que sumiu (Jogar, Pronto): vai para a mão, não para o botão ao lado
       sanitizeUIState();
       trackInteractionClocks();
 
@@ -615,6 +621,7 @@
       const speedModal = document.getElementById('modal-speed');
       if (G.phase === 'SPEED_TIE' && G.tieContext) {
         const amInTie = !spectator && G.tieContext.candidates.includes(myIdx);
+        const abriu = !speedModal.classList.contains('active');
         speedModal.classList.add('active');
         document.getElementById('speed-title').textContent =
           G.tieContext.role === 'FIRST'
@@ -624,8 +631,10 @@
           ? 'Você está no empate! Toque primeiro para assumir!'
           : 'Aguardando os jogadores empatados reagirem...';
         document.getElementById('btn-speed-tap').style.display = amInTie ? 'block' : 'none';
+        if (abriu) Foco.abrir(speedModal, { foco: amInTie ? document.getElementById('btn-speed-tap') : null });
       } else {
         speedModal.classList.remove('active');
+        Foco.fechar(speedModal);
       }
 
       // Tela de derrota com destaque para o perdedor
@@ -657,12 +666,15 @@
           (G.mode === 'normal' ? `<div class="board-title">Placar da sessão</div>${leaderboardHtml(sessionRecords, 'O placar aparece após a primeira partida.', true)}` : '');
         document.getElementById('btn-rematch').style.display = isHost ? 'block' : 'none';
         if (window.EscaladaTela) EscaladaTela.botaoFim(G); // Escalada: "Continuar" no lugar de "Nova rodada"
+        if (!wasActive) Foco.abrir(overModal); // na caixa, e não num botão: um Enter apressado não sai da mesa
         if (!wasActive && loserIsMe) safeVibrate([80, 60, 160]);
       } else {
         overModal.classList.remove('active');
+        Foco.fechar(overModal);
       }
 
       if (G.mode === 'tutorial') runTutorialCoach(me, isMyTurn);
+      Foco.repor(foco, { mesmoNome: !foco || foco.raiz.id !== 'my-hand-cards' });
     }
 
     document.getElementById('btn-select-same').addEventListener('click', () => {

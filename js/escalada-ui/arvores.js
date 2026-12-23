@@ -158,10 +158,8 @@
   /* A folha por cima da tela da run. Fecha no botão, no Esc e tocando fora. */
   function fecharArvores() {
     const f = document.getElementById('esc-arvores');
-    if (f) f.remove();
-    document.removeEventListener('keydown', aoTeclar);
+    if (f) { f.remove(); Foco.fechar(f); }
   }
-  const aoTeclar = (ev) => { if (ev.key === 'Escape') fecharArvores(); };
   function abrirArvores(run) {
     fecharArvores();
     if (!run) return;
@@ -178,8 +176,7 @@
         el('details', { class: 'esc-detalhes' }, el('summary', {}, T.palavras), glossario(PALAVRAS.map(p => p[0])))));
     anexar(document.body, folha);
     aplicarFiltro(filtroAtual);
-    document.addEventListener('keydown', aoTeclar);
-    fechar.focus();
+    Foco.abrir(folha, { foco: fechar, fechar: fecharArvores });
   }
 
   // As dicas da run (uma lista curta)

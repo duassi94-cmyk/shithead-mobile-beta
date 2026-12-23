@@ -30,7 +30,8 @@ function SeqBar({ nodes }) {
 /* ---- Assentos dos adversários ----------------------------------------------
    seats: [{ id, left, top, turn, next, escaped, avatar, score, handCount,
              name, fullName, status, slots: [{ kind: 'open'|'closed'|'empty', red, label }],
-             estados: [{ id, icone, n, titulo }] (modo Escalada) }]
+             estados: [{ id, icone, n, titulo, nome }] (modo Escalada) }]
+   Com estados, o assento inteiro é um botão que explica todos (o balão data-explica da Escalada).
    As pastilhas de estado ficam presas ao avatar: não mudam a altura do assento. */
 function MiniSlot({ s }) {
   if (s.kind === 'open') return html`<div class=${'mini-slot open-card' + (s.red ? ' red' : '') + (SUIT_CODE[s.suit] ? ' suit-' + SUIT_CODE[s.suit] : '')}>${s.label}</div>`;
@@ -49,6 +50,8 @@ function Seat({ s }) {
   const closed = s.slots.filter(x => x.kind !== 'empty').length;
   const label = `${s.fullName}: ${s.handCount} na mão` + (opens ? `; mesa: ${opens}` : '') +
     `; ${closed} ${closed === 1 ? 'carta' : 'cartas'} na mesa` + (s.status ? `; ${s.status}` : '') + (s.score ? `; ${s.score}` : '');
+  const estados = s.estados || [];
+  const nomes = estados.map(e => e.nome + (e.n ? ` (${e.n})` : '')).join(', ');
   // Fileira de adversários (mesa nova): a posição vem do CSS; left/top só no arco antigo
   const pos = s.left == null ? null : { left: s.left + '%', top: s.top + '%' };
   return html`<div class=${cls} data-seat-id=${s.id} style=${pos} role="listitem" aria-label=${label}>
@@ -63,6 +66,8 @@ function Seat({ s }) {
     <div class="seat-name" title=${s.fullName} aria-hidden="true">${s.name}</div>
     <div class="opp-mini-table" aria-hidden="true">${s.slots.map((slot, i) => html`<${MiniSlot} key=${i} s=${slot} />`)}</div>
     <div class="seat-status" aria-hidden="true">${s.status}</div>
+    ${estados.length ? html`<button type="button" class="seat-explica" aria-label=${`${s.fullName}, estados: ${nomes}. Explicar`}
+      data-explica-titulo=${s.fullName} data-explica=${estados.map(e => e.titulo).join('\n')}></button>` : null}
   </div>`;
 }
 function Seats({ seats }) {

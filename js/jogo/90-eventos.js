@@ -44,12 +44,9 @@
     });
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      if (!gameMenu.hidden) { setGameMenu(false); gameMenuBtn.focus(); return; }
-      const ov = document.getElementById('board-overlay');
-      if (ov.classList.contains('show')) { ov.classList.remove('show'); gameMenuBtn.focus(); }
+      if (!gameMenu.hidden) { setGameMenu(false); gameMenuBtn.focus(); } // o painel fecha pelo Foco (08-foco.js)
     });
     document.getElementById('btn-leave').addEventListener('click', () => setGameMenu(false));
-    const closeBoardOverlay = () => document.getElementById('board-overlay').classList.remove('show');
     document.getElementById('btn-board-close').addEventListener('click', closeBoardOverlay);
     document.getElementById('board-overlay').addEventListener('click', (e) => { if (e.target.id === 'board-overlay') closeBoardOverlay(); });
 
@@ -363,7 +360,7 @@
     });
 
     // Mouse: a roda rola a mão na horizontal (desktop)
-    document.getElementById('hand-dock').addEventListener('click', () => setHandOpen(true));
+    document.getElementById('hand-dock').addEventListener('click', (e) => { const foco = Foco.marcar(e.currentTarget); setHandOpen(true); Foco.repor(foco); });
     document.getElementById('btn-hand-close').addEventListener('click', () => { setHandOpen(!handOpen); SoundEngine.select(); });
     document.getElementById('my-hand-cards').addEventListener('wheel', (e) => {
       const el = e.currentTarget;

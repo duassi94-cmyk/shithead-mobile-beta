@@ -124,6 +124,7 @@ window.EscUI = (() => {
     const r = alvo.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight;
     const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
     const y = r.bottom + 6 + h > innerHeight - 8 ? r.top - 6 - h : r.bottom + 6;
+    announce(b.textContent); // leitor de tela: o balão não recebe o foco
     b.style.setProperty('left', `${Math.round(x)}px`);
     b.style.setProperty('top', `${Math.round(Math.max(8, Math.min(innerHeight - h - 8, y)))}px`);
   }

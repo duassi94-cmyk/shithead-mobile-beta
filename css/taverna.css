@@ -362,6 +362,7 @@ html[data-visual="taverna"] .clock-chip {
 }
 html[data-visual="taverna"] .clock-chip.clock-low { background: #7a2414; color: #fff; }
 html[data-visual="taverna"] .discard-play-tag { color: var(--tv-cream); border-color: var(--tv-glass-line); }
+html[data-visual="taverna"] .discard-play-tag.tag-latest { color: var(--tv-brass-ink); } /* fundo dourado: creme não se lia */
 
 /* Adversários */
 html[data-visual="taverna"] #screen-game .seat.turn-active { background: rgba(233, 184, 100, 0.1); box-shadow: inset 0 0 0 1px rgba(233, 184, 100, 0.35); }

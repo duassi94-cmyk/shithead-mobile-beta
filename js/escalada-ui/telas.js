@@ -526,8 +526,11 @@
 
   function render(nome) {
     carregar();
+    // redesenhar tira o botão tocado: o foco volta para o de mesmo nome, ou para o começo da tela
+    const foco = Foco.marcar(document.getElementById('view-' + nome));
     if (nome === 'run') renderRun();
     else renderInicio();
+    if (foco) Foco.repor({ ...foco, indice: -1 }, { senao: Foco.naVista });
   }
 
   /* ---- Partida ---------------------------------------------------------------------------- */

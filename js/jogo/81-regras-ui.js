@@ -162,8 +162,10 @@
             <div class="preset-foot"><div class="deck-seg" role="group" aria-label="Baralhos">${seg}</div>${tools}</div>
           </div>`;
         };
+        const foco = Foco.marcar(list);
         list.innerHTML = RULE_PRESETS.map(p => card(p, p.desc)).join('') +
           loadMyRules().map(p => card(p, shortRulesDesc(p.rules))).join('');
+        Foco.repor(foco);
       }
       document.getElementById('btn-rules-save').hidden = !isHost;
     }

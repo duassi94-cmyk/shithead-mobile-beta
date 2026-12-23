@@ -66,18 +66,20 @@
       inp.hidden = input == null;
       inp.value = input == null ? '' : input;
       box.hidden = false;
-      (input == null ? yes : inp).focus();
+      Foco.fechar(box); // uma pergunta por cima de outra: a caixa é a mesma
+      Foco.abrir(box, { foco: input == null ? yes : inp, fechar: () => no.onclick() });
       if (input != null) inp.select();
       return new Promise(resolve => {
         const done = (v) => {
           box.hidden = true;
           yes.onclick = no.onclick = box.onclick = inp.onkeydown = null;
+          Foco.fechar(box);
           resolve(v);
         };
         yes.onclick = () => done(input == null ? true : inp.value);
         no.onclick = () => done(input == null ? false : null);
         box.onclick = (e) => { if (e.target === box) no.onclick(); };
-        inp.onkeydown = (e) => { if (e.key === 'Enter') yes.onclick(); else if (e.key === 'Escape') no.onclick(); };
+        inp.onkeydown = (e) => { if (e.key === 'Enter') yes.onclick(); }; // o Esc é do Foco
       });
     }
 

@@ -60,6 +60,7 @@
       if (name !== prev) {
         const sp = view.querySelector('.scroll-panel');
         if (sp) sp.scrollTop = 0;
+        Foco.naVista();
       }
       try {
         if (replace) history.replaceState({ view: name }, '', '#' + name);
@@ -97,6 +98,7 @@
       document.getElementById('screen-game').classList.remove('active');
       document.getElementById('screen-lobby').classList.add('active');
       showView(inRoom() ? 'room' : 'home', { replace: true });
+      Foco.naVista(); // a tela pode ser a mesma de antes da partida
     }
 
     function renderHomeView() {

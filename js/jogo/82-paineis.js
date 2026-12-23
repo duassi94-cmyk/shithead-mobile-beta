@@ -20,15 +20,25 @@
       ov.classList.toggle('docked', docked);
       // Fixo é uma região da página, não uma janela por cima
       ov.setAttribute('role', docked ? 'complementary' : 'dialog');
-      if (docked) { ov.removeAttribute('aria-modal'); ov.classList.remove('show'); }
+      if (docked) { ov.removeAttribute('aria-modal'); ov.classList.remove('show'); Foco.fechar(ov); }
       else ov.setAttribute('aria-modal', 'true');
       if (docked && !dockTabChosen) { dockTabChosen = true; setOverlayTab('history'); } // na partida, jogadas
     }
     function openBoard(tab) {
       dockTabChosen = true;
       setOverlayTab(tab);
-      if (!boardDocked()) document.getElementById('board-overlay').classList.add('show');
-      document.querySelector(`[data-overlay-tab="${tab}"]`).focus();
+      const aba = document.querySelector(`[data-overlay-tab="${tab}"]`);
+      if (!boardDocked()) {
+        const ov = document.getElementById('board-overlay');
+        ov.classList.add('show');
+        Foco.abrir(ov, { foco: aba, fechar: closeBoardOverlay, volta: document.getElementById('btn-game-menu') });
+      }
+      aba.focus();
+    }
+    function closeBoardOverlay() {
+      const ov = document.getElementById('board-overlay');
+      ov.classList.remove('show');
+      Foco.fechar(ov);
     }
     PANEL_MQ.addEventListener?.('change', () => { syncBoardDock(); if (G) renderGame(); });
 
