@@ -9,5 +9,5 @@ carregarTeste('escalada-portas.js');
 const r = EscaladaPortas.run();
 const f = EscaladaMotor.fuzz({ partidas: Number(process.argv[2] || 300), semente: Number(process.argv[3] || 2468), comArvores: true, comElites: true });
 const ok = r.ok && f.ok;
-console.log(JSON.stringify({ teste: 'portas', ok, passou: r.passou, falhas: r.falhas.slice(0, 8), fuzz: { partidas: f.partidas, recusadas: f.recusadas, perdidas: f.perdidas, duplicadas: f.duplicadas, semFim: f.semFim, problemas: f.problemas.slice(0, 3) } }));
+console.log(JSON.stringify({ teste: 'portas', ok, passou: r.passou, falhas: r.falhas.slice(0, 8), fuzz: { partidas: f.partidas, recusadas: f.recusadas, perdidas: f.perdidas, duplicadas: f.duplicadas, semFim: f.semFim, semCartas: f.semCartas, problemas: f.problemas.slice(0, 3) } }));
 process.exitCode = ok ? 0 : 1;

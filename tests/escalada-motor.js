@@ -1243,14 +1243,22 @@ window.EscaladaMotor = (() => {
   const RELIQ = ['talisma_espadas', 'talisma_copas', 'talisma_ouros', 'talisma_paus', 'coringa_particular', 'catalisador', 'escudo_de_monte',
     'pa_do_coveiro', 'lapide', 'cetro_de_gelo', 'coroa_gelada', 'bolsa_do_barao', 'heranca', 'caco_de_espelho', 'reflexo'];
   const TRACOS = ['acumulador', 'incendiario', 'trapaceiro', 'teimoso', 'sortudo'];
-  function fuzz({ partidas = 300, maxAcoes = 4000, semente = 12345, comMelhorias = true, comReliquias = true, comExperimentais = false, comArvores = false, comElites = false } = {}) {
-    let x = semente >>> 0;
+  function fuzz({ partidas = 300, maxAcoes = 4000, semente = 12345, comMelhorias = true, comReliquias = true, comExperimentais = false, comArvores = false, comElites = false, so = null } = {}) {
+    /* Repetível: cada partida recomeça os dois sorteios (o do cenário, rnd, e o dos bots,
+       Math.random) com a semente dela. Uma partida que falhou se repete sozinha, igual:
+       fuzz({ ...as mesmas opções, semente, so: k }), com o k de problemas[].partida. */
+    const daPartida = (k, sal) => { let h = (semente ^ Math.imul(k + 1, 2654435761) ^ sal) >>> 0; h = Math.imul(h ^ (h >>> 16), 73244475) >>> 0; return (h ^ (h >>> 16)) >>> 0; };
+    const randomDoAmbiente = Math.random;
+    let x = 0, y = 0;
     const rnd = () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
     const hex = () => Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(rnd() * 16)]).join('');
     const EST = ['marcado', 'gelado', 'desfalcado', 'sobrecarregado'];
     const PERS = ['easy', 'medium', 'hard'];
-    const res = { partidas: 0, acoes: 0, recusadas: 0, perdidas: 0, duplicadas: 0, semFim: 0, estadosAplicados: 0, problemas: [] };
-    for (let k = 0; k < partidas; k++) {
+    const res = { partidas: 0, acoes: 0, recusadas: 0, perdidas: 0, duplicadas: 0, semFim: 0, semCartas: 0, estadosAplicados: 0, problemas: [] };
+    const lista = so == null ? Array.from({ length: partidas }, (_, k) => k) : [so];
+    try { for (const k of lista) {
+      x = daPartida(k, 0); y = daPartida(k, 0x5eed);
+      Math.random = () => { y = (Math.imul(y, 1664525) + 1013904223) >>> 0; return y / 4294967296; };
       const n = 3 + Math.floor(rnd() * 3);
       const decks = n >= 5 ? 2 : 1;
       const rules = { ...CASA, decks, jokers: decks };
@@ -1309,26 +1317,34 @@ window.EscaladaMotor = (() => {
         if (ultimas.length > 40) ultimas.shift();
         if (!r.ok) {
           res.recusadas++;
-          if (res.problemas.length < 10) res.problemas.push({ partida: k, acao: a, estados: p.estados, hand: p.hand.map(c => c.val) });
+          if (res.problemas.length < 10) res.problemas.push({ partida: k, semente, acao: a, estados: p.estados, hand: p.hand.map(c => c.val) });
           break;
         }
         const ids = [S.deck, S.discard, ...S.players.flatMap(q => [q.hand, q.open, q.closed])].flat().map(c => c.id);
         const unicos = new Set(ids).size;
         if (unicos !== ids.length) { res.duplicadas++; break; }
+        // quem recebe a vez tem alguma carta (ou não teria jogada): acusa na ação que causou
+        const vazio = S.players[S.turnIdx];
+        if (S.phase === 'PLAY' && !vazio.hand.length && !vazio.open.length && !vazio.closed.length) {
+          res.semCartas++;
+          if (res.problemas.length < 10) res.problemas.push({ partida: k, semente, semCartas: vazio.id, baralho: S.deck.length, monte: S.discard.map(c => c.val), vez: S.players[S.turnIdx].id, boss: bossCfg, elite: eliteCfg,
+            acao: a, mods: Object.fromEntries(S.players.map(q => [q.id, q.mods || {}])), ultimas: ultimas.slice(-6) });
+          break;
+        }
         if (ids.length + (S.burnedCount || 0) !== total) { res.perdidas++; if (res.problemas.length < 10) res.problemas.push({ partida: k, ids: ids.length, queimadas: S.burnedCount, total }); break; }
       }
       // sem fim: chegou ao limite de ações jogando (a partida parada por uma recusa conta em recusadas)
       if (S.phase !== 'GAMEOVER' && acoes >= maxAcoes) {
         res.semFim++;
         // retrato para achar o ciclo: as cartas de cada um e as últimas ações
-        if (res.problemas.length < 10) res.problemas.push({ partida: k, semFim: true, baralho: S.deck.length, monte: S.discard.map(c => c.val), queimadas: S.burnedCount,
+        if (res.problemas.length < 10) res.problemas.push({ partida: k, semente, semFim: true, baralho: S.deck.length, monte: S.discard.map(c => c.val), queimadas: S.burnedCount,
           jogadores: S.players.map(q => ({ id: q.id, fora: !!q.escaped, mao: q.hand.map(c => c.val), abertas: q.open.map(c => c.val), fechadas: q.closed.length, escudos: q.escudos || 0, estados: q.estados, mods: Object.keys((S.escalada && S.escalada.jogadores && S.escalada.jogadores[q.id] && S.escalada.jogadores[q.id].mods) || {}) })),
           ultimas: ultimas.slice(-24) });
       }
       res.partidas++;
       res.acoes += acoes;
-    }
-    res.ok = res.recusadas === 0 && res.perdidas === 0 && res.duplicadas === 0 && res.semFim === 0;
+    } } finally { Math.random = randomDoAmbiente; }
+    res.ok = res.recusadas === 0 && res.perdidas === 0 && res.duplicadas === 0 && res.semFim === 0 && res.semCartas === 0;
     return res;
   }
 

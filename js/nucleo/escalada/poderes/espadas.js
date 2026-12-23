@@ -116,7 +116,9 @@ const CINZAS = {
         const fora = queimarDaMao(state, p, 1, c => n === 3 || (!c.isJoker && c.val <= lim));
         if (fora.length) efeito(E, p, 'cinzas', { cards: fora, queima: 'mao' });
         // III: sem baralho, queima também a aberta mais baixa da sua mesa (2ª rodada de ideias, 2026-12-09)
-        if (n === 3 && !state.deck.length && p.open.length) {
+        // (nunca a última carta, como na mão: a queima da mesa travada e a do Fósforo não conferem quem
+        // escapou, e a pessoa ficava com a vez e sem carta nenhuma; 2026-12-23)
+        if (n === 3 && !state.deck.length && p.open.length && p.hand.length + p.open.length + p.closed.length > 1) {
           let k = 0; p.open.forEach((c, i) => { if (valorBaixo(c) < valorBaixo(p.open[k])) k = i; });
           const aberta = p.open.splice(k, 1)[0]; state.burnedCount = (state.burnedCount || 0) + 1;
           efeito(E, p, 'cinzas', { cards: [aberta], queima: 'mesa' });

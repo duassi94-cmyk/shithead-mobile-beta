@@ -18,6 +18,8 @@
      continua, ponha `{ type: 'turnAdvanced', fx: null }` nos eventos (a tela redesenha e chama o bot). A IA usa
      `iaPreparacao`, `iaAntesDeJogar` ou `iaSemJogada`, e o replay grava os campos da ação sozinho;
    - **escolha sem segredo** (qual carta queimar ou dar): automática, as mais baixas (`queimarDaMao` em `jogador.js`), sem perguntar;
+   - **nunca a última carta**: um poder que queima ou entrega cartas deixa sempre pelo menos 1 (escapar fica para uma jogada). Use
+     `queimarDaMao` ou `tirarMenorCarta`; se mexer direto nas abertas ou fechadas, confira o total antes (Cinzas III, 2026-12-23);
    - **sempre há escolha** (regra do Eduardo, 2026-12-06; spec 1.1): um poder com uso limitado nunca gasta o uso sozinho. A pessoa decide
      usar por um botão, um pedido no menu ⋯, uma opção no recolher ou na fechada, ou uma pergunta na jogada (momento `perguntasNaJogada`;
      a resposta "guardar" chega em `ctx.guardar`, como no Nove Ardente). Todo "joga de novo" já deixa passar a vez (o motor marca

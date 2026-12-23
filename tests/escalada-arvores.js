@@ -84,6 +84,35 @@ window.EscaladaArvores = (() => {
       Core.apply(S3, 'eu', { type: 'PLAY_CARDS', handIds: e3.hand.slice(0, 2).map(c => c.id), openIds: [], guardar: ['mao_enxuta'] });
       ok(b13.hand.length === antes3 && !(e3.usedOnce && e3.usedOnce.mao_enxuta), 'Mão Enxuta: guardar não passa nem gasta');
     }
+    /* ♠ Cinzas III sem baralho: a aberta queimada nunca é a última carta. Antes, com a mesa travada
+       ou o Fósforo, a pessoa ficava sem carta nenhuma, sem escapar e com a vez (o bot não tinha
+       jogada: a recusa rara do fuzz, 2026-12-09); numa queima comum, escapava sem jogar. */
+    {
+      const so = (S, id, { mao = [], abertas = [] }) => Object.assign(P(S, id), { hand: cartas(...mao), open: cartas(...abertas), closed: [] });
+      const total = (p) => p.hand.length + p.open.length + p.closed.length;
+      const montar = (mods, truques) => {
+        const S = mesa({ jogadores: { eu: { mods, truques }, b1: { mods: { cinzas: 3 } } } });
+        S.deck = []; S.discard = cartas(4); S.discardPlayGroups = [];
+        return S;
+      };
+      // queima comum (o 10 de outra pessoa)
+      const S = montar({}); so(S, 'eu', { mao: [10, 5, 6] }); so(S, 'b1', { abertas: [9] });
+      ok(jogar(S, 'eu', [P(S, 'eu').hand[0]]).ok && total(P(S, 'b1')) === 1 && !P(S, 'b1').escaped, 'Cinzas III: a última aberta não queima (ninguém escapa sem jogar)', total(P(S, 'b1')));
+      // com outra carta sobrando, a aberta queima como antes
+      const S2 = montar({}); so(S2, 'eu', { mao: [10, 5, 6] }); so(S2, 'b1', { abertas: [9, 5] });
+      ok(jogar(S2, 'eu', [P(S2, 'eu').hand[0]]).ok && vals(P(S2, 'b1').open).join() === '9', 'Cinzas III: com 2 abertas, queima a mais baixa', vals(P(S2, 'b1').open));
+      // Fósforo na própria vez: continua com carta e com jogada
+      const S3 = montar({ cinzas: 3 }, ['fosforo']); so(S3, 'eu', { mao: [5], abertas: [9] });
+      const r3 = Core.apply(S3, 'eu', { type: 'USE_TRICK', truque: 'fosforo' });
+      ok(r3.ok && total(P(S3, 'eu')) === 1 && S3.phase === 'PLAY', 'Cinzas III + Fósforo: quem usou não fica sem carta', total(P(S3, 'eu')));
+      // mesa travada: o monte queima e a vez passa para quem tem Cinzas III e 1 aberta só
+      const S4 = montar({}); so(S4, 'eu', { abertas: [3] }); so(S4, 'b1', { abertas: [9] }); so(S4, 'b2', { mao: [5, 6] });
+      S4.discard = cartas(13);
+      S4.mesaParada = { mesa: `${S4.burnedCount || 0}/3`, vezes: 600 };
+      const r4 = recolher(S4, 'eu');
+      ok(r4.ok && r4.events.some(e => e.type === 'turnLog' && e.entry.action === 'PILE_BURNED_STALL'), 'Cinzas III: a mesa travada queimou o monte');
+      ok(S4.players[S4.turnIdx].id === 'b1' && !!AIEngine.decideTurnAction(S4, S4.turnIdx), 'Cinzas III + mesa travada: o bot da vez tem jogada', total(P(S4, 'b1')));
+    }
     // ♠ Cinzas: toda queima, de qualquer um, queima 1 carta baixa de quem tem
     for (const [n, mao, sai] of [[1, [4, 9, 13], 4], [1, [6, 9], null], [2, [7, 9], 7], [3, [15, 13], 13]]) {
       const S = mesa({ jogadores: { b1: { mods: { cinzas: n } } } });
