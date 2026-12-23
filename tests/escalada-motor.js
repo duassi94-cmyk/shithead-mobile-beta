@@ -981,6 +981,11 @@ window.EscaladaMotor = (() => {
       const b2 = S2.burnedCount || 0;
       jogar(S2, 'eu', [eu2.hand[0]]);
       ok(eu2.hand.map(c => c.val).join() === '6' && S2.burnedCount === b2 + 3, 'Pá do Coveiro: se a regra já dá jogar de novo, queima também a sua menor carta', eu2.hand.map(c => c.val));
+      const S2b = mesa({ rules: CLASSICO, ...comMods({ pa_do_coveiro: 1 }) });
+      const eu2b = Object.assign(P(S2b, 'eu'), { hand: cartas(10, 4), open: [], closed: [] });
+      S2b.deck = []; S2b.discard = cartas(4);
+      jogar(S2b, 'eu', [eu2b.hand[0]]);
+      ok(eu2b.hand.length === 1 && !eu2b.escaped, 'Pá do Coveiro: nunca queima a última carta', eu2b.hand.length);
       const S3 = mesa(comMods({ lapide: 1 }));
       P(S3, 'eu').hand = cartas(10, 5, 6); S3.discard = cartas(4);
       const antes = P(S3, 'b1').hand.length;

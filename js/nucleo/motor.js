@@ -178,6 +178,7 @@ const Core = (() => {
     S.openingVal = openCard ? openCard.val : null;
     S.openingLabel = openCard ? (openCard.isJoker ? 'Coringa' : openCard.label) : null;
     S.bannerText = `${first.name} abre com ${S.openingLabel}; ${second.name} joga em seguida!`;
+    ganchosDe(S).aoComecar(S);
     E.push({ type: 'seated', order: S.players.map(p => p.id) });
   }
 

@@ -336,6 +336,20 @@
     window.addEventListener('pagehide', () => writeHostResume());
     document.addEventListener('visibilitychange', () => { if (document.hidden) writeHostResume(); });
 
+    /* Quem caiu na partida anterior continua no lobby. Se não voltou até a nova começar, segue a
+       regra da mesa para quedas (bot assume, ou a mesa espera): sem isso o lugar ficava como
+       humano sem ninguém, e a troca de cartas nunca terminava (2026-12-23). */
+    function ausentesDoComeco() {
+      const fora = G.players.filter(p => p.type === 'human' && p.id !== myPlayerId && !clientConns.some(c => c.__playerId === p.id));
+      if (!fora.length) return;
+      const espera = dropWaits();
+      fora.forEach(p => { if (espera) waitForReturn(p); else botTakesSeat(p); });
+      const nomes = fora.map(p => p.name).join(', ');
+      G.bannerText = espera ? `Fora da sala: ${nomes}. A mesa espera até ${DROP_WAIT_MIN} min.`
+        : `Fora da sala: ${nomes}. Um bot joga no lugar até voltar.`;
+      nlog('match_start_absent', { pids: fora.map(p => shortId(p.id)), waits: espera });
+    }
+
     // opts (usado pelo replay): { seed, rules, slots } — sem eles, sorteia uma semente nova
     // e usa as regras e os lugares do lobby, como sempre.
     function startNewMatch(isRematch = false, mode = null, opts = {}) {
@@ -375,6 +389,7 @@
         AIEngine.performInitialSwap(G, idx);
         LoggerModule.logSwap(p, p.open, p.hand);
       });
+      if (!opts.slots) ausentesDoComeco();
 
       selectedHandIds.clear();
       selectedOpenIds.clear();
@@ -409,7 +424,7 @@
         if (p.type === 'bot') {
           const delay = 750 + Math.random() * 1350;
           setTimeout(() => {
-            if (G && G.phase === 'SPEED_TIE' && !speedLock) {
+            if (G && G.phase === 'SPEED_TIE' && !speedLock && G.players[cIdx] === p && p.type === 'bot') { // a pessoa pode ter voltado
               handleSpeedTieWin(cIdx);
             }
           }, delay);

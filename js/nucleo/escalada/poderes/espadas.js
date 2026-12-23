@@ -35,16 +35,18 @@ const NOVE_ARDENTE = {
 const TRINCA_FATAL = {
   id: 'trinca_fatal',
   momentos: {
-    // 4 iguais de uma vez (3 iguais no II e III) queimam; no III, o próximo fica Marcado
+    // 4 iguais de uma vez (3 iguais no II e III) queimam
     queimaAoJogar(state, player, sample, count, E) {
       const tf = nivel(player, 'trinca_fatal');
       if (!state.escalada || sample.isJoker || !tf || count < (tf === 1 ? 4 : 3)) return null;
       efeito(E, player, 'trinca_fatal');
-      if (tf === 3) {
-        const prox = state.players[vizinho(state, state.players.indexOf(player), 1)];
-        if (prox && prox !== player && !prox.escaped) aplicarEstado(state, prox, 'marcado', { por: player.id }, E);
-      }
       return { queima: true, deNovo: true };
+    },
+    // III: a marca vem depois da contagem de queimas do Marcado (como na Ponta de Faca): a queima
+    // que marca não gasta a marca nova (antes ela ficava com 1 queima em vez de 2; 2026-12-23)
+    aposJogada(state, player, sample, burned, playAgain, E, prox, ctx) {
+      if (!burned || nivel(player, 'trinca_fatal') !== 3 || sample.isJoker || !ctx || ctx.count < 3) return;
+      if (prox && prox !== player && !prox.escaped) aplicarEstado(state, prox, 'marcado', { por: player.id }, E);
     }
   }
 };

@@ -344,7 +344,10 @@ const AIEngine = (() => {
   }
 
   function searchEndgameAction(state, botIdx) {
-    const cands = candidateActions(state, botIdx);
+    // Com os pedidos dos poderes (Coroa Gelada), como na heurística
+    const bot = state.players[botIdx];
+    const next = state.players[RulesEngine.getNextActivePlayerIndex(state, botIdx)];
+    const cands = candidateActions(state, botIdx).map(a => ({ ...a, ...ganchosDe(state).iaOpcoesJogada(state, bot, next, totalCards) }));
     if (cands.length <= 1) return cands[0] || null;
     const botId = state.players[botIdx].id;
     // Quanto mais tempo travado, mais simulações e mais profundas

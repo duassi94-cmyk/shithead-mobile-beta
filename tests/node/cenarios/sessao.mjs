@@ -187,4 +187,61 @@ await caso('conexão com o host cai → convidado espera e volta sozinho', async
   return conv.ler('hostLostAt') ? 'continuou marcando o host como perdido' : papelValido(host, conv);
 });
 
+// Revisão do código (bloco 3, 2026-12-23): quem caiu e não voltou travava a revanche e o duelo
+await caso('revanche com o convidado fora → um bot assume e a partida começa', async () => {
+  const { host, conv, juntos } = await sala();
+  host.ler('startNewMatch')(false, 'normal');
+  await juntos(500);
+  const id = conv.ler('myPlayerId');
+  conv.ler('voltarAoModoLocal')('teste'); // sai de vez: não tenta reconectar
+  await host.avancar(500);
+  host.ler('G').phase = 'GAMEOVER';
+  host.clicar('btn-rematch');
+  await host.avancar(100);
+  const p = host.ler('G').players.find(x => x.id === id);
+  if (!p || p.type !== 'bot' || !p.disconnected) return 'o lugar do ausente ficou como ' + (p && p.type);
+  host.ler('executePlayerAction')(host.ler('myPlayerId'), { type: 'READY_SWAP' });
+  await host.avancar(5000);
+  return host.ler('G').phase === 'SWAP' ? 'a troca não terminou' : papelValido(host);
+});
+
+await caso('revanche com o convidado fora, regra "esperar" → bot só depois de 3 min', async () => {
+  const { host, conv, juntos } = await sala();
+  host.ler('startNewMatch')(false, 'normal');
+  await juntos(500);
+  const id = conv.ler('myPlayerId');
+  conv.ler('voltarAoModoLocal')('teste');
+  await host.avancar(500);
+  host.el('sel-drop').value = 'wait';
+  host.ler('startNewMatch')(true, 'normal');
+  const lugar = () => host.ler('G').players.find(x => x.id === id);
+  if (host.ler('G').rules.drop !== 'wait') return 'a regra não foi aplicada no teste';
+  if (lugar().type !== 'human' || !lugar().disconnected) return 'não ficou esperando';
+  await host.avancar(3 * 60 * 1000 + 1000);
+  return lugar().type === 'bot' ? null : 'o bot não assumiu depois da espera';
+});
+
+await caso('revanche com o convidado na sala → o lugar continua dele', async () => {
+  const { host, conv, juntos } = await sala();
+  host.ler('startNewMatch')(true, 'normal');
+  await juntos(500);
+  const p = host.ler('G').players.find(x => x.id === conv.ler('myPlayerId'));
+  return p.type === 'human' && !p.disconnected ? null : 'virou ' + p.type;
+});
+
+await caso('duelo de velocidade: o empatado que cai é substituído e o duelo termina', async () => {
+  const { host, conv, juntos } = await sala();
+  host.ler('startNewMatch')(false, 'normal');
+  await juntos(500);
+  const G = host.ler('G');
+  const i = G.players.findIndex(p => p.id === conv.ler('myPlayerId'));
+  const eu = G.players.findIndex(p => p.id === host.ler('myPlayerId'));
+  G.players.forEach(p => { p.readySwap = true; });
+  G.phase = 'SPEED_TIE';
+  G.tieContext = { role: 'SECOND', candidates: [i, eu], cardVal: 4, label: '4', fixedFirstIdx: G.players.findIndex((p, k) => k !== i && k !== eu) };
+  conv.ler('voltarAoModoLocal')('teste');
+  await host.avancar(5000);
+  return host.ler('G').phase === 'SPEED_TIE' ? 'o duelo não terminou' : papelValido(host);
+});
+
 terminar('cenarios/sessao');

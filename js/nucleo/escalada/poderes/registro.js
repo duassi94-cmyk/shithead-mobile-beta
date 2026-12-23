@@ -22,6 +22,7 @@ const MOMENTOS = Object.freeze({
   maoInicialExtra: 'soma',   // (p) → cartas a mais na mão ao distribuir (além do T)
   tamanhoExtra: 'soma',      // (p) → somado ao T da mão durante a partida
   aoDistribuir: 'todos',     // (state, p): depois de distribuir, para cada jogador
+  aoComecar: 'todos',        // (state, p): a troca acabou e os lugares da partida estão definidos (quem é vizinho de quem)
   iaPreparacao: 'todos',     // (state, bot): o bot usa os poderes da preparação (Troca Ousada), depois da troca dele
   quantasEspiar: 'soma',     // (p) → fechadas que a pessoa conhece desde o início (Infinity = todas)
   // Jogar

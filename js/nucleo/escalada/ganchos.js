@@ -49,6 +49,9 @@ const ESCALADA = {
     efeitos.aposDistribuir(state); // Dois na Manga, Coração Quente, fechadas espiadas
   },
 
+  // A partida vai começar, com os lugares já na ordem do jogo (o Interrogatório marca os vizinhos); neutro: nada
+  aoComecar: efeitos.aoComecar,
+
   /* ---- Ações (Core.apply) ---- */
   // Ação própria de um poder (SWAP_CLOSED, THIEF_SWAP, ATALHO_COMPRAR): { ok, events }, ou null (o motor segue); neutro: null
   acaoDoPoder: efeitos.acaoDoPoder,
@@ -192,6 +195,7 @@ const NEUTRO = {
   maoInicial: () => 3,
   prepararJogador: nada,
   aposDistribuir: nada,
+  aoComecar: nada,
   acaoDoPoder: () => null,
   mesaCedo: () => false,
   adiarCompra: () => false,

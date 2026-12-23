@@ -9,7 +9,7 @@
 import { aoQueimar, aplicarEstado } from '../estados.js';
 import { dezSemPoder } from '../bosses.js';
 import { planoRecolher } from '../recolher.js';
-import { efeito, nivel, podeUsar, usar, vizinho } from '../jogador.js';
+import { efeito, nivel, podeUsar, usar, vizinho, queimarDaMao } from '../jogador.js';
 import { BOTOES } from '../textos.js';
 
 const CORINGA_PARTICULAR = {
@@ -24,16 +24,11 @@ const PA_DO_COVEIRO = {
   id: 'pa_do_coveiro',
   momentos: {
     /* O 10 queima e você joga de novo; se a regra já dá jogar de novo, queima também a sua
-       menor carta da mão */
+       menor carta da mão (nunca a última carta: escapar fica para uma jogada) */
     queimaAoJogar(state, player, sample, count, E) {
       if (!state.escalada || sample.isJoker || sample.val !== 10 || !state.rules.p10 || !nivel(player, 'pa_do_coveiro') || dezSemPoder(state, player)) return null;
-      if (state.rules.after10 === 'again' && player.hand.length > 0) {
-        let i = 0;
-        player.hand.forEach((c, k) => { if (c.val < player.hand[i].val) i = k; });
-        const c = player.hand.splice(i, 1)[0];
-        state.burnedCount = (state.burnedCount || 0) + 1;
-        efeito(E, player, 'pa_do_coveiro', { card: c, queima: 'mao' });
-      } else efeito(E, player, 'pa_do_coveiro');
+      const [c] = state.rules.after10 === 'again' ? queimarDaMao(state, player, 1) : [];
+      efeito(E, player, 'pa_do_coveiro', c ? { card: c, queima: 'mao' } : {});
       return { queima: true, deNovo: true };
     }
   }

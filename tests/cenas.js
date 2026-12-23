@@ -660,7 +660,7 @@ self.Cenas = (() => {
 
   cena('mesa-vulneravel', 'Escalada (B1): bot Gelado e Desfalcado (Vulnerável) mostrando 2 cartas (Interrogatório II) no assento',
     () => {
-      mesaEscalada({ build: { interrogatorio: 2 } }); suaVez(); G.vulneravel = true;
+      mesaEscalada({ build: { interrogatorio: 2 } }); suaVez(); Ganchos.de(G).aoComecar(G); G.vulneravel = true;
       const bot = G.players.find(p => p !== eu());
       Mods.aplicarEstado(G, bot, 'gelado', {}, null); Mods.aplicarEstado(G, bot, 'desfalcado', {}, null);
       renderGame();

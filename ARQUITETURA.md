@@ -167,6 +167,7 @@ esta tabela, os comentários e que não sobrou `Mods.`/`.escalada` no motor, nas
 | `aoQueimar` | `playCards` | estados que acabam com a queima | nada |
 | `aposJogada` | `playCards` | Ponta de Faca, Gelo Fino, Rasteira, Avalanche, Pagar em Dobro | nada |
 | `aoEscapar` | `marcarFugas` | vitória limpa | nada |
+| `aoComecar` | `finalizeStart` | Interrogatório marca os vizinhos, com os lugares já definidos | nada |
 | `aoFimDaVez` | `advance` (e a vez perdida, em `perdeAVez`) | estados contam uma vez; a intenção das elites desconta (momento `aoFimDaVez`) | nada |
 | `perdeAVez` | `advance` | Coroa Gelada, Pagar em Dobro | `false` |
 | `aoBaralhoAcabar` | `advance` | estados até o baralho acabar | nada |

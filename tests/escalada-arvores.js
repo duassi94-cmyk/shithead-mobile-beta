@@ -242,11 +242,48 @@ window.EscaladaArvores = (() => {
       ok(a && a.type === 'THIEF_SWAP' && a.alvoId === 'eu', 'Mão do Ladrão (IA): troca o 3 pelo 10 aberto', a);
       ok(Core.apply(S4, 'b1', a).ok && AIEngine.decideTurnAction(S4, S4.turnIdx).type !== 'THIEF_SWAP', 'Mão do Ladrão (IA): depois do uso, joga');
     }
+    // ♣ Interrogatório I: o Marcado é o próximo de verdade, depois que a mesa senta (2026-12-23)
+    {
+      let certo = 0; const n = 60;
+      for (let k = 0; k < n; k++) {
+        const slots = ['eu', 'b1', 'b2', 'b3'].map(id => ({ id, name: id, type: 'bot', persona: 'medium' }));
+        const S = Core.deal({ rules: CASA, slots, seed: k.toString(16).padStart(32, '0'), mode: 'escalada', escalada: { jogadores: { eu: { mods: { interrogatorio: 1 } } } } }).state;
+        S.players.forEach(p => { p.readySwap = true; });
+        Core.startIfReady(S);
+        for (let g = 0; S.phase === 'SPEED_TIE' && g < 9; g++) Core.speedWin(S, S.tieContext.candidates[0]);
+        const prox = S.players[(S.players.indexOf(P(S, 'eu')) + 1) % 4];
+        if (S.players.filter(p => Mods.temEstado(p, 'marcado')).map(p => p.id).join() === prox.id) certo++;
+      }
+      ok(certo === n, 'Interrogatório I: em toda mesa, quem começa Marcado é o próximo', certo);
+    }
+    // ♠ Trinca Fatal III: a queima que marca não gasta a marca nova (2026-12-23)
+    {
+      const S = mesa(comMods({ trinca_fatal: 3 }));
+      P(S, 'eu').hand = cartas(6, 6, 6, 9, 11); S.discard = cartas(4);
+      jogar(S, 'eu', P(S, 'eu').hand.slice(0, 3));
+      ok(((P(S, 'b1').estados || {}).marcado || {}).queimas === 2, 'Trinca Fatal III: o próximo fica Marcado por 2 queimas', P(S, 'b1').estados);
+      const S2 = mesa(comMods({ trinca_fatal: 3 }));
+      P(S2, 'eu').hand = cartas(10, 9, 11); S2.discard = cartas(4);
+      jogar(S2, 'eu', P(S2, 'eu').hand.slice(0, 1));
+      ok(!Mods.temEstado(P(S2, 'b1'), 'marcado'), 'Trinca Fatal III: uma queima de 1 carta não marca');
+    }
+    // IA: com a mesa travada, a busca também pede a Coroa Gelada (2026-12-23)
+    {
+      const S = mesa(comMods({ coroa_gelada: 1 }));
+      const eu = P(S, 'eu');
+      Object.assign(eu, { type: 'bot', persona: 'hard', hand: cartas(9), open: cartas(5) });
+      Object.assign(P(S, 'b1'), { hand: cartas(6), open: [], closed: cartas(8) });
+      S.deck = []; S.discard = cartas(4); S.stall = { ...(S.stall || {}), sinceProgress: 80 };
+      ok(AIEngine.decideTurnAction(S, 0).coroa === true, 'Coroa Gelada (IA): pedida também com a mesa travada');
+    }
     // ♣ Interrogatório: adversários Gelados, Desfalcados ou Marcados mostram cartas
     {
       const S = mesa({ jogadores: { eu: { mods: { interrogatorio: 2 } }, b1: { estados: { gelado: { vezes: 1 } } } } });
+      ok(!Mods.temEstado(P(S, 'b2'), 'marcado'), 'Interrogatório: ninguém fica Marcado antes de os lugares estarem definidos');
+      Ganchos.de(S).aoComecar(S);
       ok(Mods.temEstado(P(S, 'b2'), 'marcado') && Mods.temEstado(P(S, 'b1'), 'marcado'), 'Interrogatório II: os dois vizinhos começam Marcados');
       const S1 = mesa(comMods({ interrogatorio: 1 }));
+      Ganchos.de(S1).aoComecar(S1);
       ok(['b1', 'b2'].filter(id => Mods.temEstado(P(S1, id), 'marcado')).length === 1, 'Interrogatório I: só o próximo começa Marcado');
       delete P(S, 'b2').estados.marcado;
       ok(Mods.cartasMostradas(S, P(S, 'eu'), P(S, 'b1')) === 2 && Mods.cartasMostradas(S, P(S, 'eu'), P(S, 'b2')) === 0, 'Interrogatório II: o Gelado mostra 2; quem não tem estado, nada');

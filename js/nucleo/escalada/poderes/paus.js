@@ -172,8 +172,9 @@ const MOSTRA = [0, 1, 2, Infinity];
 const INTERROGATORIO = {
   id: 'interrogatorio',
   momentos: {
-    // Começa a partida com o próximo (I) ou os dois vizinhos (II e III) Marcados (proposta 2, 2026-12-08: media 0)
-    aoDistribuir(state, p) {
+    // Começa a partida com o próximo (I) ou os dois vizinhos (II e III) Marcados (proposta 2, 2026-12-08: media 0).
+    // No começo, e não na distribuição: os lugares mudam quando se sabe quem abre (2026-12-23)
+    aoComecar(state, p) {
       const n = nivel(p, 'interrogatorio');
       if (!n) return;
       const i = state.players.indexOf(p);

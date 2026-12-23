@@ -41,6 +41,9 @@ function aposDistribuir(state) {
   });
 }
 
+// A troca acabou e a mesa sentou na ordem da partida: o que depende dos vizinhos (Interrogatório)
+const aoComecar = (state) => state.players.forEach(p => PODERES.todos('aoComecar', state, p));
+
 // O bot usa os poderes da preparação (Troca Ousada), depois da troca dele
 const iaPreparacao = (state, bot) => PODERES.todos('iaPreparacao', state, bot);
 
@@ -149,7 +152,7 @@ const iaLimite7 = (bot, card) => (bot && card.val === 7 ? limiteDo7(bot) : null)
 
 export {
   maoInicial, reservarExtras, aposDistribuir, iaPreparacao,
-  queimaExtra, limiteDo7, limiteDo7Mesa, seteSemFuga, ecoAplica, cartaBloqueada, mesaCedo, adiarCompra, acaoDoPoder, perdeAVez, aoFimDaVez, aoPassar, perguntasNaJogada, perguntasNoRecolher,
+  aoComecar, queimaExtra, limiteDo7, limiteDo7Mesa, seteSemFuga, ecoAplica, cartaBloqueada, mesaCedo, adiarCompra, acaoDoPoder, perdeAVez, aoFimDaVez, aoPassar, perguntasNaJogada, perguntasNoRecolher,
   dezSemPoder, usarCoroa, aposJogada,
   antesDeRecolher, aoRecolher, executarRecolher, planoRecolher, cartasDoEscudo, revideAplica, recolherNoLugar, fechadaInvalida,
   queimaComoDez, iaEco, iaOpcoesJogada, iaAntesDeJogar, iaSemJogada, iaLimite7, iaOpcoesRecolher, cartasMostradas,

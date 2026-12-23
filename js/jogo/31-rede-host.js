@@ -326,6 +326,9 @@
       p.persona = 'medium';
       markReadyByTakeover(p);
       p.disconnected = true;
+      // Caiu no meio do duelo de velocidade: o bot toca por ela (senão, com todos fora, o duelo não acaba)
+      const idx = G ? G.players.indexOf(p) : -1;
+      if (G && G.phase === 'SPEED_TIE' && G.tieContext && G.tieContext.candidates.includes(idx)) startBotSpeedTaps([idx]);
     }
     function waitForReturn(p) {
       p.disconnected = true;
