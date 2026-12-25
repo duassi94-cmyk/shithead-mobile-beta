@@ -140,6 +140,7 @@ const ESCALADA = {
     if (S.ecoPendente) sim.ecoPendente = S.ecoPendente;
     if (S.boss) sim.boss = { ...S.boss };
     if (S.seteSem2) sim.seteSem2 = true;
+    if (S.semBaralho) sim.semBaralho = true;
     if (S.pularVez) sim.pularVez = S.pularVez;
     if (S.fortuna) sim.fortuna = { ...S.fortuna };
     if (S.vulneravel) sim.vulneravel = true;

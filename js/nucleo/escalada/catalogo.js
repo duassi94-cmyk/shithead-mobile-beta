@@ -111,7 +111,7 @@ const MELHORIAS = [
   m('folego_longo', '♥', 2, 'Fôlego Longo', ['Vencer um boss de primeira recupera +1 vida extra', 'E escapar em 1º tem 25% de chance de recuperar 1 vida', 'E +1 vida máxima'], 'B1'),
   m('coracao_de_pedra', '♥', 3, 'Coração de Pedra', ['Você **nunca recolhe mais de 5 cartas**: as que passarem disso são queimadas. *Precisa de Seguro de Monte + Troco.*'], 'B1'),
   // ♦ Ouros: mão cheia
-  m('bolso_fundo', '♦', 1, 'Bolso Fundo', ['Começa a partida com T+1 cartas na mão', '**Seu T +1**', '**Seu T +2**'], 'A2'),
+  m('bolso_fundo', '♦', 1, 'Bolso Fundo', ['Começa a partida com T+1 cartas na mão. Quando o baralho acaba, queima a menor carta da sua mão', '**Seu T +1**, e queima as 2 menores', '**Seu T +2**, e queima as 3 menores'], 'A2'),
   m('dois_na_manga', '♦', 1, 'Dois na Manga', ['Começa com um 2 extra na mão', 'Um 2 e um 10 extras', 'Dois 2 e um 10 extras'], 'A2', { p2: true }, [0.25, 0.3, 0.3]), // vale +10,5/+9,3/+14,7: rara em todos os níveis
   m('eco', '♦', 1, 'Eco', ['Jogar o mesmo valor da carta do topo deixa você jogar de novo', 'E a jogada extra é livre (qualquer carta, como depois do 2)', 'Livre, e o próximo jogador fica 🎯 Marcado'], 'C1'),
   m('olho_magico', '♦', 1, 'Olho Mágico', ['Na preparação, espia 1 carta fechada', 'Espia 2', 'Espia as 3, e uma fechada espiada que não serve vai para a mão'], 'A2'),
@@ -122,9 +122,9 @@ const MELHORIAS = [
   m('sete_afiado', '♣', 1, 'Sete Afiado', ['Seu 7 exige 4 ou menos', '3 ou menos', '3 ou menos, e o 2 não vale sobre ele'], 'A2', { p7: true }),
   m('gelo_fino', '♣', 1, 'Gelo Fino', ['Seu 7 deixa o próximo ❄️ Gelado', 'Seus 7 e 8 gelam', 'Qualquer especial seu (2, 7, 10, Coringa) gela'], 'A2'),
   m('rasteira', '♣', 1, 'Rasteira', ['Se o próximo jogador recolhe o monte logo depois da sua jogada, perde a próxima vez', 'E fica 🎯 Marcado se o monte tinha 6 cartas ou mais', 'E fica 🎯 Marcado sempre'], 'A2'),
-  m('xeque', '♣', 1, 'Xeque', ['Se o próximo jogador recolhe um monte de 6 cartas ou mais logo depois da sua jogada, você queima sua menor carta', 'Monte de 3 cartas ou mais', 'Qualquer monte, e queima 2 se o monte tinha 8 cartas ou mais'], 'C1', null, [0.85, 1, 1]), // +5,5 no I
+  m('xeque', '♣', 1, 'Xeque', ['Se o próximo jogador recolhe um monte de 6 cartas ou mais logo depois da sua jogada, você queima sua menor carta', 'Monte de 3 cartas ou mais', 'Qualquer monte, e queima 2 se o monte tinha 8 cartas ou mais'], 'C1', null, [0.5, 1, 1]), // +7/+8,4/+10,8 (3 medições): o I é raro
   m('mao_do_ladrao', '♣', 2, 'Mão do Ladrão', ['1x por partida: troca uma carta da sua mão por uma carta aberta de um bot', '2x', '3x, ou troca às cegas com uma carta da mão do bot'], 'B1'),
-  m('interrogatorio', '♣', 2, 'Interrogatório', ['O próximo bot começa 🎯 Marcado; bots ❄️, ✂️ ou 🎯 mostram 1 carta da mão para você', 'Os dois vizinhos começam Marcados, e mostram 2 cartas', 'A mão inteira, e quem você Marcou fica Marcado de novo ao recolher'], 'B1'),
+  m('interrogatorio', '♣', 2, 'Interrogatório', ['O próximo bot começa 🎯 Marcado, e quem você Marcou fica Marcado de novo ao recolher; bots ❄️, ✂️ ou 🎯 mostram 1 carta da mão para você', 'Os dois vizinhos começam Marcados, e mostram 2 cartas', 'A mão inteira, e as suas marcas duram 1 queima a mais'], 'B1'),
   m('inverno', '♣', 3, 'Inverno', ['Todos os bots começam a partida ❄️ Gelados, e o 7 **de qualquer um** obedece ao seu Sete Afiado. *Precisa de Sete Afiado + Gelo Fino.*'], 'B1')
 ];
 
@@ -228,17 +228,17 @@ function boss(id, ordem, nome, regra, intencao, faseDois, precisaTexto, precisa 
 }
 const BOSSES = [
   boss('coveiro', 5, 'O Coveiro', 'O **seu 10 não queima**: vale como um 10 comum',
-    '⏳4 **Cova** (uma vez por partida): enterra a carta do topo do monte como uma das suas fechadas', 'Seus 9 também não queimam (se queimavam)', '10 queimando', { p10: true },
+    '⏳4 **Cova** (uma vez por partida): enterra a carta do topo do monte como uma das suas fechadas', 'Quando um adversário queima o monte, a menor carta dele volta para a sua mão', '10 queimando', { p10: true },
     { cada: 4, vezes: 1, nome: 'Cova', texto: 'a carta do topo do monte vai para as suas fechadas (uma vez por partida)' }),
   boss('rainha', 10, 'Rainha do Gelo', 'Os 7 de todos exigem **5 ou menos**',
-    '⏳3 **Nevasca:** deixa você ❄️ Gelado', 'O 2 não pode ser jogado sobre o 7 dela', '7 ligado', { p7: true },
+    '⏳3 **Nevasca:** deixa você ❄️ Gelado', 'A Nevasca passa a vir a cada 2 vezes dela', '7 ligado', { p7: true },
     { cada: 3, nome: 'Nevasca', texto: 'você fica Gelado' }),
   boss('barao', 15, 'Barão do Monte', 'Sempre que você recolhe o monte, também compra **2 cartas** do baralho',
-    '⏳4 **Cobrança:** você fica ⚓ Sobrecarregado +1', 'A compra extra sobe para 3, ou 2 do monte de queimadas se o baralho acabou', '—', null,
+    '⏳4 **Cobrança:** você fica ⚓ Sobrecarregado +1', 'Na hora, entrega a você as 3 menores cartas dele', '—', null,
     { cada: 4, nome: 'Cobrança', texto: 'você fica Sobrecarregado +1' }),
   boss('espelho', 20, 'O Espelho', 'Suas abertas começam **viradas para baixo**: 6 fechadas, nenhuma aberta e nenhuma troca na preparação',
     '⏳3 **Miragem:** troca uma carta aberta dele com uma das suas',
-    '**Máscaras:** a cada 3 vezes dele, alterna a regra do Coveiro, da Rainha e do Barão, e a intenção mostra a próxima máscara (como Leshy em Inscryption)', '—', null,
+    '**Máscaras:** a cada 3 vezes dele, alterna a regra do Coveiro (com a 2ª fase dele), da Rainha e do Barão (quando você recolhe, o Espelho queima a menor carta dele), e a intenção mostra a próxima máscara (como Leshy em Inscryption)', '—', null,
     { cada: 3, nome: 'Miragem', texto: 'ele troca a aberta mais baixa dele pela sua melhor carta' })
 ];
 

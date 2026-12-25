@@ -108,17 +108,19 @@ const sementeDoSorteio = (k) => (Math.imul(k + 1001, 2654435761) ^ 0x5eed) >>> 0
 
 /* ---- Como "você" escolhe (o bot construtor) ------------------------------------------ */
 // Pontos de vitória a mais que a base, por melhoria e nível. Medidos na Encosta, partida 7,
-// 1.500 partidas pareadas por condição (node tests/node/balanco.mjs; diário, B4, 2026-12-07;
-// tabela em docs/simulacao/balanco/). Fôlego Longo, Troca Ousada e Interrogatório dão 0 sozinhas
-// (agem fora da partida, a IA não as usa, ou dependem de outra melhoria).
-const V = { nove_ardente: [2.5, 4.0, 4.3], trinca_fatal: [5.3, 8.4, 10.0], ponta_de_faca: [2.7, 5.0, 5.0],
-  mao_enxuta: [-2.8, -3.8, -5.1], cinzas: [2.5, 3.7, 4.8], coracao_quente: [6.9, 8.7, 8.7],
-  seguro_de_monte: [2.5, 2.0, 1.7], rede_de_seguranca: [2.9, 3.6, 4.2], revide: [5.0, 5.5, 8.6],
-  troco: [11.4, 11.9, 15.0], folego_longo: [0, 0, 0], bolso_fundo: [-0.7, 0.9, 1.7],
-  dois_na_manga: [10.6, 9.4, 14.8], eco: [2.5, 5.3, 8.0], olho_magico: [2.9, 5.5, 5.7],
-  troca_ousada: [0, -0.1, -0.1], avalanche: [-0.9, -2.2, 0], sete_afiado: [1.5, 1.8, 3.6],
-  gelo_fino: [3.1, 6.3, 9.2], rasteira: [0.4, 1.0, 0.9], xeque: [6.4, 8.1, 11.1],
-  mao_do_ladrao: [1.9, 5.5, 5.5], interrogatorio: [0, 0, 0] };
+// 1.500 partidas pareadas por condição (node tests/node/balanco.mjs; tabelas em
+// docs/simulacao/balanco/). Média de 3 medições com sementes diferentes (2026-12-24 e 25);
+// Bolso Fundo e Interrogatório só da última, porque mudaram. Fôlego Longo dá 0 aqui porque
+// age na run (vidas), não na partida.
+const V = {
+  nove_ardente: [3.4, 5.3, 9.8], trinca_fatal: [4.2, 8.5, 10.6], ponta_de_faca: [3.0, 4.2, 6.6],
+  mao_enxuta: [2.8, 5.7, 7.7], cinzas: [3.2, 3.8, 10.2], coracao_quente: [4.0, 7.5, 9.2],
+  seguro_de_monte: [2.5, 5.8, 8.2], rede_de_seguranca: [2.7, 3.5, 6.4], revide: [3.2, 5.2, 7.9],
+  troco: [3.3, 6.2, 7.8], folego_longo: [0.0, 0.0, 0.0], bolso_fundo: [4.1, 5.1, 6.5],
+  dois_na_manga: [10.9, 9.7, 16.5], eco: [3.8, 6.9, 9.7], olho_magico: [2.2, 3.7, 7.6],
+  troca_ousada: [5.2, 11.6, 15.3], avalanche: [5.5, 8.9, 12.6], sete_afiado: [2.6, 3.8, 6.0],
+  gelo_fino: [3.8, 6.0, 8.2], rasteira: [4.9, 7.0, 8.4], xeque: [7.0, 8.4, 10.8],
+  mao_do_ladrao: [2.5, 7.0, 8.8], interrogatorio: [4.6, 5.9, 7.6] };
 const ganho = (o) => (V[o.id] ? V[o.id][o.nivel - 1] : 0) - (o.evoluir && V[o.id] ? V[o.id][o.evoluir - 1] : 0);
 const ESCOLHAS = {
   // pela tabela V: a de maior ganho, ou pula se nenhuma ajuda
@@ -249,7 +251,8 @@ function resumir(res, limite = 30) {
    (delta, em pontos percentuais) vem da melhoria, não da sorte.
    modo: as melhorias que o modo sorteia (a Encosta inclui o andar 2). Sem Apostador nem truques,
    para isolar a melhoria. quais(i): quais condições jogar (o Node reparte entre processos).
-   coletar: um registro por partida em registros (veja a coleta, acima). */
+   coletar: um registro por partida em registros (veja a coleta, acima).
+   semente0: a 1ª semente; outro número dá outras partidas (confirmação independente). */
 function condicoesDoBalanco({ familia = 'melhoria', ids = null, regras = CASA, modo = 'trilha', variantes = null, niveis = [1, 2, 3] } = {}) {
   const andares = Escalada.MODOS[modo].andares;
   const conds = [{ id: 'base', build: {}, rel: [] }];
@@ -266,7 +269,7 @@ function condicoesDoBalanco({ familia = 'melhoria', ids = null, regras = CASA, m
   });
   return conds;
 }
-function balanco({ partida = 7, persona = 'medium', n = 200, familia = 'melhoria', ids = null, regras = CASA, modo = 'trilha', semear = true, quais = () => true, coletar = false, origem = {}, variantes = null, niveis = [1, 2, 3] } = {}) {
+function balanco({ partida = 7, persona = 'medium', n = 200, familia = 'melhoria', ids = null, regras = CASA, modo = 'trilha', semear = true, quais = () => true, coletar = false, origem = {}, variantes = null, niveis = [1, 2, 3], semente0 = 9001 } = {}) {
   const conds = condicoesDoBalanco({ familia, ids, regras, modo, variantes, niveis });
   const random = Math.random;
   const registros = [];
@@ -276,12 +279,12 @@ function balanco({ partida = 7, persona = 'medium', n = 200, familia = 'melhoria
     globalThis.CONTA_EXP = 0; // disparos do poder em experimento
     let n2 = 0, venceu = 0, primeiro = 0, cada = ''; // cada: o resultado da partida k (1 venceu, 0 perdeu, - erro)
     for (let k = 0; k < n; k++) {
-      if (semear) Math.random = sorteioComSemente(sementeDoSorteio(k + 9001));
-      const r0 = Escalada.novaRun({ modo, estilo: 'casa', regras, semente: sementeDaRun(k + 9001) });
+      if (semear) Math.random = sorteioComSemente(sementeDoSorteio(k + semente0));
+      const r0 = Escalada.novaRun({ modo, estilo: 'casa', regras, semente: sementeDaRun(k + semente0) });
       const r = { ...r0, partida, build: c.build, reliquias: c.rel, apostador: null, truques: [], porta: null };
       const m = Escalada.montarPartida(r, { euComoBot: true, personaEu: persona });
       const p = jogarSoBots(m, 4000, null, coletar);
-      if (coletar) registros.push(registroDaPartida({ origem: { ...origem, tipo: 'balanco', condicao: c.id, modo, persona, run: k, sementeRun: r.semente, sementeSorteio: semear ? sementeDoSorteio(k + 9001) : null }, m, r, p }));
+      if (coletar) registros.push(registroDaPartida({ origem: { ...origem, tipo: 'balanco', condicao: c.id, modo, persona, run: k, sementeRun: r.semente, sementeSorteio: semear ? sementeDoSorteio(k + semente0) : null }, m, r, p }));
       if (p.recusas || !p.fim) { cada += '-'; continue; }
       n2++;
       if (p.S.loserId !== 'eu') venceu++;

@@ -5,7 +5,7 @@
    Cada poder: { id, momentos } (os momentos estão em registro.js). Onde mexer: o que um
    poder de Ouros faz. */
 import { aplicarEstado } from '../estados.js';
-import { efeito, nivel, podeUsar, usar, usos, vizinho, valorBaixo, perguntaDeUso } from '../jogador.js';
+import { efeito, nivel, podeUsar, queimarDaMao, usar, usos, vizinho, valorBaixo, perguntaDeUso } from '../jogador.js';
 import { BOTOES } from '../textos.js';
 
 const BOLSO_FUNDO = {
@@ -14,7 +14,14 @@ const BOLSO_FUNDO = {
     // I: começa com T+1 cartas na mão (o T não muda)
     maoInicialExtra: (p) => (nivel(p, 'bolso_fundo') === 1 ? 1 : 0),
     // II e III: o seu T sobe 1 e 2
-    tamanhoExtra(p) { const b = nivel(p, 'bolso_fundo'); return b >= 2 ? b - 1 : 0; }
+    tamanhoExtra(p) { const b = nivel(p, 'bolso_fundo'); return b >= 2 ? b - 1 : 0; },
+    // O baralho acabou: o bolso esvazia e queima as 1, 2 ou 3 menores cartas da mão. A mão maior ajudava
+    // no começo e atrapalhava no fim (valia +1 a +2 pontos; assim, +3,6 / +6,3 / +6,9: 2026-12-25)
+    aoAcabarBaralho(state, p, E) {
+      const n = nivel(p, 'bolso_fundo'); if (!n) return;
+      const fora = queimarDaMao(state, p, n);
+      if (fora.length) efeito(E, p, 'bolso_fundo', { cards: fora, queima: 'mao' });
+    }
   }
 };
 

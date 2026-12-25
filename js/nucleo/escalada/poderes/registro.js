@@ -34,6 +34,7 @@ const MOMENTOS = Object.freeze({
   cartaBloqueada: 'algum',   // (state, card, player) → texto do motivo = esta carta não vale agora para esta pessoa (Fortuna)
   aposJogada: 'todos',       // (state, player, sample, burned, playAgain, E, prox, ctx)
   aoQueimarMonte: 'todos',   // (state, quemQueimou, E): o monte foi queimado (quemQueimou pode ser null), para cada poder de qualquer jogador
+  aoAcabarBaralho: 'todos',  // (state, p, E): o baralho acabou de acabar (uma vez por partida), para cada jogador ainda na mesa (Bolso Fundo)
   mesaCedo: 'algum',         // (state, player) → true = pode jogar as abertas da mesa com baralho ainda (Atalho)
   adiarCompra: 'algum',      // (state, player) → true = não completa a mão agora (Atalho: joga a mesa antes de comprar)
   acao: 'algum',             // (state, player, action, E, M) → resultado { ok, events } de uma ação própria do poder, ou null (não é dele)

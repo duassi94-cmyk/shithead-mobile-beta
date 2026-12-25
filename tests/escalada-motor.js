@@ -511,6 +511,23 @@ window.EscaladaMotor = (() => {
       ok(P(S3, 'eu').hand.length === 5 && Mods.tamanhoMao(P(S3, 'eu')) === 5, 'Bolso Fundo III: T 5');
       const S4 = mesa(comMods({ bolso_fundo: 3 }, { T: 5 }));
       ok(Mods.tamanhoMao(P(S4, 'eu')) === 6, 'Bolso Fundo: T nunca passa de 6');
+      // O baralho acaba: o bolso queima as n menores da mão, uma vez só, e só de quem tem o poder
+      for (const n of [1, 2, 3]) {
+        const S5 = mesa(comMods({ bolso_fundo: n })), eu5 = P(S5, 'eu');
+        S5.deck = []; eu5.hand = cartas(4, 5, 6, 13); P(S5, 'b1').hand = cartas(4, 5, 6);
+        const E5 = []; Mods.aoBaralhoAcabar(S5, E5);
+        ok(E5.some(e => e.type === 'efeito' && e.id === 'bolso_fundo' && e.cards.length === n), `Bolso Fundo ${n}: avisa a tela`);
+        ok([4, 5, 6].filter(v => !eu5.hand.some(c => c.val === v)).length === n && eu5.hand.some(c => c.val === 13), `Bolso Fundo ${n}: queima ${n} ao acabar o baralho`, eu5.hand.map(c => c.val));
+        ok(P(S5, 'b1').hand.length === 3, `Bolso Fundo ${n}: não mexe na mão dos outros`);
+        const resta = eu5.hand.length; Mods.aoBaralhoAcabar(S5, []);
+        ok(eu5.hand.length === resta, `Bolso Fundo ${n}: uma vez por partida`);
+        ok(Core.cloneForSim(S5).semBaralho === true, `Bolso Fundo ${n}: a simulação da IA sabe que já aconteceu`);
+      }
+      // Nunca a última carta: escapar fica para uma jogada
+      const S6 = mesa(comMods({ bolso_fundo: 3 })), eu6 = P(S6, 'eu');
+      S6.deck = []; eu6.hand = cartas(5, 6); eu6.open = []; eu6.closed = [];
+      Mods.aoBaralhoAcabar(S6, []);
+      ok(eu6.hand.length === 1, 'Bolso Fundo: nunca queima a sua última carta', eu6.hand.length);
     }
 
     // ♦ Dois na Manga

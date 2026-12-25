@@ -291,6 +291,12 @@ window.EscaladaArvores = (() => {
       ok(Mods.cartasMostradas(S3, P(S3, 'eu'), P(S3, 'b1')) === Infinity, 'Interrogatório III: a mão inteira');
       const S4 = mesa({ jogadores: { eu: { mods: { interrogatorio: 1 } }, b1: { estados: { marcado: { por: 'eu', queimas: 2 } } } } });
       ok(Mods.cartasMostradas(S4, P(S4, 'eu'), P(S4, 'b1')) === 1, 'Interrogatório I: o Marcado mostra 1 (redesenho B4)');
+      for (const n of [1, 2, 3]) { // a marca volta em todos os níveis; no III dura 1 queima a mais
+        const S5 = mesa({ jogadores: { eu: { mods: { interrogatorio: n } } } }), b = P(S5, 'b1');
+        Mods.aplicarEstado(S5, b, 'marcado', { por: 'eu' });
+        const q = b.estados.marcado.queimas; Mods.aoRecolher(S5, b, []);
+        ok(q === (n === 3 ? 3 : 2) && Mods.temEstado(b, 'marcado') && b.estados.marcado.queimas === q, `Interrogatório ${n}: a marca volta e dura ${q} queimas`);
+      }
     }
   }
 

@@ -75,7 +75,8 @@ function aplicarEstado(state, player, id, opcoes = {}, E = null) {
     valor = { vezes: (opcoes.vezes || def.vezes) + amais };
     if (opcoes.ateBaralho) valor.ateBaralho = true; // Rasteira III: até o baralho acabar
   }
-  else if (def.duracao === 'marcado') valor = { por: opcoes.por || null, queimas: def.queimas + amais };
+  // Interrogatório III: as suas marcas duram 1 queima a mais (2026-12-25)
+  else if (def.duracao === 'marcado') valor = { por: opcoes.por || null, queimas: def.queimas + amais + (por && por !== player && nivel(por, 'interrogatorio') === 3 ? 1 : 0) };
   else valor = { mais: opcoes.mais || 1 };
   player.estados[id] = valor;
   if (E) E.push({ type: 'estado', playerId: player.id, estado: id, acao: 'aplicado' });
@@ -116,6 +117,10 @@ function aoQueimar(state, quemQueimou, E = null) {
 // O baralho acabou: Sobrecarregado (e o Desfalcado da Rasteira III) acabam para todos
 function aoBaralhoAcabar(state, E = null) {
   if (!state.escalada || state.deck.length > 0) return;
+  if (!state.semBaralho) { // uma vez por partida: os poderes que agem quando o baralho acaba
+    state.semBaralho = true;
+    state.players.forEach(p => { if (!p.escaped) PODERES.todos('aoAcabarBaralho', state, p, E); });
+  }
   state.players.forEach(p => {
     removerEstado(p, 'sobrecarregado', E);
     if (temEstado(p, 'desfalcado') && p.estados.desfalcado.ateBaralho) removerEstado(p, 'desfalcado', E);
@@ -131,8 +136,8 @@ function aoRecolher(state, player, E = null) {
   removerEstado(player, 'marcado', E, 'disparou');
   const quem = state.players.find(p => p.id === porId);
   if (!quem || quem.escaped || quem === player) return;
-  // Interrogatório III: quem você Marcou e recolheu fica Marcado de novo (2ª rodada de ideias, 2026-12-09)
-  if (nivel(quem, 'interrogatorio') === 3) aplicarEstado(state, player, 'marcado', { por: quem.id }, E);
+  // Interrogatório: quem você Marcou e recolheu fica Marcado de novo (era só no III; em todos os níveis desde 2026-12-25)
+  if (nivel(quem, 'interrogatorio')) aplicarEstado(state, player, 'marcado', { por: quem.id }, E);
   const vezes = nivel(quem, 'ponta_de_faca') === 3 ? 2 : 1; // Ponta de Faca III: queima 2 (proposta 2, 2026-12-08)
   for (let i = 0; i < vezes; i++) {
     const carta = tirarMenorCarta(state, quem);
