@@ -47,7 +47,7 @@ flowchart TD
   J0 --> J1["js/jogo/20-placar.js · 30-rede-conexao.js · 31-rede-host.js · 32-rede-sala.js"]
   J1 --> J2["js/jogo/40-partida.js · 50-toque.js · 60-desenho.js · 70-tutorial.js"]
   J2 --> J3["js/jogo/80-telas.js · 81-regras-ui.js · 82-paineis.js · 90-eventos.js"]
-  J3 --> K["js/escalada-ui/base.js · poderes.js · arvores.js · portas.js · mesa.js · telas.js"]
+  J3 --> K["js/escalada-ui/base.js · poderes.js · arvores.js · portas.js · mapa.js · mesa.js · telas.js"]
   K --> L["window.EscaladaTela pronto"]
   M[sw.js] -. importScripts .-> C
 ```
@@ -233,6 +233,7 @@ flowchart TD
 - A run fica no aparelho (`Store`, chave `Escalada.chaveRun(modo)`); os recordes, em `Escalada.CHAVE_META`.
 - Conteúdo (poderes, relíquias, traços, bosses): `catalogo.js`; textos dos poderes: `textos.js`; frases das telas: `textos-tela.js` (`Mods.TELA`; nenhuma frase escrita direto em `js/escalada-ui/`, `frases-soltas.mjs` confere); o que fazem na partida: `efeitos.js`, `estados.js` e `bosses.js`, ligados ao motor por `ganchos.js`.
 - Árvores da build (contagem por naipe, afinidade, pré-requisitos do andar 2, dos Lendários e dos Duos): `arvores.js`.
+- Mapa do ciclo (Modo III): só a tela, `blocoMapa` em `escalada-ui/mapa.js`, aberta pela cena `mapa-cume` com um mapa fixo; o Cume ainda não abre no jogo.
 - Elites (Modo II): a porta põe `run.porta`; `run/inimigos.js` troca o último bot pela elite; a habilidade e a contagem da intenção (`state.intencoes`) moram em `poderes/elites.js`; a tela mostra a contagem no assento (`estadosDoAssento`).
 
 ## 7. Desenho da mesa

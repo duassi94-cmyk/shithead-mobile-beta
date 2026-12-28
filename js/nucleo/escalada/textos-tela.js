@@ -267,6 +267,29 @@ const TELA = {
     folegoTexto: 'Vença para recuperar 1 vida.',
     elite: (nome) => `Elite: ${nome}`,
     eliteTexto: (habilidade) => `${habilidade} Vença (sem ficar por último) para escolher 1 melhoria com +1 raridade.`
+  },
+
+  // O mapa do ciclo (Modo III, Cume). Por enquanto só na cena mapa-cume.
+  mapa: {
+    ciclo: (n) => `Ciclo ${n}`,
+    fichas: (n) => `${n} ${n === 1 ? 'ficha' : 'fichas'}`,
+    grupo: 'Mapa do ciclo, do boss até a primeira partida',
+    titulo: 'Escolha o caminho',
+    intro: 'Toque num ponto para ver o que ele dá.',
+    escolha: 'Escolha um ponto',
+    parada: 'Parada',
+    pode: 'Dá para ir agora',
+    depois: 'Ainda não dá para ir',
+    fora: 'Fora do seu caminho',
+    feito: 'Você já passou aqui',
+    naipe: (nome) => `Vença para escolher 1 melhoria de ${nome}, entre 3, e ganhar 10 fichas.`,
+    elite: 'Elite',
+    eliteTexto: (habilidade) => `${habilidade} Vença para escolher 1 melhoria com +1 raridade e ganhar 1 relíquia menor e 25 fichas.`,
+    bodega: 'Bodega',
+    bodegaTexto: 'Gaste fichas em melhorias, truques e relíquias menores.',
+    fogueira: 'Fogueira',
+    fogueiraTexto: (preco) => `Escolha um: descansar (1 vida, por ${preco} fichas), forjar (+1 nível numa melhoria) ou fogo alto (+1 nível em duas, com o risco de perder uma).`,
+    bossTexto: (regra) => `${regra}. Vença para escolher 1 relíquia e ganhar 30 fichas.`
   }
 };
 

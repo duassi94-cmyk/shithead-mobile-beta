@@ -162,6 +162,8 @@ O passo a passo (vídeo → quadros → cena → teste) está em `guias/reproduz
 | `palavras-chave` | Proposta 7: Marcado, Gelado e queima com cor e ícone na oferta; o "Como funcionam" traz o glossário delas; tocar dentro do cartão não abre balão |
 | `palavras-chave-balao` | Proposta 7: nas árvores, tocar numa palavra-chave abre o balão com a explicação, dentro da tela; o glossário completo fica no fim da folha |
 | `inicio-encosta` | B3: o início com a Encosta escolhida (Apostador e melhoria inicial); começar com Seu Amparo cria a run com 4 vidas |
+| `mapa-cume` | Cume (protótipo): o mapa do ciclo, do começo, com mapa fixo; anda até o boss, "Enfrentar" recomeça; não toca na run salva |
+| `mapa-cume-meio` | Cume (protótipo): o mapa no meio do ciclo: caminho feito, pontos livres e os que ficaram de fora |
 | `mesa-elite` | B2: partida com a elite (O Agiota): a contagem da intenção no assento dela, dentro do assento |
 | `poderes-uso-extra` | B1: a aba Poderes diz de onde vem o +1 uso ("O Catalisador e a afinidade de ♠ dão +2 usos.") |
 

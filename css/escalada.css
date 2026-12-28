@@ -513,3 +513,44 @@ button.esc-afin::after { content: ''; position: absolute; inset: -6px -2px; } /*
 .esc-porta-poder { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--esc-borda); background: rgba(0, 0, 0, 0.2); }
 .esc-porta-poder.tem { border-color: var(--esc-ouro); color: var(--esc-ouro); }
 .esc-porta-naipe-info .esc-selo { align-self: flex-start; }
+
+/* ---- O mapa do ciclo (Cume; js/escalada-ui/mapa.js) --------------------------------- */
+.esc-fichas { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--esc-ouro); }
+.esc-fichas .ico { width: 18px; height: 18px; }
+.esc-mapa { position: relative; display: grid; grid-auto-rows: minmax(76px, 1fr); margin-top: -12px; } /* encosta no boss: a última ligação chega nele */
+.esc-mapa-fios { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.esc-mapa-fios .fio { stroke: var(--esc-fraco); stroke-width: 2; stroke-opacity: 0.35; stroke-dasharray: 3 6; vector-effect: non-scaling-stroke; }
+.esc-mapa-fios .fio.aberto { stroke-opacity: 0.85; stroke-dasharray: none; }
+.esc-mapa-fios .fio.feito { stroke: var(--esc-ouro); stroke-opacity: 1; stroke-width: 4; stroke-dasharray: none; }
+.esc-mapa-linha { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); justify-items: center; align-items: center; }
+.esc-ponto {
+  --ponto: var(--esc-comum); --ponto-fundo: #2a1c10;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 84px; max-width: 100%; min-height: 72px;
+  padding: 0; border: 0; background: none; font: inherit; color: var(--esc-texto); cursor: pointer;
+}
+.esc-ponto-ico { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; font-size: 26px; line-height: 1; color: var(--ponto); background: var(--ponto-fundo); border: 2px solid var(--ponto); }
+.esc-ponto-ico .ico { width: 24px; height: 24px; }
+.esc-ponto small { font-size: 12px; line-height: 1.3; font-weight: 600; padding: 0 5px; border-radius: 6px; background: #1c120a; }
+.esc-ponto.parada .esc-ponto-ico { border-radius: 14px; }
+.ponto-naipe.vermelho { --ponto: #ec7a6c; }
+.ponto-elite { --ponto: var(--esc-epico); }
+.ponto-fogueira { --ponto: #ff9c7a; }
+.ponto-bodega { --ponto: var(--esc-ouro); }
+.esc-ponto.fora { --ponto: #7d705c; color: #a39880; }
+.esc-ponto.fora .esc-ponto-ico { border-style: dashed; }
+.esc-ponto.pode .esc-ponto-ico { box-shadow: 0 0 0 4px rgba(233, 184, 100, 0.35); }
+.esc-ponto.feito .esc-ponto-ico { color: #2a1a0c; background: var(--esc-ouro); border-color: var(--esc-ouro); }
+.esc-ponto.esc-marcada .esc-ponto-ico { box-shadow: 0 0 0 4px var(--esc-ouro); }
+.esc-ponto:focus-visible, .esc-mapa-boss:focus-visible { outline: 3px solid var(--esc-ouro); outline-offset: 2px; border-radius: 12px; }
+.esc-mapa-boss {
+  --ponto: var(--esc-ouro); --ponto-fundo: rgba(0, 0, 0, 0.28); position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 12px; text-align: left;
+  font: inherit; color: inherit; border-radius: 14px; border: 2px solid var(--esc-mitico); background: #2a1c10; cursor: pointer;
+}
+.esc-mapa-boss.pode { border-color: var(--esc-ouro); }
+.esc-mapa-boss.esc-marcada { box-shadow: 0 0 0 3px var(--esc-ouro); }
+.esc-mapa-pe.esc-oferta-rodape { grid-template-columns: 1fr; background: #120c08; } /* opaco: o mapa não aparece por trás do texto */
+.esc-mapa-info { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 78px; font-size: 14px; line-height: 1.35; color: var(--esc-fraco); }
+.esc-mapa-info b { font-size: 16px; color: var(--esc-texto); }
+.esc-mapa-info small { font-size: 12px; }
+/* Tela baixa (celular deitado): boss e rodapé rolam junto, senão não sobra mapa */
+@media (max-height: 500px) { .esc-mapa-boss { position: relative; } .esc-mapa-info { min-height: 0; } }

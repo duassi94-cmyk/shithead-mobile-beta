@@ -794,6 +794,46 @@ self.Cenas = (() => {
         return !!r && r.modo === 'encosta' && r.apostador === 'seu_amparo' && r.vidas === 4 && Object.keys(r.build).length === 1;
       }, 'começar com Seu Amparo não criou a run da Encosta com 4 vidas e a melhoria inicial']]);
 
+  // Protótipo da tela do mapa (Cume, entrega 0.2): mapa fixo, para o Eduardo aprovar no aparelho.
+  // Dá para andar até o boss; "Enfrentar" recomeça o mapa. Não toca na run salva.
+  const MAPA_FIXO = { linhas: [
+    { pontos: [{ tipo: 'naipe', naipe: '♠', liga: [0, 1] }, { tipo: 'naipe', naipe: '♦', liga: [1, 2] }] },
+    { pontos: [{ tipo: 'naipe', naipe: '♥', liga: [0, 1] }, { tipo: 'naipe', naipe: '♣', liga: [0, 1] }, { tipo: 'naipe', naipe: '♠', liga: [0, 1] }] },
+    { pontos: [{ tipo: 'bodega', liga: [0, 1] }, { tipo: 'fogueira', liga: [1, 2] }] },
+    { pontos: [{ tipo: 'naipe', naipe: '♣', liga: [0] }, { tipo: 'elite', elite: 'agiota', liga: [0, 1] }, { tipo: 'naipe', naipe: '♦', liga: [1] }] },
+    { pontos: [{ tipo: 'naipe', naipe: '♥', liga: [0] }, { tipo: 'naipe', naipe: '♠', liga: [0] }] },
+    { pontos: [{ tipo: 'fogueira', liga: [0] }] },
+    { pontos: [{ tipo: 'boss', boss: 'rainha' }] }
+  ] };
+  function mapaFixo(inicio) {
+    limpar();
+    const chave = Escalada.chaveRun('encosta'), antes = Store.get(chave);
+    gravarRun({ modo: 'encosta' }); // só para a tela da run abrir
+    showView('run');
+    if (antes == null) Store.remove(chave); else Store.set(chave, antes);
+    let caminho = inicio;
+    const box = document.getElementById('esc-run');
+    const desenhar = () => {
+      box.replaceChildren();
+      window.EscUI.blocoMapa(box, { mapa: MAPA_FIXO, caminho, ciclo: 2, vidas: 2, vidasMax: 3, fichas: 85, descanso: 30 },
+        (l, i) => { caminho = l === MAPA_FIXO.linhas.length - 1 ? [] : [...caminho, i]; desenhar(); });
+    };
+    desenhar();
+  }
+  const irNoMapa = (seletor, k = 0) => { $$(seletor)[k].click(); $('.esc-confirmar').click(); };
+  cena('mapa-cume', 'Cume (protótipo): o mapa do ciclo, do começo. Tocar num ponto mostra o que ele dá; Ir para anda até o boss; Enfrentar recomeça',
+    () => mapaFixo([]),
+    [['visivel', '.esc-mapa'], ['toque', '.esc-mapa-boss'], ['toque', '.esc-ponto'],
+      ['estado', () => $$('.esc-ponto.pode').length === 2 && $('.esc-confirmar').disabled, 'o começo não mostra só as 2 mesas da 1ª linha livres'],
+      ['estado', () => { $$('.esc-ponto.parada')[0].click(); return $('.esc-confirmar').disabled && /Fogueira/.test(textoDe($('.esc-mapa-info'))); }, 'um ponto de mais adiante não explica, ou deixa ir'],
+      ['estado', () => { for (let i = 0; i < 6; i++) irNoMapa('.esc-ponto.pode'); return !!$('.esc-mapa-boss.pode') && $$('.esc-ponto.feito').length === 6; }, 'não dá para andar até o boss'],
+      ['estado', () => { irNoMapa('.esc-mapa-boss'); return $$('.esc-ponto.feito').length === 0 && $$('.esc-ponto.pode').length === 2; }, 'Enfrentar não recomeça o mapa']]);
+  cena('mapa-cume-meio', 'Cume (protótipo): o mapa no meio do ciclo, com o caminho feito, os pontos livres e os que ficaram de fora',
+    () => mapaFixo([0, 1, 1]),
+    [['visivel', '.esc-ponto.pode'], ['toque', '.esc-ponto.pode'],
+      ['estado', () => $$('.esc-ponto.feito').length === 3 && $$('.esc-ponto.pode').length === 2 && $$('.esc-ponto.fora').length >= 3, 'os pontos feitos, livres e de fora não batem com o caminho'],
+      ['estado', () => { const e = $$('.esc-ponto.ponto-elite')[0]; e.click(); return !$('.esc-confirmar').disabled && /Agiota/.test(textoDe($('.esc-confirmar'))); }, 'a Elite não pode ser escolhida']]);
+
   cena('mesa-elite', 'Escalada (B2): partida da Encosta com a elite (O Agiota): a contagem da intenção no assento dela',
     () => { mesaEscalada({ modo: 'encosta', partida: 7, porta: { tipo: 'elite', elite: 'agiota' } }); suaVez(); },
     [['visivel', '.seat .estado-intencao'],
@@ -868,6 +908,8 @@ self.Cenas = (() => {
       font: '700 13px/1.3 system-ui, sans-serif', color: '#fff', background: res.ok ? '#166534' : '#991b1b', 'pointer-events': 'none' };
     Object.entries(st).forEach(([k, v]) => b.style.setProperty(k, v));
     document.body.appendChild(b);
+    // tudo certo: sai sozinho, para não cobrir os botões de baixo de quem confere no celular
+    if (res.ok) setTimeout(() => b.remove(), 4000);
   }
   async function pelaUrl() {
     const nome = new URLSearchParams(location.search).get('cena');
